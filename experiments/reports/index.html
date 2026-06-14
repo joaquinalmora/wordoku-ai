@@ -68,11 +68,11 @@ section { margin-bottom: 28px; }
 <div>
 <p class="eyebrow">Wordoku AI</p>
 <h1>Experiment Dashboard</h1>
-<p>Generated 2026-06-14 04:17:39 UTC from <code>experiments/runs</code>.</p>
+<p>Generated 2026-06-14 04:20:09 UTC from <code>experiments/runs</code>.</p>
 </div>
 <div class="status-strip" aria-label="Top metrics">
-<div class="metric"><span>Training runs</span><strong>7</strong></div>
-<div class="metric"><span>Solve sweeps</span><strong>17</strong></div>
+<div class="metric"><span>Training runs</span><strong>8</strong></div>
+<div class="metric"><span>Solve sweeps</span><strong>19</strong></div>
 <div class="metric"><span>Best test acc</span><strong>49.2%</strong></div>
 <div class="metric"><span>Best beam8 solve</span><strong>94.3%</strong></div>
 </div>
@@ -83,19 +83,19 @@ section { margin-bottom: 28px; }
 <div><p class="eyebrow">Latest run</p><h2 id="live-title">Training Progress</h2></div>
 <span class="status-badge complete">complete</span>
 </div>
-<p><code>experiments/torch_mlp_h256_e20_failure_augmented_model.pt</code></p>
+<p><code>experiments/torch_mlp_h512_e25_failure_augmented_model.pt</code></p>
 <div class="progress-row">
 <div class="progress-track" aria-label="Epoch progress"><span style="width: 100.0%"></span></div>
-<strong>20/20 epochs</strong>
+<strong>25/25 epochs</strong>
 </div>
 <table class="metric-table">
 <thead><tr><th>Epoch</th><th>Loss</th><th>Val acc</th><th>Time</th></tr></thead>
 <tbody>
-<tr><td>16</td><td>0.6483</td><td>50.1%</td><td>2.5151s</td></tr>
-<tr><td>17</td><td>0.6066</td><td>49.0%</td><td>2.4679s</td></tr>
-<tr><td>18</td><td>0.5655</td><td>49.4%</td><td>2.4759s</td></tr>
-<tr><td>19</td><td>0.5201</td><td>49.6%</td><td>2.4205s</td></tr>
-<tr><td>20</td><td>0.4791</td><td>49.1%</td><td>2.3936s</td></tr>
+<tr><td>21</td><td>0.2062</td><td>49.1%</td><td>2.4597s</td></tr>
+<tr><td>22</td><td>0.1597</td><td>49.3%</td><td>2.4699s</td></tr>
+<tr><td>23</td><td>0.1199</td><td>49.5%</td><td>2.4742s</td></tr>
+<tr><td>24</td><td>0.0876</td><td>49.1%</td><td>2.4456s</td></tr>
+<tr><td>25</td><td>0.0598</td><td>49.7%</td><td>2.4626s</td></tr>
 </tbody>
 </table>
 </section>
@@ -267,6 +267,29 @@ section { margin-bottom: 28px; }
 <div class="bar-row"><span>e19</span><div class="bar-track"><span style="width: 49.6%"></span></div><strong>49.6%</strong></div>
 <div class="bar-row"><span>e20</span><div class="bar-track"><span style="width: 49.1%"></span></div><strong>49.1%</strong></div></div>
 <p class="source"><code>experiments/runs/torch_mlp_h256_e20_failure_augmented.json</code></p>
+</article>
+<article class="run-panel">
+<div class="run-topline">
+<h3>torch_mlp_h512_e25_failure_augmented_model</h3>
+<span>complete</span>
+</div>
+<div class="mini-metrics">
+<div class="metric"><span>Epochs</span><strong>25/25</strong></div>
+<div class="metric"><span>Best val</span><strong>50.2%</strong></div>
+<div class="metric"><span>Test acc</span><strong>47.6%</strong></div>
+<div class="metric"><span>Examples/s</span><strong>16,230</strong></div>
+</div>
+<div class="bar-list" aria-label="Validation accuracy by epoch"><div class="bar-row"><span>e16</span><div class="bar-track"><span style="width: 49.8%"></span></div><strong>49.8%</strong></div>
+<div class="bar-row"><span>e17</span><div class="bar-track"><span style="width: 50.2%"></span></div><strong>50.2%</strong></div>
+<div class="bar-row"><span>e18</span><div class="bar-track"><span style="width: 49.7%"></span></div><strong>49.7%</strong></div>
+<div class="bar-row"><span>e19</span><div class="bar-track"><span style="width: 48.9%"></span></div><strong>48.9%</strong></div>
+<div class="bar-row"><span>e20</span><div class="bar-track"><span style="width: 50.0%"></span></div><strong>50.0%</strong></div>
+<div class="bar-row"><span>e21</span><div class="bar-track"><span style="width: 49.1%"></span></div><strong>49.1%</strong></div>
+<div class="bar-row"><span>e22</span><div class="bar-track"><span style="width: 49.3%"></span></div><strong>49.3%</strong></div>
+<div class="bar-row"><span>e23</span><div class="bar-track"><span style="width: 49.5%"></span></div><strong>49.5%</strong></div>
+<div class="bar-row"><span>e24</span><div class="bar-track"><span style="width: 49.1%"></span></div><strong>49.1%</strong></div>
+<div class="bar-row"><span>e25</span><div class="bar-track"><span style="width: 49.7%"></span></div><strong>49.7%</strong></div></div>
+<p class="source"><code>experiments/runs/torch_mlp_h512_e25_failure_augmented.json</code></p>
 </article>
 </div>
 </section>
@@ -468,6 +491,28 @@ section { margin-bottom: 28px; }
 </table>
 <p class="source"><code>experiments/runs/torch_mlp_h256_e20_failure_augmented_val_temp15_solve_sweep.json</code></p>
 </article>
+<article class="sweep-panel">
+<h3>torch_mlp_h512_e25_failure_augmented_model</h3>
+<p>106 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>beam32</td><td>105/106</td><td>99.1%</td><td>97.1%</td><td>277.1887</td><td>0.0312s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/torch_mlp_h512_e25_failure_augmented_val_beam32_temp15_solve_sweep.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h512_e25_failure_augmented_model</h3>
+<p>106 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>beam8</td><td>100/106</td><td>94.3%</td><td>85.7%</td><td>137.3302</td><td>0.0158s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/torch_mlp_h512_e25_failure_augmented_val_temp15_solve_sweep.json</code></p>
+</article>
 </div>
 </section>
 <section aria-labelledby="speed-title">
@@ -500,6 +545,8 @@ section { margin-bottom: 28px; }
 <tr><td>torch_mlp_h256_e20_failure_augmented_model</td><td>beam24</td><td>1.5000</td><td>99.1%</td><td>97.1%</td><td>246.6038</td><td>0.0269s</td></tr>
 <tr><td>torch_mlp_h256_e20_failure_augmented_model</td><td>beam32</td><td>1.5000</td><td>100.0%</td><td>100.0%</td><td>277.6038</td><td>0.0301s</td></tr>
 <tr><td>torch_mlp_h256_e20_failure_augmented_model</td><td>beam8</td><td>1.5000</td><td>94.3%</td><td>82.9%</td><td>137.5377</td><td>0.0164s</td></tr>
+<tr><td>torch_mlp_h512_e25_failure_augmented_model</td><td>beam32</td><td>1.5000</td><td>99.1%</td><td>97.1%</td><td>277.1887</td><td>0.0312s</td></tr>
+<tr><td>torch_mlp_h512_e25_failure_augmented_model</td><td>beam8</td><td>1.5000</td><td>94.3%</td><td>85.7%</td><td>137.3302</td><td>0.0158s</td></tr>
 </tbody>
 </table>
 </section>

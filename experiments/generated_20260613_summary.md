@@ -505,6 +505,45 @@ The h256 model improves the old beam-8 champion by one puzzle at the same beam
 width. The larger validated beam setting improves the final held-out result to
 97/106, with a speed cost of about 0.031 seconds per puzzle on CPU.
 
+## Larger h512 Capacity Check
+
+Training command:
+
+```bash
+.venv/bin/python -m wordoku_ai.train_torch data/processed/generated_splits_20260613_failure_augmented --model-path experiments/torch_mlp_h512_e25_failure_augmented_model.pt --run-log-path experiments/runs/torch_mlp_h512_e25_failure_augmented.json --live-report-path experiments/reports/index.html --epochs 25 --batch-size 256 --hidden-size 512 --learning-rate 0.001 --device cpu --seed 0
+```
+
+This was a controlled capacity check after the h256 champion. The model was
+eligible for promotion only if it improved validation solve behavior.
+
+Run details:
+
+- Run log: `experiments/runs/torch_mlp_h512_e25_failure_augmented.json`
+- Model: `experiments/torch_mlp_h512_e25_failure_augmented_model.pt`
+- Hidden size: 512
+- Epochs: 25
+- Best validation epoch: 17
+- Total train seconds: 62.1126
+- Average examples per second: 16229.8
+
+Accuracy:
+
+- Train: 0.8787
+- Validation: 0.5023
+- Test: 0.4762
+
+Validation solve checks:
+
+| Beam | Max nodes | Solved | Solve rate | Hard | Avg calls | Avg seconds |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 8 | 2000 | 100/106 | 0.9434 | 0.8571 | 137.3302 | 0.0158 |
+| 32 | 8000 | 105/106 | 0.9906 | 0.9714 | 277.1887 | 0.0312 |
+
+The h512 model slightly improves validation top-1 accuracy and hard beam-8
+solve rate, but it does not pass the beam-32 validation gate: h256 solved
+106/106 validation puzzles while h512 solved 105/106. It was not promoted and
+was not used to tune against the held-out test set.
+
 ## Champion
 
 Champion command:
@@ -538,8 +577,8 @@ Dashboard command:
 Dashboard output:
 
 - HTML report: `experiments/reports/index.html`
-- Training logs loaded: 7
-- Solve sweeps loaded: 17
+- Training logs loaded: 8
+- Solve sweeps loaded: 19
 - Champion reports loaded: 1
 - Skipped files: 0
 

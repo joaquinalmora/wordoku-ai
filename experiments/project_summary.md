@@ -52,6 +52,7 @@ and dashboard files are tracked.
 | PyTorch MLP | 0.4878 | 63/106 | 76/106 | 87/106 | First strong model |
 | MLP + validation failures | 0.4921 | 64/106 | 79/106 | 88/106 | Strong closed-loop baseline |
 | h256 MLP + validation failures | 0.4864 | n/a | n/a | 90/106 | Wider trained MLP; beam 8 |
+| h512 MLP + validation failures | 0.4762 | n/a | n/a | n/a | Failed beam-32 validation gate |
 | MLP + rank-aware failures | 0.4846 | n/a | n/a | 87/106 | Did not beat champion |
 | Board CNN | 0.4537 | 61/106 | 81/106 | 86/106 | Better beam-4 ranking, slower |
 | Constraint graph | 0.4406 | 63/106 | 77/106 | 83/106 | Underfit first graph model |
@@ -68,6 +69,10 @@ max nodes 8000, and temperature 1.5:
 The beam-32 setting was selected on validation, where it solved 106/106 puzzles
 at temperature 1.5. On held-out test it solved 97/106, improving the previous
 89/106 champion while remaining a valid model-guided search method.
+
+A larger h512 MLP was trained after the h256 champion. It reached slightly
+higher validation top-1 accuracy, but solved only 105/106 validation puzzles at
+beam 32, so it was not promoted or used for held-out test tuning.
 
 ## Interpretation
 
