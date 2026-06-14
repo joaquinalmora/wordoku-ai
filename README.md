@@ -13,6 +13,8 @@ This repository intentionally stays separate from the app repo. The iOS app owns
 
 Only a tiny manual sample fixture is included at `data/raw/sample_levels.jsonl`.
 The current local generated export is `data/raw/generated_levels_20260613.jsonl`.
+A larger fresh production export is available locally at
+`data/raw/wordoku-production-15000-20260614.jsonl`.
 
 ## Initial research scope
 
@@ -98,6 +100,19 @@ training any model. The first model for each dataset should be tiny:
 12. Compare accuracy against the random baselines and the production
    deterministic solver.
 
+For the fresh 15000-record production export, preprocessing and splitting have
+already been run:
+
+```bash
+python3 -m wordoku_ai.preprocess data/raw/wordoku-production-15000-20260614.jsonl data/processed/wordoku-production-15000-20260614_examples.jsonl
+python3 -m wordoku_ai.split data/processed/wordoku-production-15000-20260614_examples.jsonl data/processed/wordoku-production-15000-20260614_splits --seed 7
+```
+
+The next run should train on
+`data/processed/wordoku-production-15000-20260614_splits`, select solver
+settings on that dataset's validation split, and reserve its test split for the
+final selected configuration.
+
 This is intentionally a narrow milestone. It proves the data contract,
 labeling, evaluation, and experiment loop before larger solving models or
 diffusion-style experiments.
@@ -119,6 +134,8 @@ wordoku-ai/
 - No diffusion experiments yet.
 - Manual sample fixture exists at `data/raw/sample_levels.jsonl`.
 - Local generated export exists at `data/raw/generated_levels_20260613.jsonl`.
+- Fresh production export exists at
+  `data/raw/wordoku-production-15000-20260614.jsonl`.
 - Preprocessing creates one supervised example per blank cell.
 - Splitting keeps all examples for one puzzle id in exactly one split.
 - A tiny standard-library softmax classifier can train on processed splits.
@@ -147,6 +164,8 @@ wordoku-ai/
 - The generated 2026-06-13 run is summarized in
   `experiments/generated_20260613_summary.md`.
 - A concise project summary is available at `experiments/project_summary.md`.
+- The fresh 15000-record production dataset stop point is summarized in
+  `experiments/production_20260614_dataset_summary.md`.
 - Pytest coverage exists for data validation, baseline behavior, and
   preprocessing, splitting, and training.
 - No large files or checkpoints.

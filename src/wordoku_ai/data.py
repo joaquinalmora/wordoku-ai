@@ -239,6 +239,15 @@ def _normalize_puzzle_cells(value: Any) -> Any:
 def _normalize_givens_mask(value: Any) -> Any:
     if not isinstance(value, list):
         return value
+    if all(isinstance(item, dict) for item in value):
+        mask = [0] * BOARD_SIZE
+        for item in value:
+            index = item.get("index")
+            if isinstance(index, int) and not isinstance(index, bool) and 0 <= index < BOARD_SIZE:
+                mask[index] = 1
+            else:
+                return value
+        return mask
     normalized: list[int | Any] = []
     for item in value:
         if isinstance(item, bool):

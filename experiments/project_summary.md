@@ -10,6 +10,7 @@ tests whether small ML models can help rank candidate values during solving.
 ## Data And Setup
 
 - Raw generated export: `data/raw/generated_levels_20260613.jsonl`
+- Fresh production export: `data/raw/wordoku-production-15000-20260614.jsonl`
 - Puzzle records: 1059
 - Difficulty mix: 353 easy, 353 medium, 353 hard
 - Supervised examples: 50313 blank-cell examples
@@ -21,6 +22,18 @@ tests whether small ML models can help rank candidate values during solving.
 The held-out test split is reused for every final comparison. Generated data
 and checkpoints are intentionally ignored by Git; small run logs, solve reports,
 and dashboard files are tracked.
+
+The fresh production export was prepared after the 97/106 champion:
+
+- Puzzle records: 15000
+- Difficulty mix: 5000 easy, 5000 medium, 5000 hard
+- Supervised examples: 713055
+- Split by puzzle id:
+  - Train: 12000 puzzles, 570924 examples
+  - Validation: 1500 puzzles, 71169 examples
+  - Test: 1500 puzzles, 70962 examples
+
+No model has been trained on the fresh production export yet.
 
 ## Methods
 
@@ -104,8 +117,10 @@ This runs the current best known configuration:
 
 ## Next Manual Experiment
 
-The h256 MLP plus wider validation-selected beam is the current champion. The
-next useful manual experiment is search-aware training rather than simply
-increasing hidden size again: add a ranking/listwise loss or mine more
-validation failure states, then compare validation-selected solve rate against
-the 97/106 champion.
+The h256 MLP plus wider validation-selected beam is the current historical
+champion on the 2026-06-13 dataset. The immediate next step is to retrain the
+same h256 recipe on the fresh 15000-record production export, select
+temperature/beam settings on the new validation split only, and then run the new
+test split once. After that, the next useful modeling experiment is
+search-aware training rather than simply increasing hidden size again: add a
+ranking/listwise loss or mine more validation failure states.

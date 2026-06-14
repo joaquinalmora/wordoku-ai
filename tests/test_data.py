@@ -67,6 +67,36 @@ def test_normalize_record_accepts_flat_production_export_schema() -> None:
     assert normalized["export"]["displayWord"] == "CAMPFIRES"
 
 
+def test_normalize_record_accepts_sparse_flat_production_givens() -> None:
+    record = {
+        "schemaVersion": "wordoku-production-dataset-v1",
+        "id": "production-smoke-en-easy-0001",
+        "source": "wordoku-ios-production-exporter",
+        "language": "en",
+        "locale": "en_US",
+        "difficulty": "easy",
+        "word": "CAMPFIRES",
+        "displayWord": "CAMPFIRES",
+        "alphabet": list("CAMPFIRES"),
+        "puzzleCells": [0, None, None, 3] + [None] * 77,
+        "puzzleLetters": [],
+        "givens": [
+            {"row": 0, "col": 0, "index": 0, "letter": "C", "value": 0},
+            {"row": 0, "col": 3, "index": 3, "letter": "P", "value": 3},
+        ],
+        "solutionCells": [0, 1, 2, 3] + [4] * 77,
+        "solutionLetters": [],
+        "metadata": {"givenCount": 2},
+        "validation": {"uniquelySolvable": True},
+    }
+
+    normalized = normalize_record(record)
+
+    assert validate_record(record) == []
+    assert normalized["puzzle"]["givensMask"][:4] == [1, 0, 0, 1]
+    assert normalized["puzzle"]["givenCount"] == 2
+
+
 def test_validate_dataset_rejects_duplicate_ids() -> None:
     records = list(load_jsonl("data/raw/sample_levels.jsonl"))
     records[1]["id"] = records[0]["id"]
