@@ -1,0 +1,118 @@
+# wordoku-ai
+
+`wordoku-ai` is a separate ML and research workspace for experiments based on puzzles exported from the production Wordoku iOS app.
+
+This repository intentionally stays separate from the app repo. The iOS app owns puzzle generation, gameplay, deterministic solving, and production code. This project will later consume exported puzzle datasets without copying app source code or adding ML code to the app.
+
+## Planned data flow
+
+1. The Wordoku app exports generated puzzles as JSONL.
+2. Raw exports are placed in `data/raw/`.
+3. Lightweight preprocessing writes derived research-ready files to `data/processed/`.
+4. Experiments load those datasets, run baselines, train models, and evaluate failure cases.
+
+Only a tiny manual sample fixture is included at `data/raw/sample_levels.jsonl`.
+The current local generated export is `data/raw/generated_levels_20260613.jsonl`.
+
+## Initial research scope
+
+The first experiment will be small and supervised:
+
+> Given a Wordoku puzzle and one selected empty cell, predict the correct value for that cell.
+
+This keeps the first ML problem narrow enough to validate the dataset format, loaders, evaluation code, and baseline comparisons before attempting larger puzzle-solving models.
+
+## Baseline
+
+The deterministic Wordoku solver from the production app remains the 100% correctness baseline. ML experiments should be compared against that standard, not treated as a replacement for the production solver.
+
+## Local verification
+
+Use `python3` from the repository root:
+
+```bash
+python3 -m pytest
+python3 -m wordoku_ai.data data/raw/sample_levels.jsonl
+python3 -m wordoku_ai.baseline data/raw/sample_levels.jsonl --trials 100
+python3 -m wordoku_ai.preprocess data/raw/sample_levels.jsonl data/processed/sample_examples.jsonl
+python3 -m wordoku_ai.split data/processed/sample_examples.jsonl data/processed/splits --seed 7
+python3 -m wordoku_ai.train data/processed/splits --model-path experiments/tiny_softmax_sample_model.json
+```
+
+The `wordoku_ai.data` command validates exported JSONL records. The
+`wordoku_ai.baseline` command runs simple non-neural sanity-check baselines
+against the same records. The `wordoku_ai.preprocess` command converts raw
+records into supervised JSONL examples for the first value-prediction model.
+The `wordoku_ai.split` command creates train/validation/test files split by
+`puzzle_id` to avoid leakage. The `wordoku_ai.train` command trains a tiny
+dependency-free, constraint-aware softmax classifier and reports split
+accuracy against legal-random baseline stats.
+
+For the PyTorch MLP experiment, create the local virtual environment and install
+the optional torch extra:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -e '.[dev,torch]'
+.venv/bin/python -m pytest
+.venv/bin/python -m wordoku_ai.train_torch data/processed/generated_splits_20260613 --model-path experiments/torch_mlp_generated_20260613_model.pt --run-log-path experiments/runs/torch_mlp_generated_20260613.json --epochs 10 --batch-size 256 --hidden-size 128 --learning-rate 0.001 --device cpu --seed 0
+.venv/bin/python -m wordoku_ai.solve_sweep data/raw/generated_levels_20260613.jsonl --ids-from-examples data/processed/generated_splits_20260613/test.jsonl --model-path experiments/torch_mlp_generated_20260613_model.pt --output-path experiments/runs/torch_mlp_generated_20260613_solve_sweep.json --markdown-path experiments/runs/torch_mlp_generated_20260613_solve_sweep.md --reports-dir experiments/runs/torch_mlp_generated_20260613_solve_sweep_reports --config greedy --config beam:4:1000 --config beam:8:2000 --device cpu
+.venv/bin/python -m wordoku_ai.mine_failures data/raw/generated_levels_20260613.jsonl --model-path experiments/torch_mlp_generated_20260613_model.pt --failure-report-path experiments/runs/torch_mlp_generated_20260613_val_beam8_report.json --output-path data/processed/generated_failure_examples_20260613_val.jsonl --augment-splits-dir data/processed/generated_splits_20260613 --augmented-output-dir data/processed/generated_splits_20260613_failure_augmented --device cpu
+```
+
+## Next ML milestone
+
+For a new real JSONL batch, validate it and run the baseline command before
+training any model. The first model for each dataset should be tiny:
+
+1. Convert each record into supervised examples with
+   `wordoku_ai.preprocess`.
+2. Split by puzzle id into train/validation/test sets with `wordoku_ai.split`.
+3. Train a small baseline classifier that predicts one of nine zero-based
+   values with `wordoku_ai.train`.
+4. Train the optional PyTorch MLP with `wordoku_ai.train_torch`.
+5. Evaluate full-puzzle solve behavior with `wordoku_ai.solve_eval` and
+   `wordoku_ai.solve_sweep`.
+6. Mine missed validation solve states with `wordoku_ai.mine_failures`, append
+   them to train only, retrain, and rerun the same held-out test sweep.
+7. Compare accuracy against the random baselines and the production
+   deterministic solver.
+
+This is intentionally a narrow milestone. It proves the data contract,
+labeling, evaluation, and experiment loop before larger solving models or
+diffusion-style experiments.
+
+## Repository layout
+
+```text
+wordoku-ai/
+  data/
+    raw/          # Future JSON/JSONL exports from the app; gitignored except placeholders.
+    processed/    # Future derived datasets; gitignored except placeholders.
+  experiments/    # Lightweight experiment configs/results notes and run logs; no checkpoints.
+  notebooks/      # Exploratory notebooks; keep small and avoid heavy code.
+  src/wordoku_ai/ # Dataset loading and baseline utilities.
+```
+
+## Current status
+
+- No diffusion experiments yet.
+- Manual sample fixture exists at `data/raw/sample_levels.jsonl`.
+- Local generated export exists at `data/raw/generated_levels_20260613.jsonl`.
+- Preprocessing creates one supervised example per blank cell.
+- Splitting keeps all examples for one puzzle id in exactly one split.
+- A tiny standard-library softmax classifier can train on processed splits.
+- A small optional PyTorch MLP can train on the same split files.
+- PyTorch training writes structured JSON run logs under `experiments/runs/`.
+- Full-puzzle model-guided solve evaluation writes JSON reports under
+  `experiments/runs/`.
+- Solve strategy sweeps write aggregate JSON, per-strategy reports, and
+  Markdown comparison tables under `experiments/runs/`.
+- Failure-state mining can turn validation solve misses into extra train-only
+  supervised examples for controlled retraining experiments.
+- The generated 2026-06-13 run is summarized in
+  `experiments/generated_20260613_summary.md`.
+- Pytest coverage exists for data validation, baseline behavior, and
+  preprocessing, splitting, and training.
+- No large files or checkpoints.
+- No copied Wordoku app source code.

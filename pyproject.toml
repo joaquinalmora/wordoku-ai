@@ -1,0 +1,34 @@
+[project]
+name = "wordoku-ai"
+version = "0.1.0"
+description = "Lightweight ML/research workspace for Wordoku puzzle datasets."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+torch = [
+    "numpy",
+    "torch>=2.0",
+]
+
+[project.scripts]
+wordoku-data = "wordoku_ai.data:main"
+wordoku-baseline = "wordoku_ai.baseline:main"
+wordoku-preprocess = "wordoku_ai.preprocess:main"
+wordoku-split = "wordoku_ai.split:main"
+wordoku-train = "wordoku_ai.train:main"
+wordoku-train-torch = "wordoku_ai.train_torch:main"
+wordoku-solve-eval = "wordoku_ai.solve_eval:main"
+wordoku-solve-sweep = "wordoku_ai.solve_sweep:main"
+wordoku-mine-failures = "wordoku_ai.mine_failures:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/wordoku_ai"]
