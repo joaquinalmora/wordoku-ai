@@ -1,0 +1,56 @@
+{
+  "model_type": "torch_mlp",
+  "splits_dir": "/private/var/folders/dq/v8mfyhw57cx35t749qk516jm0000gp/T/pytest-of-joaquinalmora/pytest-220/test_main_writes_sweep_with_to0/splits",
+  "model_path": "/private/var/folders/dq/v8mfyhw57cx35t749qk516jm0000gp/T/pytest-of-joaquinalmora/pytest-220/test_main_writes_sweep_with_to0/model.pt",
+  "run_log_path": "experiments/runs/model_run.json",
+  "epochs": 1,
+  "best_epoch": 1,
+  "best_val_accuracy": 0.3958333333333333,
+  "batch_size": 16,
+  "hidden_size": 16,
+  "learning_rate": 0.01,
+  "seed": 0,
+  "device": "cpu",
+  "total_train_seconds": 0.008411334012635052,
+  "examples_per_second": 10699.848545403958,
+  "counts": {
+    "train": 90,
+    "val": 48,
+    "test": 42
+  },
+  "loss": {
+    "train": 1.0025819698969523,
+    "train_by_epoch": [
+      1.0025819698969523
+    ]
+  },
+  "accuracy_by_epoch": {
+    "val": [
+      0.3958333333333333
+    ]
+  },
+  "epoch_history": [
+    {
+      "epoch": 1,
+      "train_loss": 1.0025819698969523,
+      "val_accuracy": 0.3958333333333333,
+      "train_seconds": 0.008348791976459324,
+      "examples_per_second": 10780.002694254275
+    }
+  ],
+  "accuracy": {
+    "train": 0.43333333333333335,
+    "val": 0.3958333333333333,
+    "test": 0.2857142857142857
+  },
+  "candidate_random_expected_accuracy": {
+    "train": 0.4098148148148148,
+    "val": 0.39409722222222227,
+    "test": 0.3531746031746033
+  },
+  "single_candidate_rate": {
+    "train": 0.06666666666666667,
+    "val": 0.0,
+    "test": 0.0
+  }
+}
