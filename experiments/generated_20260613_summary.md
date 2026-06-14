@@ -302,6 +302,66 @@ three sweep settings, with the clearest gain on hard puzzles. The row-level
 validation accuracy dipped slightly, so full-puzzle solve rate is the more
 important metric for this experiment.
 
+## Board-Aware PyTorch CNN
+
+Training command:
+
+```bash
+.venv/bin/python -m wordoku_ai.train_board data/processed/generated_splits_20260613 --model-path experiments/torch_board_cnn_generated_20260613_model.pt --run-log-path experiments/runs/torch_board_cnn_generated_20260613.json --live-report-path experiments/reports/index.html --epochs 10 --batch-size 256 --hidden-size 64 --learning-rate 0.001 --device cpu --seed 0
+```
+
+The board model encodes the puzzle as a 12-channel 9x9 tensor: blank cells,
+one channel per value, selected-cell position, and original givens. A small CNN
+produces spatial features, combines the selected-cell feature with a global
+board feature, and predicts the zero-based value with the same legal-candidate
+masking used by the MLP.
+
+Run details:
+
+- Run log: `experiments/runs/torch_board_cnn_generated_20260613.json`
+- Model: `experiments/torch_board_cnn_generated_20260613_model.pt`
+- Device: CPU
+- Hidden size: 64
+- Batch size: 256
+- Epochs: 10
+- Best validation epoch: 10
+- Total train seconds: 157.0190
+- Average examples per second: 2564.3
+
+Accuracy:
+
+- Train: 0.7601
+- Validation: 0.4631
+- Test: 0.4537
+
+Held-out test sweep command:
+
+```bash
+.venv/bin/python -m wordoku_ai.solve_sweep data/raw/generated_levels_20260613.jsonl --ids-from-examples data/processed/generated_splits_20260613/test.jsonl --model-path experiments/torch_board_cnn_generated_20260613_model.pt --output-path experiments/runs/torch_board_cnn_generated_20260613_solve_sweep.json --markdown-path experiments/runs/torch_board_cnn_generated_20260613_solve_sweep.md --reports-dir experiments/runs/torch_board_cnn_generated_20260613_solve_sweep_reports --config greedy --config beam:4:1000 --config beam:8:2000 --device cpu
+```
+
+Board-CNN sweep outputs:
+
+- Aggregate JSON: `experiments/runs/torch_board_cnn_generated_20260613_solve_sweep.json`
+- Markdown table: `experiments/runs/torch_board_cnn_generated_20260613_solve_sweep.md`
+- Detailed reports directory: `experiments/runs/torch_board_cnn_generated_20260613_solve_sweep_reports/`
+
+Held-out test comparison:
+
+| Model | Test acc | Greedy | Beam 4 | Beam 8 | Hard beam 8 | Avg beam 8 seconds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| MLP | 0.4878 | 63/106 | 76/106 | 87/106 | 0.5312 | 0.0161 |
+| MLP + validation failures | 0.4921 | 64/106 | 79/106 | 88/106 | 0.5938 | 0.0160 |
+| Board CNN | 0.4537 | 61/106 | 81/106 | 86/106 | 0.5000 | 0.0510 |
+
+The first board-aware model is not a clear win. It overfits more, trains about
+7x slower than the MLP on CPU, and has worse top-1 test accuracy. The useful
+signal is that beam width 4 improved to 81/106, suggesting the board model's
+ranking can help search even when its top-1 accuracy is weaker. The next
+architecture experiment should keep the board input but improve inductive bias:
+row/column/box peer aggregation, coordinate embeddings, or a tiny constraint
+graph/message-passing model.
+
 ## Experiment Dashboard
 
 Dashboard command:
@@ -313,8 +373,8 @@ Dashboard command:
 Dashboard output:
 
 - HTML report: `experiments/reports/index.html`
-- Training logs loaded: 3
-- Solve sweeps loaded: 2
+- Training logs loaded: 4
+- Solve sweeps loaded: 3
 - Skipped files: 0
 
 For live training progress, pass `--live-report-path` to
