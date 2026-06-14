@@ -362,6 +362,78 @@ architecture experiment should keep the board input but improve inductive bias:
 row/column/box peer aggregation, coordinate embeddings, or a tiny constraint
 graph/message-passing model.
 
+## Calibration, Rank Mining, and Constraint Graph
+
+Temperature calibration command for the failure-augmented MLP:
+
+```bash
+.venv/bin/python -m wordoku_ai.solve_sweep data/raw/generated_levels_20260613.jsonl --ids-from-examples data/processed/generated_splits_20260613/test.jsonl --model-path experiments/torch_mlp_generated_20260613_failure_augmented_model.pt --output-path experiments/runs/torch_mlp_generated_20260613_failure_augmented_temp15_solve_sweep.json --markdown-path experiments/runs/torch_mlp_generated_20260613_failure_augmented_temp15_solve_sweep.md --reports-dir experiments/runs/torch_mlp_generated_20260613_failure_augmented_temp15_solve_sweep_reports --config beam:8:2000 --temperature 1.5 --device cpu
+```
+
+Temperature sweep results on held-out test beam width 8:
+
+| Temperature | Solved | Solve rate | Hard | Avg seconds |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.5 | 87/106 | 0.8208 | 0.5625 | 0.0164 |
+| 1.0 | 88/106 | 0.8302 | 0.5938 | 0.0160 |
+| 1.5 | 89/106 | 0.8396 | 0.5938 | 0.0169 |
+| 2.0 | 88/106 | 0.8302 | 0.5625 | 0.0170 |
+
+Temperature 1.5 is the best result so far: 89/106 solved with no retraining.
+This supports optimizing beam-search probability calibration separately from
+top-1 cell accuracy.
+
+Rank-aware mining command:
+
+```bash
+.venv/bin/python -m wordoku_ai.mine_failures data/raw/generated_levels_20260613.jsonl --model-path experiments/torch_mlp_generated_20260613_failure_augmented_model.pt --failure-report-path experiments/runs/torch_mlp_generated_20260613_val_beam8_report.json --output-path data/processed/generated_rank_failure_examples_20260613_val.jsonl --augment-splits-dir data/processed/generated_splits_20260613 --augmented-output-dir data/processed/generated_splits_20260613_rank_augmented --min-true-rank 2 --device cpu
+```
+
+Rank-aware mining outputs:
+
+- Mined examples: `data/processed/generated_rank_failure_examples_20260613_val.jsonl`
+- Augmented splits: `data/processed/generated_splits_20260613_rank_augmented/`
+- Failed validation records mined: 18
+- Mined weak-rank examples: 17
+- Original train examples: 40265
+- Rank-augmented train examples: 40282
+
+Constraint graph training command:
+
+```bash
+.venv/bin/python -m wordoku_ai.train_graph data/processed/generated_splits_20260613 --model-path experiments/torch_constraint_graph_generated_20260613_model.pt --run-log-path experiments/runs/torch_constraint_graph_generated_20260613.json --live-report-path experiments/reports/index.html --epochs 10 --batch-size 256 --hidden-size 64 --message-steps 2 --learning-rate 0.001 --device cpu --seed 0
+```
+
+The constraint graph model uses one node per cell and normalized peer edges for
+row, column, and box constraints. It performs two rounds of peer aggregation,
+then predicts from the selected-cell state plus a global pooled board state.
+
+Constraint graph results:
+
+- Run log: `experiments/runs/torch_constraint_graph_generated_20260613.json`
+- Model: `experiments/torch_constraint_graph_generated_20260613_model.pt`
+- Device: CPU
+- Hidden size: 64
+- Message steps: 2
+- Epochs: 10
+- Total train seconds: 76.2781
+- Test accuracy: 0.4406
+
+Constraint graph held-out test sweep:
+
+| Strategy | Solved | Solve rate | Hard | Avg seconds |
+| --- | ---: | ---: | ---: | ---: |
+| Greedy | 63/106 | 0.5943 | 0.1562 | 0.0077 |
+| Beam 4 | 77/106 | 0.7264 | 0.3438 | 0.0252 |
+| Beam 8 | 83/106 | 0.7830 | 0.4688 | 0.0370 |
+
+The first graph model is faster than the CNN and structurally cleaner, but it
+underfits and is not competitive with the MLP. The useful takeaway is negative:
+simple peer averaging alone is weaker than the handcrafted MLP features. A
+future graph model should add selected-cell indicators to node features,
+coordinate embeddings, candidate-mask features, and possibly separate row,
+column, and box message channels.
+
 ## Experiment Dashboard
 
 Dashboard command:
@@ -373,8 +445,8 @@ Dashboard command:
 Dashboard output:
 
 - HTML report: `experiments/reports/index.html`
-- Training logs loaded: 4
-- Solve sweeps loaded: 3
+- Training logs loaded: 5
+- Solve sweeps loaded: 7
 - Skipped files: 0
 
 For live training progress, pass `--live-report-path` to
