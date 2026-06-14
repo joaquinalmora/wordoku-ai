@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 from typing import Any, Iterator
 
-from wordoku_ai.data import load_jsonl, validate_record
+from wordoku_ai.data import load_jsonl, normalize_record, validate_record
 
 
 Example = dict[str, str | int | list[int]]
@@ -19,6 +19,7 @@ def examples_from_record(record: dict[str, Any]) -> Iterator[Example]:
     errors = validate_record(record)
     if errors:
         raise ValueError("Invalid record: " + "; ".join(errors))
+    record = normalize_record(record)
 
     puzzle_cells = record["puzzle"]["cells"]
     solution_cells = record["solution"]["cells"]

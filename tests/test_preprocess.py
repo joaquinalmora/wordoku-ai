@@ -39,6 +39,36 @@ def test_examples_from_record_rejects_invalid_record() -> None:
         list(examples_from_record(record))
 
 
+def test_examples_from_record_accepts_flat_production_export_schema() -> None:
+    record = {
+        "schemaVersion": "wordoku-production-dataset-v1",
+        "id": "production-smoke-en-easy-0001",
+        "source": "wordoku-ios-production-exporter",
+        "language": "en",
+        "locale": "en_US",
+        "difficulty": "easy",
+        "word": "CAMPFIRES",
+        "displayWord": "CAMPFIRES",
+        "alphabet": list("CAMPFIRES"),
+        "puzzleCells": [0, None, -1, 3] + [None] * 77,
+        "puzzleLetters": [],
+        "givens": [True, False, False, True] + [False] * 77,
+        "solutionCells": [0, 1, 2, 3] + [4] * 77,
+        "solutionLetters": [],
+        "metadata": {"targetGivens": 34},
+        "validation": {"valid": True, "uniqueSolution": True},
+    }
+
+    examples = list(examples_from_record(record))
+
+    assert len(examples) == 79
+    assert examples[0]["puzzle_id"] == "production-smoke-en-easy-0001"
+    assert examples[0]["cell_index"] == 1
+    assert examples[0]["puzzle"][:4] == [0, -1, -1, 3]
+    assert examples[0]["givens_mask"][:4] == [1, 0, 0, 1]
+    assert examples[0]["label"] == 1
+
+
 def test_preprocess_jsonl_writes_flat_jsonl_examples(tmp_path) -> None:
     output_path = tmp_path / "processed" / "sample_examples.jsonl"
 

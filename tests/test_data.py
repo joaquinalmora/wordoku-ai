@@ -1,6 +1,6 @@
 import pytest
 
-from wordoku_ai.data import board_to_tensor_like, load_jsonl, validate_dataset, validate_record
+from wordoku_ai.data import board_to_tensor_like, load_jsonl, normalize_record, validate_dataset, validate_record
 
 
 def test_sample_dataset_is_valid() -> None:
@@ -30,6 +30,41 @@ def test_validate_record_rejects_given_count_mismatch() -> None:
     errors = validate_record(record)
 
     assert "puzzle.givenCount 34 does not match mask sum 33" in errors
+
+
+def test_normalize_record_accepts_flat_production_export_schema() -> None:
+    record = {
+        "schemaVersion": "wordoku-production-dataset-v1",
+        "id": "production-smoke-en-easy-0001",
+        "source": "wordoku-ios-production-exporter",
+        "language": "en",
+        "locale": "en_US",
+        "difficulty": "easy",
+        "word": "CAMPFIRES",
+        "displayWord": "CAMPFIRES",
+        "alphabet": list("CAMPFIRES"),
+        "puzzleCells": [0, None, -1, 3] + [None] * 77,
+        "puzzleLetters": [],
+        "givens": [True, False, False, True] + [False] * 77,
+        "solutionCells": [0, 1, 2, 3] + [4] * 77,
+        "solutionLetters": [],
+        "metadata": {"targetGivens": 34},
+        "validation": {"valid": True, "uniqueSolution": True},
+    }
+
+    normalized = normalize_record(record)
+
+    assert validate_record(record) == []
+    assert normalized["generation"] == {
+        "source": "wordoku-ios-production-exporter",
+        "metadata": {"targetGivens": 34},
+    }
+    assert normalized["puzzle"]["cells"][:4] == [0, None, None, 3]
+    assert normalized["puzzle"]["givensMask"][:4] == [1, 0, 0, 1]
+    assert normalized["puzzle"]["givenCount"] == 2
+    assert normalized["solution"]["cells"][:4] == [0, 1, 2, 3]
+    assert normalized["export"]["language"] == "en"
+    assert normalized["export"]["displayWord"] == "CAMPFIRES"
 
 
 def test_validate_dataset_rejects_duplicate_ids() -> None:

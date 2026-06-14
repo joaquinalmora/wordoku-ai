@@ -27,6 +27,16 @@ REQUIRED_TOP_LEVEL_FIELDS = {
     "solution",
     "validation",
 }
+FLAT_EXPORT_REQUIRED_FIELDS = {
+    "schemaVersion",
+    "id",
+    "word",
+    "difficulty",
+    "puzzleCells",
+    "solutionCells",
+    "givens",
+    "validation",
+}
 
 
 def load_jsonl(path: str | Path) -> Iterator[dict[str, Any]]:
@@ -43,11 +53,21 @@ def load_jsonl(path: str | Path) -> Iterator[dict[str, Any]]:
                 raise ValueError(msg) from error
             if not isinstance(record, dict):
                 raise ValueError(f"Line {line_number} must contain a JSON object")
-            yield record
+            yield normalize_record(record)
+
+
+def normalize_record(record: dict[str, Any]) -> dict[str, Any]:
+    """Return a research-side canonical record for supported export schemas."""
+    if _is_nested_record(record):
+        return record
+    if _is_flat_export_record(record):
+        return _normalize_flat_export_record(record)
+    return record
 
 
 def validate_record(record: dict[str, Any]) -> list[str]:
     """Return validation errors for one record, or an empty list if valid."""
+    record = normalize_record(record)
     errors: list[str] = []
 
     missing = sorted(REQUIRED_TOP_LEVEL_FIELDS - set(record))
@@ -147,6 +167,7 @@ def board_to_tensor_like(record: dict[str, Any]) -> dict[str, list[list[int]]]:
     errors = validate_record(record)
     if errors:
         raise ValueError("Invalid record: " + "; ".join(errors))
+    record = normalize_record(record)
 
     puzzle_cells = record["puzzle"]["cells"]
     givens_mask = record["puzzle"]["givensMask"]
@@ -172,6 +193,59 @@ def _is_zero_based_value(value: Any) -> bool:
 
 def _is_mask_value(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value in {0, 1}
+
+
+def _is_nested_record(record: dict[str, Any]) -> bool:
+    return isinstance(record.get("puzzle"), dict) and isinstance(record.get("solution"), dict)
+
+
+def _is_flat_export_record(record: dict[str, Any]) -> bool:
+    return any(field in record for field in ("puzzleCells", "solutionCells", "givens"))
+
+
+def _normalize_flat_export_record(record: dict[str, Any]) -> dict[str, Any]:
+    puzzle_cells = _normalize_puzzle_cells(record.get("puzzleCells"))
+    solution_cells = record.get("solutionCells")
+    givens_mask = _normalize_givens_mask(record.get("givens"))
+
+    normalized = dict(record)
+    normalized.setdefault(
+        "generation",
+        {
+            "source": record.get("source", "unknown"),
+            "metadata": record.get("metadata", {}),
+        },
+    )
+    normalized["puzzle"] = {
+        "cells": puzzle_cells,
+        "givenCount": sum(givens_mask) if isinstance(givens_mask, list) else None,
+        "givensMask": givens_mask,
+    }
+    normalized["solution"] = {"cells": solution_cells}
+    normalized["export"] = {
+        key: record[key]
+        for key in ("source", "language", "locale", "displayWord", "alphabet")
+        if key in record
+    }
+    return normalized
+
+
+def _normalize_puzzle_cells(value: Any) -> Any:
+    if not isinstance(value, list):
+        return value
+    return [None if cell == -1 else cell for cell in value]
+
+
+def _normalize_givens_mask(value: Any) -> Any:
+    if not isinstance(value, list):
+        return value
+    normalized: list[int | Any] = []
+    for item in value:
+        if isinstance(item, bool):
+            normalized.append(1 if item else 0)
+        else:
+            normalized.append(item)
+    return normalized
 
 
 def _chunks(values: list[int]) -> list[list[int]]:
