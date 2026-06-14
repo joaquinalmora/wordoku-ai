@@ -12,9 +12,9 @@ from typing import Any
 
 from wordoku_ai.data import load_jsonl, validate_record
 from wordoku_ai.solve_eval import (
-    TorchMLPPredictor,
     ValuePredictor,
     legal_candidates_for_puzzle,
+    load_torch_predictor,
 )
 
 
@@ -220,7 +220,7 @@ def main(argv: list[str] | None = None) -> int:
         description="Mine training examples from model-missed solve states."
     )
     parser.add_argument("raw_path", help="Path to raw Wordoku JSONL records")
-    parser.add_argument("--model-path", required=True, help="Path to a torch_mlp checkpoint")
+    parser.add_argument("--model-path", required=True, help="Path to a supported torch checkpoint")
     parser.add_argument("--output-path", required=True, help="Path to write mined examples JSONL")
     parser.add_argument(
         "--failure-report-path",
@@ -246,7 +246,7 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError("limit must be at least 1")
             records = records[: args.limit]
 
-        predictor = TorchMLPPredictor(args.model_path, device_name=args.device)
+        predictor = load_torch_predictor(args.model_path, device_name=args.device)
         summary = write_failure_examples(
             records,
             predictor,

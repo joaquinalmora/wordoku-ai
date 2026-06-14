@@ -12,9 +12,9 @@ from typing import Any
 
 from wordoku_ai.data import load_jsonl
 from wordoku_ai.solve_eval import (
-    TorchMLPPredictor,
     ValuePredictor,
     filter_records_by_example_ids,
+    load_torch_predictor,
     write_solve_report,
 )
 
@@ -181,7 +181,7 @@ def main(argv: list[str] | None = None) -> int:
         description="Run a comparable sweep of Wordoku solve strategies."
     )
     parser.add_argument("raw_path", help="Path to raw Wordoku JSONL records")
-    parser.add_argument("--model-path", required=True, help="Path to a torch_mlp checkpoint")
+    parser.add_argument("--model-path", required=True, help="Path to a supported torch checkpoint")
     parser.add_argument(
         "--ids-from-examples",
         default=None,
@@ -226,7 +226,7 @@ def main(argv: list[str] | None = None) -> int:
             records = records[: args.limit]
 
         configs = [parse_config(value) for value in args.config] if args.config else list(DEFAULT_CONFIGS)
-        predictor = TorchMLPPredictor(args.model_path, device_name=args.device)
+        predictor = load_torch_predictor(args.model_path, device_name=args.device)
         sweep = write_solve_sweep(
             records,
             predictor,

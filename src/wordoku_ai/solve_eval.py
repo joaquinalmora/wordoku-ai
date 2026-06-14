@@ -132,6 +132,20 @@ class TorchMLPPredictor:
         )
 
 
+def load_torch_predictor(model_path: str | Path, *, device_name: str = "auto") -> ValuePredictor:
+    """Load a supported torch checkpoint predictor by model_type."""
+    torch, _, _, _ = _require_torch()
+    checkpoint = torch.load(model_path, map_location="cpu")
+    model_type = checkpoint.get("model_type")
+    if model_type == "torch_mlp":
+        return TorchMLPPredictor(model_path, device_name=device_name)
+    if model_type == "torch_board_cnn":
+        from wordoku_ai.train_board import TorchBoardPredictor
+
+        return TorchBoardPredictor(model_path, device_name=device_name)
+    raise ValueError(f"unsupported torch checkpoint model_type: {model_type}")
+
+
 def evaluate_record(
     record: dict[str, Any],
     predictor: ValuePredictor,
@@ -557,7 +571,7 @@ def main(argv: list[str] | None = None) -> int:
         description="Evaluate a trained Wordoku model as an iterative full-puzzle solver."
     )
     parser.add_argument("raw_path", help="Path to raw Wordoku JSONL records")
-    parser.add_argument("--model-path", required=True, help="Path to a torch_mlp checkpoint")
+    parser.add_argument("--model-path", required=True, help="Path to a supported torch checkpoint")
     parser.add_argument(
         "--report-path",
         default=None,
@@ -589,7 +603,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.limit < 1:
                 raise ValueError("limit must be at least 1")
             records = records[: args.limit]
-        predictor = TorchMLPPredictor(args.model_path, device_name=args.device)
+        predictor = load_torch_predictor(args.model_path, device_name=args.device)
         report_path = Path(args.report_path) if args.report_path else _default_report_path(args.model_path)
         report = write_solve_report(
             records,

@@ -56,6 +56,7 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -e '.[dev,torch]'
 .venv/bin/python -m pytest
 .venv/bin/python -m wordoku_ai.train_torch data/processed/generated_splits_20260613 --model-path experiments/torch_mlp_generated_20260613_model.pt --run-log-path experiments/runs/torch_mlp_generated_20260613.json --epochs 10 --batch-size 256 --hidden-size 128 --learning-rate 0.001 --device cpu --seed 0
+.venv/bin/python -m wordoku_ai.train_board data/processed/generated_splits_20260613 --model-path experiments/torch_board_cnn_generated_20260613_model.pt --run-log-path experiments/runs/torch_board_cnn_generated_20260613.json --live-report-path experiments/reports/index.html --epochs 10 --batch-size 256 --hidden-size 64 --learning-rate 0.001 --device cpu --seed 0
 .venv/bin/python -m wordoku_ai.solve_sweep data/raw/generated_levels_20260613.jsonl --ids-from-examples data/processed/generated_splits_20260613/test.jsonl --model-path experiments/torch_mlp_generated_20260613_model.pt --output-path experiments/runs/torch_mlp_generated_20260613_solve_sweep.json --markdown-path experiments/runs/torch_mlp_generated_20260613_solve_sweep.md --reports-dir experiments/runs/torch_mlp_generated_20260613_solve_sweep_reports --config greedy --config beam:4:1000 --config beam:8:2000 --device cpu
 .venv/bin/python -m wordoku_ai.mine_failures data/raw/generated_levels_20260613.jsonl --model-path experiments/torch_mlp_generated_20260613_model.pt --failure-report-path experiments/runs/torch_mlp_generated_20260613_val_beam8_report.json --output-path data/processed/generated_failure_examples_20260613_val.jsonl --augment-splits-dir data/processed/generated_splits_20260613 --augmented-output-dir data/processed/generated_splits_20260613_failure_augmented --device cpu
 .venv/bin/python -m wordoku_ai.report experiments/runs --output-path experiments/reports/index.html
@@ -82,12 +83,13 @@ training any model. The first model for each dataset should be tiny:
 3. Train a small baseline classifier that predicts one of nine zero-based
    values with `wordoku_ai.train`.
 4. Train the optional PyTorch MLP with `wordoku_ai.train_torch`.
-5. Evaluate full-puzzle solve behavior with `wordoku_ai.solve_eval` and
+5. Train the board-aware PyTorch CNN with `wordoku_ai.train_board`.
+6. Evaluate full-puzzle solve behavior with `wordoku_ai.solve_eval` and
    `wordoku_ai.solve_sweep`.
-6. Mine missed validation solve states with `wordoku_ai.mine_failures`, append
+7. Mine missed validation solve states with `wordoku_ai.mine_failures`, append
    them to train only, retrain, and rerun the same held-out test sweep.
-7. Generate an experiment dashboard with `wordoku_ai.report`.
-8. Compare accuracy against the random baselines and the production
+8. Generate an experiment dashboard with `wordoku_ai.report`.
+9. Compare accuracy against the random baselines and the production
    deterministic solver.
 
 This is intentionally a narrow milestone. It proves the data contract,
@@ -115,6 +117,8 @@ wordoku-ai/
 - Splitting keeps all examples for one puzzle id in exactly one split.
 - A tiny standard-library softmax classifier can train on processed splits.
 - A small optional PyTorch MLP can train on the same split files.
+- A small optional board-aware PyTorch CNN can train on the same split files and
+  can be evaluated by the same solve sweep commands.
 - PyTorch training writes structured JSON run logs under `experiments/runs/`.
 - Full-puzzle model-guided solve evaluation writes JSON reports under
   `experiments/runs/`.

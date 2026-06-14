@@ -210,3 +210,57 @@ def test_main_writes_report_with_torch_model(tmp_path, capsys) -> None:
     assert output["report_path"] == str(report_path)
     assert output["strategy"] == "beam"
     assert report_path.exists()
+
+
+def test_main_writes_report_with_board_model(tmp_path, capsys) -> None:
+    pytest.importorskip("torch")
+
+    from wordoku_ai.preprocess import preprocess_jsonl
+    from wordoku_ai.split import write_splits
+    from wordoku_ai.train_board import train_board_from_splits
+
+    examples_path = tmp_path / "examples.jsonl"
+    splits_dir = tmp_path / "splits"
+    model_path = tmp_path / "board_model.pt"
+    report_path = tmp_path / "report.json"
+    preprocess_jsonl("data/raw/sample_levels.jsonl", examples_path)
+    write_splits(examples_path, splits_dir, seed=7)
+    train_board_from_splits(
+        splits_dir,
+        model_path=model_path,
+        run_log_path=tmp_path / "board_run.json",
+        epochs=1,
+        batch_size=16,
+        hidden_size=16,
+        learning_rate=0.01,
+        device_name="cpu",
+        seed=0,
+    )
+
+    exit_code = main(
+        [
+            "data/raw/sample_levels.jsonl",
+            "--model-path",
+            str(model_path),
+            "--report-path",
+            str(report_path),
+            "--ids-from-examples",
+            str(splits_dir / "test.jsonl"),
+            "--strategy",
+            "beam",
+            "--beam-width",
+            "2",
+            "--max-nodes",
+            "100",
+            "--limit",
+            "2",
+            "--device",
+            "cpu",
+        ]
+    )
+
+    captured = capsys.readouterr()
+    assert exit_code == 0
+    output = json.loads(captured.out)
+    assert output["model_path"] == str(model_path)
+    assert output["report_path"] == str(report_path)
