@@ -1,0 +1,43 @@
+{
+  "sweep_type": "solve_strategy_sweep",
+  "model_path": "experiments/torch_mlp_h256_e20_failure_augmented_model.pt",
+  "temperature": 1.5,
+  "output_path": "experiments/runs/torch_mlp_h256_e20_failure_augmented_val_beam12_temp15_solve_sweep.json",
+  "markdown_path": "experiments/runs/torch_mlp_h256_e20_failure_augmented_val_beam12_temp15_solve_sweep.md",
+  "reports_dir": "experiments/runs/torch_mlp_h256_e20_failure_augmented_val_beam12_temp15_solve_sweep_reports",
+  "record_count": 106,
+  "configs": [
+    {
+      "name": "beam12",
+      "strategy": "beam",
+      "beam_width": 12,
+      "max_nodes": 3000,
+      "max_seconds": null
+    }
+  ],
+  "results": [
+    {
+      "name": "beam12",
+      "strategy": "beam",
+      "beam_width": 12,
+      "max_nodes": 3000,
+      "max_seconds": null,
+      "report_path": "experiments/runs/torch_mlp_h256_e20_failure_augmented_val_beam12_temp15_solve_sweep_reports/beam12.json",
+      "record_count": 106,
+      "solved_count": 102,
+      "solve_rate": 0.9622641509433962,
+      "easy_solve_rate": 1.0,
+      "medium_solve_rate": 1.0,
+      "hard_solve_rate": 0.8857142857142857,
+      "total_model_calls": 18370,
+      "average_model_calls": 173.30188679245282,
+      "average_nodes_expanded": 173.30188679245282,
+      "average_solve_seconds": 0.020120426141525143,
+      "median_solve_seconds": 0.005821666505653411,
+      "status_counts": {
+        "solved": 102,
+        "stuck_no_candidates": 4
+      }
+    }
+  ]
+}

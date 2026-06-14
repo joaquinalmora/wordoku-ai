@@ -1,34 +1,34 @@
 {
   "champion_type": "wordoku_solver_champion",
-  "generated_at": "2026-06-14T03:31:52.200729+00:00",
-  "git_commit": "ec6d706b8d5d5c4cab27f8e74328f00818c73def",
+  "generated_at": "2026-06-14T04:17:35.242595+00:00",
+  "git_commit": "f65bc8fb3f3c52e42736a25868c5e02a8fc87514",
   "dataset": {
     "raw_path": "data/raw/generated_levels_20260613.jsonl",
     "ids_from_examples": "data/processed/generated_splits_20260613/test.jsonl",
     "record_count": 106
   },
   "model": {
-    "path": "experiments/torch_mlp_generated_20260613_failure_augmented_model.pt",
-    "known_training_run": "experiments/runs/torch_mlp_generated_20260613_failure_augmented.json"
+    "path": "experiments/torch_mlp_h256_e20_failure_augmented_model.pt",
+    "known_training_run": "experiments/runs/torch_mlp_h256_e20_failure_augmented.json"
   },
   "solver": {
     "strategy": "beam",
-    "beam_width": 8,
-    "max_nodes": 2000,
+    "beam_width": 32,
+    "max_nodes": 8000,
     "temperature": 1.5
   },
   "result": {
-    "solved_count": 89,
+    "solved_count": 97,
     "record_count": 106,
-    "solve_rate": 0.839622641509434,
+    "solve_rate": 0.9150943396226415,
     "easy_solve_rate": 1.0,
-    "medium_solve_rate": 0.9,
-    "hard_solve_rate": 0.59375,
-    "average_model_calls": 147.58490566037736,
-    "average_solve_seconds": 0.016431864770568627,
+    "medium_solve_rate": 0.975,
+    "hard_solve_rate": 0.75,
+    "average_model_calls": 287.6792452830189,
+    "average_solve_seconds": 0.03296905657922287,
     "status_counts": {
-      "solved": 89,
-      "stuck_no_candidates": 17
+      "solved": 97,
+      "stuck_no_candidates": 9
     }
   },
   "artifacts": {
@@ -44,11 +44,25 @@
       "wordoku_ai.champion",
       "data/raw/generated_levels_20260613.jsonl",
       "--model-path",
-      "experiments/torch_mlp_generated_20260613_failure_augmented_model.pt",
+      "experiments/torch_mlp_h256_e20_failure_augmented_model.pt",
       "--ids-from-examples",
       "data/processed/generated_splits_20260613/test.jsonl",
       "--output-path",
-      "experiments/champion_20260613.json"
+      "experiments/champion_20260613.json",
+      "--sweep-output-path",
+      "experiments/runs/champion_20260613_solve_sweep.json",
+      "--markdown-path",
+      "experiments/runs/champion_20260613_solve_sweep.md",
+      "--reports-dir",
+      "experiments/runs/champion_20260613_solve_sweep_reports",
+      "--temperature",
+      "1.5",
+      "--beam-width",
+      "32",
+      "--max-nodes",
+      "8000",
+      "--training-run-path",
+      "experiments/runs/torch_mlp_h256_e20_failure_augmented.json"
     ]
   }
 }

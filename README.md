@@ -61,6 +61,7 @@ python3 -m venv .venv
 .venv/bin/python -m wordoku_ai.solve_sweep data/raw/generated_levels_20260613.jsonl --ids-from-examples data/processed/generated_splits_20260613/test.jsonl --model-path experiments/torch_mlp_generated_20260613_model.pt --output-path experiments/runs/torch_mlp_generated_20260613_solve_sweep.json --markdown-path experiments/runs/torch_mlp_generated_20260613_solve_sweep.md --reports-dir experiments/runs/torch_mlp_generated_20260613_solve_sweep_reports --config greedy --config beam:4:1000 --config beam:8:2000 --device cpu
 .venv/bin/python -m wordoku_ai.solve_sweep data/raw/generated_levels_20260613.jsonl --ids-from-examples data/processed/generated_splits_20260613/test.jsonl --model-path experiments/torch_mlp_generated_20260613_failure_augmented_model.pt --output-path experiments/runs/torch_mlp_generated_20260613_failure_augmented_temp15_solve_sweep.json --markdown-path experiments/runs/torch_mlp_generated_20260613_failure_augmented_temp15_solve_sweep.md --reports-dir experiments/runs/torch_mlp_generated_20260613_failure_augmented_temp15_solve_sweep_reports --config beam:8:2000 --temperature 1.5 --device cpu
 .venv/bin/python -m wordoku_ai.mine_failures data/raw/generated_levels_20260613.jsonl --model-path experiments/torch_mlp_generated_20260613_model.pt --failure-report-path experiments/runs/torch_mlp_generated_20260613_val_beam8_report.json --output-path data/processed/generated_failure_examples_20260613_val.jsonl --augment-splits-dir data/processed/generated_splits_20260613 --augmented-output-dir data/processed/generated_splits_20260613_failure_augmented --device cpu
+.venv/bin/python -m wordoku_ai.train_torch data/processed/generated_splits_20260613_failure_augmented --model-path experiments/torch_mlp_h256_e20_failure_augmented_model.pt --run-log-path experiments/runs/torch_mlp_h256_e20_failure_augmented.json --live-report-path experiments/reports/index.html --epochs 20 --batch-size 256 --hidden-size 256 --learning-rate 0.001 --device cpu --seed 0
 .venv/bin/python -m wordoku_ai.champion
 .venv/bin/python -m wordoku_ai.report experiments/runs --output-path experiments/reports/index.html
 ```
@@ -137,7 +138,9 @@ wordoku-ai/
   retraining experiments.
 - Solve sweeps support temperature scaling for beam-search calibration.
 - `wordoku_ai.champion` records the current best reproducible solver config in
-  `experiments/champion_20260613.json`.
+  `experiments/champion_20260613.json`. The current champion is the h256
+  failure-augmented MLP with temperature 1.5, beam width 32, and max nodes 8000;
+  it solves 97/106 held-out test puzzles.
 - `wordoku_ai.report` generates a static experiment dashboard at
   `experiments/reports/index.html`, and `wordoku_ai.train_torch` can refresh a
   live HTML report after each epoch.

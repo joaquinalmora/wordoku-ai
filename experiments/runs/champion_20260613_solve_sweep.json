@@ -1,6 +1,6 @@
 {
   "sweep_type": "solve_strategy_sweep",
-  "model_path": "experiments/torch_mlp_generated_20260613_failure_augmented_model.pt",
+  "model_path": "experiments/torch_mlp_h256_e20_failure_augmented_model.pt",
   "temperature": 1.5,
   "output_path": "experiments/runs/champion_20260613_solve_sweep.json",
   "markdown_path": "experiments/runs/champion_20260613_solve_sweep.md",
@@ -8,35 +8,35 @@
   "record_count": 106,
   "configs": [
     {
-      "name": "beam8",
+      "name": "beam32",
       "strategy": "beam",
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null
     }
   ],
   "results": [
     {
-      "name": "beam8",
+      "name": "beam32",
       "strategy": "beam",
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "report_path": "experiments/runs/champion_20260613_solve_sweep_reports/beam8.json",
+      "report_path": "experiments/runs/champion_20260613_solve_sweep_reports/beam32.json",
       "record_count": 106,
-      "solved_count": 89,
-      "solve_rate": 0.839622641509434,
+      "solved_count": 97,
+      "solve_rate": 0.9150943396226415,
       "easy_solve_rate": 1.0,
-      "medium_solve_rate": 0.9,
-      "hard_solve_rate": 0.59375,
-      "total_model_calls": 15644,
-      "average_model_calls": 147.58490566037736,
-      "average_nodes_expanded": 147.58490566037736,
-      "average_solve_seconds": 0.016431864770568627,
-      "median_solve_seconds": 0.005996541469357908,
+      "medium_solve_rate": 0.975,
+      "hard_solve_rate": 0.75,
+      "total_model_calls": 30494,
+      "average_model_calls": 287.6792452830189,
+      "average_nodes_expanded": 287.6792452830189,
+      "average_solve_seconds": 0.03296905657922287,
+      "median_solve_seconds": 0.0059279584675095975,
       "status_counts": {
-        "solved": 89,
-        "stuck_no_candidates": 17
+        "solved": 97,
+        "stuck_no_candidates": 9
       }
     }
   ]

@@ -1,24 +1,24 @@
 {
   "report_type": "full_puzzle_solve_eval",
-  "model_path": "experiments/torch_mlp_generated_20260613_failure_augmented_model.pt",
-  "report_path": "experiments/runs/champion_20260613_solve_sweep_reports/beam8.json",
+  "model_path": "experiments/torch_mlp_h256_e20_failure_augmented_model.pt",
+  "report_path": "experiments/runs/torch_mlp_h256_e20_failure_augmented_beam32_temp15_solve_sweep_reports/beam32.json",
   "strategy": "beam",
-  "beam_width": 8,
-  "max_nodes": 2000,
+  "beam_width": 32,
+  "max_nodes": 8000,
   "max_seconds": null,
   "record_count": 106,
-  "solved_count": 89,
-  "solve_rate": 0.839622641509434,
+  "solved_count": 97,
+  "solve_rate": 0.9150943396226415,
   "max_steps": 81,
-  "total_model_calls": 15644,
-  "total_nodes_expanded": 15644,
-  "average_model_calls": 147.58490566037736,
-  "average_nodes_expanded": 147.58490566037736,
-  "average_solve_seconds": 0.016431864770568627,
-  "median_solve_seconds": 0.005996541469357908,
+  "total_model_calls": 30494,
+  "total_nodes_expanded": 30494,
+  "average_model_calls": 287.6792452830189,
+  "average_nodes_expanded": 287.6792452830189,
+  "average_solve_seconds": 0.0310701713919253,
+  "median_solve_seconds": 0.005633937485981733,
   "status_counts": {
-    "solved": 89,
-    "stuck_no_candidates": 17
+    "solved": 97,
+    "stuck_no_candidates": 9
   },
   "difficulty": {
     "easy": {
@@ -31,20 +31,20 @@
     },
     "hard": {
       "record_count": 32,
-      "solved_count": 19,
-      "solve_rate": 0.59375,
+      "solved_count": 24,
+      "solve_rate": 0.75,
       "status_counts": {
-        "stuck_no_candidates": 13,
-        "solved": 19
+        "stuck_no_candidates": 8,
+        "solved": 24
       }
     },
     "medium": {
       "record_count": 40,
-      "solved_count": 36,
-      "solve_rate": 0.9,
+      "solved_count": 39,
+      "solve_rate": 0.975,
       "status_counts": {
-        "solved": 36,
-        "stuck_no_candidates": 4
+        "solved": 39,
+        "stuck_no_candidates": 1
       }
     }
   },
@@ -62,10 +62,10 @@
       "filled_count": 49,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.01952408393844962
+      "solve_seconds": 0.013067292049527168
     },
     {
       "id": "ios-app-20260613-en-medium-6-v0-awestruck",
@@ -75,15 +75,15 @@
       "blank_count": 49,
       "solved": true,
       "status": "solved",
-      "model_calls": 160,
-      "nodes_expanded": 160,
+      "model_calls": 209,
+      "nodes_expanded": 209,
       "filled_count": 49,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.015367416082881391
+      "solve_seconds": 0.01965179096441716
     },
     {
       "id": "ios-app-20260613-en-hard-6-v0-awestruck",
@@ -93,15 +93,15 @@
       "blank_count": 54,
       "solved": false,
       "status": "stuck_no_candidates",
-      "model_calls": 381,
-      "nodes_expanded": 381,
+      "model_calls": 1283,
+      "nodes_expanded": 1283,
       "filled_count": 52,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.043472624965943396
+      "solve_seconds": 0.1414109580218792
     },
     {
       "id": "ios-app-20260613-en-hard-8-v0-ablutions",
@@ -116,10 +116,10 @@
       "filled_count": 49,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.009422665927559137
+      "solve_seconds": 0.009541334002278745
     },
     {
       "id": "ios-app-20260613-en-easy-9-v0-alchemist",
@@ -134,10 +134,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.004264459013938904
+      "solve_seconds": 0.004310125019401312
     },
     {
       "id": "ios-app-20260613-en-medium-9-v0-alchemist",
@@ -152,10 +152,10 @@
       "filled_count": 49,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.005442958092316985
+      "solve_seconds": 0.005515082972124219
     },
     {
       "id": "ios-app-20260613-en-hard-15-v0-bleaching",
@@ -165,15 +165,15 @@
       "blank_count": 53,
       "solved": true,
       "status": "solved",
-      "model_calls": 324,
-      "nodes_expanded": 324,
+      "model_calls": 402,
+      "nodes_expanded": 402,
       "filled_count": 53,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.034971124958246946
+      "solve_seconds": 0.041719084023498
     },
     {
       "id": "ios-app-20260613-en-easy-17-v0-bohemians",
@@ -188,10 +188,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.0043434579856693745
+      "solve_seconds": 0.004306082963012159
     },
     {
       "id": "ios-app-20260613-en-easy-19-v0-burnished",
@@ -206,10 +206,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.004280624911189079
+      "solve_seconds": 0.004290041048079729
     },
     {
       "id": "ios-app-20260613-en-hard-21-v0-birdcages",
@@ -219,15 +219,15 @@
       "blank_count": 51,
       "solved": true,
       "status": "solved",
-      "model_calls": 223,
-      "nodes_expanded": 223,
+      "model_calls": 225,
+      "nodes_expanded": 225,
       "filled_count": 51,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.024680000031366944
+      "solve_seconds": 0.02350479201413691
     },
     {
       "id": "ios-app-20260613-en-hard-22-v0-breaching",
@@ -242,10 +242,10 @@
       "filled_count": 51,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.011667749960906804
+      "solve_seconds": 0.005709333927370608
     },
     {
       "id": "ios-app-20260613-en-hard-23-v0-bifurcate",
@@ -255,15 +255,15 @@
       "blank_count": 52,
       "solved": false,
       "status": "stuck_no_candidates",
-      "model_calls": 355,
-      "nodes_expanded": 355,
+      "model_calls": 1146,
+      "nodes_expanded": 1146,
       "filled_count": 50,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.04420545801986009
+      "solve_seconds": 0.12746383307967335
     },
     {
       "id": "ios-app-20260613-en-medium-25-v0-blackouts",
@@ -278,10 +278,10 @@
       "filled_count": 49,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.00572270795237273
+      "solve_seconds": 0.005494000040926039
     },
     {
       "id": "ios-app-20260613-en-medium-27-v0-brightens",
@@ -296,10 +296,10 @@
       "filled_count": 49,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.005503375083208084
+      "solve_seconds": 0.005446917028166354
     },
     {
       "id": "ios-app-20260613-en-easy-29-v0-backslide",
@@ -314,10 +314,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.004345167079009116
+      "solve_seconds": 0.004374666954390705
     },
     {
       "id": "ios-app-20260613-en-easy-30-v0-bystander",
@@ -332,10 +332,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.004491040948778391
+      "solve_seconds": 0.004381458042189479
     },
     {
       "id": "ios-app-20260613-en-easy-31-v0-buckthorn",
@@ -350,10 +350,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.004324458073824644
+      "solve_seconds": 0.0043242499232292175
     },
     {
       "id": "ios-app-20260613-en-hard-35-v0-cambering",
@@ -361,17 +361,17 @@
       "strategy": "beam",
       "given_count": 32,
       "blank_count": 49,
-      "solved": false,
-      "status": "stuck_no_candidates",
-      "model_calls": 275,
-      "nodes_expanded": 275,
-      "filled_count": 47,
+      "solved": true,
+      "status": "solved",
+      "model_calls": 808,
+      "nodes_expanded": 808,
+      "filled_count": 49,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.030014000018127263
+      "solve_seconds": 0.08325925003737211
     },
     {
       "id": "ios-app-20260613-en-easy-36-v0-countries",
@@ -386,10 +386,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.00433487503323704
+      "solve_seconds": 0.0044151670299470425
     },
     {
       "id": "ios-app-20260613-en-medium-41-v0-companies",
@@ -404,10 +404,10 @@
       "filled_count": 48,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.0068456659791991115
+      "solve_seconds": 0.007023207959719002
     },
     {
       "id": "ios-app-20260613-en-easy-51-v0-chortling",
@@ -422,10 +422,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.004367707995697856
+      "solve_seconds": 0.004426500061526895
     },
     {
       "id": "ios-app-20260613-en-medium-53-v0-diplomats",
@@ -435,15 +435,15 @@
       "blank_count": 48,
       "solved": true,
       "status": "solved",
-      "model_calls": 216,
-      "nodes_expanded": 216,
+      "model_calls": 239,
+      "nodes_expanded": 239,
       "filled_count": 48,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.02386391698382795
+      "solve_seconds": 0.02621954190544784
     },
     {
       "id": "ios-app-20260613-en-easy-56-v0-decathlon",
@@ -458,10 +458,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.004328917013481259
+      "solve_seconds": 0.0043732080375775695
     },
     {
       "id": "ios-app-20260613-en-hard-61-v0-driveways",
@@ -476,10 +476,10 @@
       "filled_count": 51,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.013620041077956557
+      "solve_seconds": 0.01364083297085017
     },
     {
       "id": "ios-app-20260613-en-easy-62-v0-declaring",
@@ -494,10 +494,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.004331165924668312
+      "solve_seconds": 0.004373374977149069
     },
     {
       "id": "ios-app-20260613-en-hard-62-v0-declaring",
@@ -507,15 +507,15 @@
       "blank_count": 54,
       "solved": true,
       "status": "solved",
-      "model_calls": 244,
-      "nodes_expanded": 244,
+      "model_calls": 286,
+      "nodes_expanded": 286,
       "filled_count": 54,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.0246750001097098
+      "solve_seconds": 0.028220999985933304
     },
     {
       "id": "ios-app-20260613-en-hard-69-v0-fathering",
@@ -525,15 +525,15 @@
       "blank_count": 53,
       "solved": true,
       "status": "solved",
-      "model_calls": 325,
-      "nodes_expanded": 325,
+      "model_calls": 390,
+      "nodes_expanded": 390,
       "filled_count": 53,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.03532370808534324
+      "solve_seconds": 0.04226008302066475
     },
     {
       "id": "ios-app-20260613-en-easy-74-v0-furnished",
@@ -548,10 +548,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.004247291013598442
+      "solve_seconds": 0.004358332953415811
     },
     {
       "id": "ios-app-20260613-en-medium-74-v0-furnished",
@@ -559,17 +559,17 @@
       "strategy": "beam",
       "given_count": 33,
       "blank_count": 48,
-      "solved": false,
-      "status": "stuck_no_candidates",
-      "model_calls": 253,
-      "nodes_expanded": 253,
-      "filled_count": 46,
+      "solved": true,
+      "status": "solved",
+      "model_calls": 538,
+      "nodes_expanded": 538,
+      "filled_count": 48,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.02603958291001618
+      "solve_seconds": 0.05348362494260073
     },
     {
       "id": "ios-app-20260613-en-easy-81-v0-garnished",
@@ -584,10 +584,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.004275209037587047
+      "solve_seconds": 0.00438549998216331
     },
     {
       "id": "ios-app-20260613-en-medium-84-v0-gourmands",
@@ -602,10 +602,10 @@
       "filled_count": 49,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.005395125015638769
+      "solve_seconds": 0.005435542087070644
     },
     {
       "id": "ios-app-20260613-en-easy-89-v0-hypocrite",
@@ -620,10 +620,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.004270457895472646
+      "solve_seconds": 0.0043050829553976655
     },
     {
       "id": "ios-app-20260613-en-hard-92-v0-hamstring",
@@ -633,15 +633,15 @@
       "blank_count": 53,
       "solved": false,
       "status": "stuck_no_candidates",
-      "model_calls": 356,
-      "nodes_expanded": 356,
+      "model_calls": 1237,
+      "nodes_expanded": 1237,
       "filled_count": 51,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.0398958750301972
+      "solve_seconds": 0.137334999977611
     },
     {
       "id": "ios-app-20260613-en-easy-96-v0-hangovers",
@@ -656,10 +656,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.0042424589628353715
+      "solve_seconds": 0.004473000066354871
     },
     {
       "id": "ios-app-20260613-en-medium-98-v0-ignoramus",
@@ -674,10 +674,10 @@
       "filled_count": 49,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.008745833998546004
+      "solve_seconds": 0.009014000068418682
     },
     {
       "id": "ios-app-20260613-en-hard-110-v0-lecturing",
@@ -687,15 +687,15 @@
       "blank_count": 53,
       "solved": true,
       "status": "solved",
-      "model_calls": 306,
-      "nodes_expanded": 306,
+      "model_calls": 440,
+      "nodes_expanded": 440,
       "filled_count": 53,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.0321130829397589
+      "solve_seconds": 0.04605445801280439
     },
     {
       "id": "ios-app-20260613-en-hard-111-v0-locksmith",
@@ -705,15 +705,15 @@
       "blank_count": 53,
       "solved": true,
       "status": "solved",
-      "model_calls": 380,
-      "nodes_expanded": 380,
+      "model_calls": 1261,
+      "nodes_expanded": 1261,
       "filled_count": 53,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.043157416046597064
+      "solve_seconds": 0.13953724992461503
     },
     {
       "id": "ios-app-20260613-en-medium-130-v0-normality",
@@ -728,10 +728,10 @@
       "filled_count": 49,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.005400250083766878
+      "solve_seconds": 0.0055071249371394515
     },
     {
       "id": "ios-app-20260613-en-medium-133-v0-ownership",
@@ -746,10 +746,10 @@
       "filled_count": 49,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.005379625014029443
+      "solve_seconds": 0.005518916994333267
     },
     {
       "id": "ios-app-20260613-en-easy-134-v0-oversight",
@@ -764,10 +764,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.004257834050804377
+      "solve_seconds": 0.004294666927307844
     },
     {
       "id": "ios-app-20260613-en-medium-139-v0-pinafores",
@@ -777,15 +777,15 @@
       "blank_count": 49,
       "solved": true,
       "status": "solved",
-      "model_calls": 329,
-      "nodes_expanded": 329,
+      "model_calls": 581,
+      "nodes_expanded": 581,
       "filled_count": 49,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.03644108399748802
+      "solve_seconds": 0.06107212509959936
     },
     {
       "id": "ios-app-20260613-en-hard-139-v0-pinafores",
@@ -793,17 +793,17 @@
       "strategy": "beam",
       "given_count": 31,
       "blank_count": 50,
-      "solved": false,
-      "status": "stuck_no_candidates",
-      "model_calls": 308,
-      "nodes_expanded": 308,
-      "filled_count": 48,
+      "solved": true,
+      "status": "solved",
+      "model_calls": 536,
+      "nodes_expanded": 536,
+      "filled_count": 50,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.03454229200724512
+      "solve_seconds": 0.05629179102834314
     },
     {
       "id": "ios-app-20260613-en-medium-140-v0-producing",
@@ -818,10 +818,10 @@
       "filled_count": 49,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.005657374975271523
+      "solve_seconds": 0.005541790975257754
     },
     {
       "id": "ios-app-20260613-en-hard-146-v0-pectorals",
@@ -836,10 +836,10 @@
       "filled_count": 53,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.024975459091365337
+      "solve_seconds": 0.02432145900093019
     },
     {
       "id": "ios-app-20260613-en-hard-150-v0-quatching",
@@ -854,10 +854,10 @@
       "filled_count": 51,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.011135624954476953
+      "solve_seconds": 0.010968708083964884
     },
     {
       "id": "ios-app-20260613-en-medium-152-v0-randomize",
@@ -872,10 +872,10 @@
       "filled_count": 48,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.005301124998368323
+      "solve_seconds": 0.005340958945453167
     },
     {
       "id": "ios-app-20260613-en-easy-153-v0-revolting",
@@ -890,10 +890,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.004351125098764896
+      "solve_seconds": 0.004305750015191734
     },
     {
       "id": "ios-app-20260613-en-easy-156-v0-regionals",
@@ -908,10 +908,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.004332000040449202
+      "solve_seconds": 0.004356582998298109
     },
     {
       "id": "ios-app-20260613-en-medium-157-v0-recouping",
@@ -919,17 +919,17 @@
       "strategy": "beam",
       "given_count": 33,
       "blank_count": 48,
-      "solved": false,
-      "status": "stuck_no_candidates",
-      "model_calls": 310,
-      "nodes_expanded": 310,
-      "filled_count": 46,
+      "solved": true,
+      "status": "solved",
+      "model_calls": 571,
+      "nodes_expanded": 571,
+      "filled_count": 48,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.03470270801335573
+      "solve_seconds": 0.06091858400031924
     },
     {
       "id": "ios-app-20260613-en-medium-159-v0-revulsion",
@@ -944,10 +944,10 @@
       "filled_count": 49,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.005475874990224838
+      "solve_seconds": 0.0055437920382246375
     },
     {
       "id": "ios-app-20260613-en-easy-161-v0-subaltern",
@@ -962,10 +962,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.004329125047661364
+      "solve_seconds": 0.004362749983556569
     },
     {
       "id": "ios-app-20260613-en-medium-163-v0-scrubland",
@@ -980,10 +980,10 @@
       "filled_count": 48,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.005312583060003817
+      "solve_seconds": 0.00538312504068017
     },
     {
       "id": "ios-app-20260613-en-easy-165-v0-sparingly",
@@ -998,10 +998,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.004367124987766147
+      "solve_seconds": 0.004519958980381489
     },
     {
       "id": "ios-app-20260613-en-medium-166-v0-sketching",
@@ -1016,10 +1016,10 @@
       "filled_count": 48,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.008861584006808698
+      "solve_seconds": 0.008887124946340919
     },
     {
       "id": "ios-app-20260613-en-easy-167-v0-supernova",
@@ -1034,10 +1034,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.0042987080523744226
+      "solve_seconds": 0.004389125038869679
     },
     {
       "id": "ios-app-20260613-en-hard-167-v0-supernova",
@@ -1047,15 +1047,15 @@
       "blank_count": 55,
       "solved": true,
       "status": "solved",
-      "model_calls": 384,
-      "nodes_expanded": 384,
+      "model_calls": 729,
+      "nodes_expanded": 729,
       "filled_count": 55,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.045062666991725564
+      "solve_seconds": 0.08151433302555233
     },
     {
       "id": "ios-app-20260613-en-hard-170-v0-snowdrift",
@@ -1065,15 +1065,15 @@
       "blank_count": 54,
       "solved": false,
       "status": "stuck_no_candidates",
-      "model_calls": 389,
-      "nodes_expanded": 389,
+      "model_calls": 1384,
+      "nodes_expanded": 1384,
       "filled_count": 52,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.045439125038683414
+      "solve_seconds": 0.15824104193598032
     },
     {
       "id": "ios-app-20260613-en-easy-173-v0-tapeworms",
@@ -1088,10 +1088,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.004299333086237311
+      "solve_seconds": 0.004327625036239624
     },
     {
       "id": "ios-app-20260613-en-medium-174-v0-trampling",
@@ -1106,10 +1106,10 @@
       "filled_count": 49,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.005458874977193773
+      "solve_seconds": 0.005485582980327308
     },
     {
       "id": "ios-app-20260613-en-easy-184-v0-vexatious",
@@ -1124,10 +1124,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.004318291088566184
+      "solve_seconds": 0.004325749934650958
     },
     {
       "id": "ios-app-20260613-en-easy-187-v0-vainglory",
@@ -1142,10 +1142,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.004305084003135562
+      "solve_seconds": 0.004294667043723166
     },
     {
       "id": "ios-app-20260613-en-hard-187-v0-vainglory",
@@ -1153,17 +1153,17 @@
       "strategy": "beam",
       "given_count": 28,
       "blank_count": 53,
-      "solved": false,
-      "status": "stuck_no_candidates",
-      "model_calls": 363,
-      "nodes_expanded": 363,
-      "filled_count": 51,
+      "solved": true,
+      "status": "solved",
+      "model_calls": 786,
+      "nodes_expanded": 786,
+      "filled_count": 53,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.041061584022827446
+      "solve_seconds": 0.08319529099389911
     },
     {
       "id": "ios-app-20260613-en-easy-188-v0-weaklings",
@@ -1178,10 +1178,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.004431333974935114
+      "solve_seconds": 0.004362166975624859
     },
     {
       "id": "ios-app-20260613-en-hard-188-v0-weaklings",
@@ -1191,15 +1191,15 @@
       "blank_count": 55,
       "solved": false,
       "status": "stuck_no_candidates",
-      "model_calls": 369,
-      "nodes_expanded": 369,
+      "model_calls": 858,
+      "nodes_expanded": 858,
       "filled_count": 53,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.0419349999865517
+      "solve_seconds": 0.09159204189199954
     },
     {
       "id": "ios-app-20260613-en-medium-189-v0-welcoming",
@@ -1214,10 +1214,10 @@
       "filled_count": 48,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.017248583026230335
+      "solve_seconds": 0.01753583294339478
     },
     {
       "id": "ios-app-20260613-es-easy-196-v0-acertijos",
@@ -1232,10 +1232,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.006270374986343086
+      "solve_seconds": 0.006286957999691367
     },
     {
       "id": "ios-app-20260613-es-medium-198-v0-adjetivos",
@@ -1250,10 +1250,10 @@
       "filled_count": 49,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.005539290956221521
+      "solve_seconds": 0.005481792031787336
     },
     {
       "id": "ios-app-20260613-es-hard-200-v0-acuiferos",
@@ -1263,15 +1263,15 @@
       "blank_count": 54,
       "solved": true,
       "status": "solved",
-      "model_calls": 284,
-      "nodes_expanded": 284,
+      "model_calls": 341,
+      "nodes_expanded": 341,
       "filled_count": 54,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.030345791950821877
+      "solve_seconds": 0.03638116701040417
     },
     {
       "id": "ios-app-20260613-es-easy-201-v0-altruismo",
@@ -1286,10 +1286,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.004367083078250289
+      "solve_seconds": 0.004395416006445885
     },
     {
       "id": "ios-app-20260613-es-easy-207-v0-futbolera",
@@ -1304,10 +1304,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.008401375031098723
+      "solve_seconds": 0.008282000082544982
     },
     {
       "id": "ios-app-20260613-es-medium-208-v0-hipotecas",
@@ -1322,10 +1322,10 @@
       "filled_count": 48,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.005552042042836547
+      "solve_seconds": 0.00555524998344481
     },
     {
       "id": "ios-app-20260613-es-medium-212-v0-relativos",
@@ -1335,15 +1335,15 @@
       "blank_count": 48,
       "solved": true,
       "status": "solved",
-      "model_calls": 178,
-      "nodes_expanded": 178,
+      "model_calls": 200,
+      "nodes_expanded": 200,
       "filled_count": 48,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.018722834065556526
+      "solve_seconds": 0.020559459109790623
     },
     {
       "id": "ios-app-20260613-es-medium-213-v0-triangulo",
@@ -1353,15 +1353,15 @@
       "blank_count": 48,
       "solved": true,
       "status": "solved",
-      "model_calls": 263,
-      "nodes_expanded": 263,
+      "model_calls": 313,
+      "nodes_expanded": 313,
       "filled_count": 48,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.02878979209344834
+      "solve_seconds": 0.0329814589349553
     },
     {
       "id": "ios-app-20260613-es-hard-215-v0-dibujante",
@@ -1371,15 +1371,15 @@
       "blank_count": 55,
       "solved": false,
       "status": "stuck_no_candidates",
-      "model_calls": 368,
-      "nodes_expanded": 368,
-      "filled_count": 52,
+      "model_calls": 1115,
+      "nodes_expanded": 1115,
+      "filled_count": 53,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.042163999984040856
+      "solve_seconds": 0.12007404200267047
     },
     {
       "id": "ios-app-20260613-es-easy-216-v0-adulterio",
@@ -1394,10 +1394,10 @@
       "filled_count": 40,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.004194082925096154
+      "solve_seconds": 0.004247374949045479
     },
     {
       "id": "ios-app-20260613-es-medium-216-v0-adulterio",
@@ -1412,10 +1412,10 @@
       "filled_count": 48,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.005395415937528014
+      "solve_seconds": 0.0053989579901099205
     },
     {
       "id": "ios-app-20260613-es-hard-219-v0-almendros",
@@ -1425,15 +1425,15 @@
       "blank_count": 55,
       "solved": false,
       "status": "stuck_no_candidates",
-      "model_calls": 377,
-      "nodes_expanded": 377,
-      "filled_count": 51,
+      "model_calls": 1383,
+      "nodes_expanded": 1383,
+      "filled_count": 53,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.04478308302350342
+      "solve_seconds": 0.1600700420094654
     },
     {
       "id": "ios-app-20260613-es-easy-231-v0-bifurcado",
@@ -1448,10 +1448,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.00433937506750226
+      "solve_seconds": 0.004368165973573923
     },
     {
       "id": "ios-app-20260613-es-hard-233-v0-binocular",
@@ -1459,17 +1459,17 @@
       "strategy": "beam",
       "given_count": 28,
       "blank_count": 53,
-      "solved": false,
-      "status": "stuck_no_candidates",
-      "model_calls": 254,
-      "nodes_expanded": 254,
-      "filled_count": 51,
+      "solved": true,
+      "status": "solved",
+      "model_calls": 476,
+      "nodes_expanded": 476,
+      "filled_count": 53,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.02613387501332909
+      "solve_seconds": 0.04691862501204014
     },
     {
       "id": "ios-app-20260613-es-medium-237-v0-camelidos",
@@ -1479,15 +1479,15 @@
       "blank_count": 49,
       "solved": true,
       "status": "solved",
-      "model_calls": 331,
-      "nodes_expanded": 331,
+      "model_calls": 720,
+      "nodes_expanded": 720,
       "filled_count": 49,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.03605645801872015
+      "solve_seconds": 0.07434183300938457
     },
     {
       "id": "ios-app-20260613-es-easy-239-v0-deportiva",
@@ -1502,10 +1502,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.0042862920090556145
+      "solve_seconds": 0.004344834014773369
     },
     {
       "id": "ios-app-20260613-es-easy-241-v0-embrujado",
@@ -1520,10 +1520,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.004309665993787348
+      "solve_seconds": 0.004349541035480797
     },
     {
       "id": "ios-app-20260613-es-hard-250-v0-hedonista",
@@ -1533,15 +1533,15 @@
       "blank_count": 53,
       "solved": true,
       "status": "solved",
-      "model_calls": 224,
-      "nodes_expanded": 224,
+      "model_calls": 230,
+      "nodes_expanded": 230,
       "filled_count": 53,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.02400437497999519
+      "solve_seconds": 0.024894125061109662
     },
     {
       "id": "ios-app-20260613-es-hard-252-v0-hiperbola",
@@ -1556,10 +1556,10 @@
       "filled_count": 54,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.02031012496445328
+      "solve_seconds": 0.020685416995547712
     },
     {
       "id": "ios-app-20260613-es-medium-256-v0-lapiceros",
@@ -1569,15 +1569,15 @@
       "blank_count": 48,
       "solved": true,
       "status": "solved",
-      "model_calls": 134,
-      "nodes_expanded": 134,
+      "model_calls": 136,
+      "nodes_expanded": 136,
       "filled_count": 48,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.013289374997839332
+      "solve_seconds": 0.013729208963923156
     },
     {
       "id": "ios-app-20260613-es-medium-258-v0-liberados",
@@ -1585,17 +1585,17 @@
       "strategy": "beam",
       "given_count": 32,
       "blank_count": 49,
-      "solved": false,
-      "status": "stuck_no_candidates",
-      "model_calls": 318,
-      "nodes_expanded": 318,
-      "filled_count": 47,
+      "solved": true,
+      "status": "solved",
+      "model_calls": 847,
+      "nodes_expanded": 847,
+      "filled_count": 49,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.035087416996248066
+      "solve_seconds": 0.0894688330590725
     },
     {
       "id": "ios-app-20260613-es-medium-260-v0-madrileno",
@@ -1610,10 +1610,10 @@
       "filled_count": 48,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.005218875012360513
+      "solve_seconds": 0.005335040972568095
     },
     {
       "id": "ios-app-20260613-es-hard-266-v0-ocupantes",
@@ -1623,15 +1623,15 @@
       "blank_count": 53,
       "solved": true,
       "status": "solved",
-      "model_calls": 350,
-      "nodes_expanded": 350,
+      "model_calls": 944,
+      "nodes_expanded": 944,
       "filled_count": 53,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.04006462497636676
+      "solve_seconds": 0.10047691699583083
     },
     {
       "id": "ios-app-20260613-es-medium-269-v0-orquideas",
@@ -1646,10 +1646,10 @@
       "filled_count": 49,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.012694875011220574
+      "solve_seconds": 0.012786166975274682
     },
     {
       "id": "ios-app-20260613-es-easy-271-v0-paludismo",
@@ -1664,10 +1664,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.0043102920753881335
+      "solve_seconds": 0.004327708971686661
     },
     {
       "id": "ios-app-20260613-es-hard-279-v0-reclusion",
@@ -1682,10 +1682,10 @@
       "filled_count": 51,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.015934207942336798
+      "solve_seconds": 0.016115541919134557
     },
     {
       "id": "ios-app-20260613-es-hard-286-v0-submarino",
@@ -1695,15 +1695,15 @@
       "blank_count": 54,
       "solved": true,
       "status": "solved",
-      "model_calls": 355,
-      "nodes_expanded": 355,
+      "model_calls": 571,
+      "nodes_expanded": 571,
       "filled_count": 54,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.041538082994520664
+      "solve_seconds": 0.06414641696028411
     },
     {
       "id": "ios-app-20260613-es-medium-288-v0-tiburones",
@@ -1718,10 +1718,10 @@
       "filled_count": 48,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.005319790914654732
+      "solve_seconds": 0.005240625003352761
     },
     {
       "id": "ios-app-20260613-es-easy-292-v0-vestuario",
@@ -1736,10 +1736,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.004264832939952612
+      "solve_seconds": 0.0043369579361751676
     },
     {
       "id": "ios-app-20260613-es-medium-296-v0-desmontar",
@@ -1749,15 +1749,15 @@
       "blank_count": 49,
       "solved": false,
       "status": "stuck_no_candidates",
-      "model_calls": 333,
-      "nodes_expanded": 333,
-      "filled_count": 46,
+      "model_calls": 1126,
+      "nodes_expanded": 1126,
+      "filled_count": 47,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.03759679093491286
+      "solve_seconds": 0.12317054101731628
     },
     {
       "id": "ios-app-20260613-es-hard-299-v0-blanqueos",
@@ -1767,15 +1767,15 @@
       "blank_count": 55,
       "solved": true,
       "status": "solved",
-      "model_calls": 318,
-      "nodes_expanded": 318,
+      "model_calls": 652,
+      "nodes_expanded": 652,
       "filled_count": 55,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.03525729198008776
+      "solve_seconds": 0.06843420793302357
     },
     {
       "id": "ios-app-20260613-fr-hard-302-v0-acronymes",
@@ -1785,15 +1785,15 @@
       "blank_count": 53,
       "solved": false,
       "status": "stuck_no_candidates",
-      "model_calls": 332,
-      "nodes_expanded": 332,
+      "model_calls": 1068,
+      "nodes_expanded": 1068,
       "filled_count": 51,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.037525791907683015
+      "solve_seconds": 0.11448758409824222
     },
     {
       "id": "ios-app-20260613-fr-medium-303-v0-adjectifs",
@@ -1808,10 +1808,10 @@
       "filled_count": 48,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.005307708051986992
+      "solve_seconds": 0.00543445791117847
     },
     {
       "id": "ios-app-20260613-fr-medium-308-v0-education",
@@ -1821,15 +1821,15 @@
       "blank_count": 49,
       "solved": true,
       "status": "solved",
-      "model_calls": 299,
-      "nodes_expanded": 299,
+      "model_calls": 695,
+      "nodes_expanded": 695,
       "filled_count": 49,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.03317537496332079
+      "solve_seconds": 0.07381683401763439
     },
     {
       "id": "ios-app-20260613-fr-medium-320-v0-agricoles",
@@ -1844,10 +1844,10 @@
       "filled_count": 48,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.005234666983596981
+      "solve_seconds": 0.005418541957624257
     },
     {
       "id": "ios-app-20260613-fr-medium-325-v0-aphorisme",
@@ -1862,10 +1862,10 @@
       "filled_count": 49,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.005373209016397595
+      "solve_seconds": 0.00547370791900903
     },
     {
       "id": "ios-app-20260613-fr-medium-327-v0-ablutions",
@@ -1880,10 +1880,10 @@
       "filled_count": 49,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.005469084018841386
+      "solve_seconds": 0.005558541044592857
     },
     {
       "id": "ios-app-20260613-fr-medium-333-v0-biscornue",
@@ -1898,10 +1898,10 @@
       "filled_count": 48,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.005250207963399589
+      "solve_seconds": 0.005316291935741901
     },
     {
       "id": "ios-app-20260613-fr-hard-338-v0-bouclages",
@@ -1909,17 +1909,17 @@
       "strategy": "beam",
       "given_count": 26,
       "blank_count": 55,
-      "solved": false,
-      "status": "stuck_no_candidates",
-      "model_calls": 374,
-      "nodes_expanded": 374,
-      "filled_count": 53,
+      "solved": true,
+      "status": "solved",
+      "model_calls": 1178,
+      "nodes_expanded": 1178,
+      "filled_count": 55,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.043652874999679625
+      "solve_seconds": 0.131063916021958
     },
     {
       "id": "ios-app-20260613-fr-easy-345-v0-habituels",
@@ -1934,10 +1934,10 @@
       "filled_count": 41,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.0043793340446427464
+      "solve_seconds": 0.0045146249467507005
     },
     {
       "id": "ios-app-20260613-fr-medium-350-v0-bricolage",
@@ -1947,15 +1947,15 @@
       "blank_count": 49,
       "solved": true,
       "status": "solved",
-      "model_calls": 269,
-      "nodes_expanded": 269,
+      "model_calls": 557,
+      "nodes_expanded": 557,
       "filled_count": 49,
       "incorrect_predictions": 0,
       "illegal_predictions": 0,
-      "beam_width": 8,
-      "max_nodes": 2000,
+      "beam_width": 32,
+      "max_nodes": 8000,
       "max_seconds": null,
-      "solve_seconds": 0.029069542069919407
+      "solve_seconds": 0.05766537494491786
     }
   ]
 }

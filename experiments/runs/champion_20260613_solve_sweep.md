@@ -1,9 +1,9 @@
 # Solve Strategy Sweep
 
-- Model: `experiments/torch_mlp_generated_20260613_failure_augmented_model.pt`
+- Model: `experiments/torch_mlp_h256_e20_failure_augmented_model.pt`
 - Records: 106
 - Aggregate JSON: `experiments/runs/champion_20260613_solve_sweep.json`
 
 | Strategy | Solved | Solve rate | Easy | Medium | Hard | Avg calls | Avg seconds | Report |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| beam8 | 89/106 | 0.8396 | 1.0000 | 0.9000 | 0.5938 | 147.5849 | 0.0164 | `experiments/runs/champion_20260613_solve_sweep_reports/beam8.json` |
+| beam32 | 97/106 | 0.9151 | 1.0000 | 0.9750 | 0.7500 | 287.6792 | 0.0330 | `experiments/runs/champion_20260613_solve_sweep_reports/beam32.json` |

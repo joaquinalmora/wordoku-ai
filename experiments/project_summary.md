@@ -39,7 +39,9 @@ and dashboard files are tracked.
 7. Temperature calibration rescales ranked probabilities for beam search.
 8. Board-aware CNN and constraint-graph models test more structured
    architectures against the same data and evaluator.
-9. Static dashboard generation summarizes training, solve sweeps, speed, and
+9. Wider-beam search settings are selected on validation before final test
+   reporting.
+10. Static dashboard generation summarizes training, solve sweeps, speed, and
    the current champion.
 
 ## Key Results
@@ -48,19 +50,24 @@ and dashboard files are tracked.
 | --- | ---: | ---: | ---: | ---: | --- |
 | Tiny softmax | 0.4667 | n/a | n/a | n/a | Transparent baseline |
 | PyTorch MLP | 0.4878 | 63/106 | 76/106 | 87/106 | First strong model |
-| MLP + validation failures | 0.4921 | 64/106 | 79/106 | 88/106 | Best trained model |
+| MLP + validation failures | 0.4921 | 64/106 | 79/106 | 88/106 | Strong closed-loop baseline |
+| h256 MLP + validation failures | 0.4864 | n/a | n/a | 90/106 | Wider trained MLP; beam 8 |
 | MLP + rank-aware failures | 0.4846 | n/a | n/a | 87/106 | Did not beat champion |
 | Board CNN | 0.4537 | 61/106 | 81/106 | 86/106 | Better beam-4 ranking, slower |
 | Constraint graph | 0.4406 | 63/106 | 77/106 | 83/106 | Underfit first graph model |
-| Champion: MLP + failures + temp 1.5 | n/a | n/a | n/a | 89/106 | Best solve result |
+| Champion: h256 MLP + failures + temp 1.5 + beam 32 | n/a | n/a | n/a | 97/106 | Best solve result |
 
-The best current result is the failure-augmented MLP with beam width 8 and
-temperature 1.5:
+The best current result is the h256 failure-augmented MLP with beam width 32,
+max nodes 8000, and temperature 1.5:
 
-- Solved: 89/106
-- Solve rate: 0.8396
-- Hard solve rate: 0.5938
-- Average solve time: about 0.0169 seconds per puzzle
+- Solved: 97/106
+- Solve rate: 0.9151
+- Hard solve rate: 0.7500
+- Average solve time: about 0.032 seconds per puzzle
+
+The beam-32 setting was selected on validation, where it solved 106/106 puzzles
+at temperature 1.5. On held-out test it solved 97/106, improving the previous
+89/106 champion while remaining a valid model-guided search method.
 
 ## Interpretation
 
@@ -69,7 +76,8 @@ single-cell top-1 accuracy. Beam search and calibration improved performance
 more cleanly than the first structured architectures. The CNN and graph models
 were useful negative/partial results: structure alone did not beat the MLP, but
 the CNN’s beam-4 result suggests ranking quality can diverge from top-1
-accuracy.
+accuracy. The latest improvement came from a larger MLP and validation-selected
+search budget, which improved solve rate more than single-cell accuracy.
 
 ## Current Champion
 
@@ -81,17 +89,18 @@ Use `wordoku-champion` or:
 
 This runs the current best known configuration:
 
-- Model: `experiments/torch_mlp_generated_20260613_failure_augmented_model.pt`
+- Model: `experiments/torch_mlp_h256_e20_failure_augmented_model.pt`
 - Test selector: `data/processed/generated_splits_20260613/test.jsonl`
 - Strategy: beam search
-- Beam width: 8
-- Max nodes: 2000
+- Beam width: 32
+- Max nodes: 8000
 - Temperature: 1.5
 - Output: `experiments/champion_20260613.json`
 
 ## Next Manual Experiment
 
-The rank-aware retrain was tested and did not beat the champion. The next useful
-manual experiment is a larger rank-mining pass, likely from more validation
-states or a richer loss that weights weak-rank examples rather than appending a
-small number of extra rows.
+The h256 MLP plus wider validation-selected beam is the current champion. The
+next useful manual experiment is search-aware training rather than simply
+increasing hidden size again: add a ranking/listwise loss or mine more
+validation failure states, then compare validation-selected solve rate against
+the 97/106 champion.

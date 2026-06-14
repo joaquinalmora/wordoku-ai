@@ -460,6 +460,51 @@ future graph model should add selected-cell indicators to node features,
 coordinate embeddings, candidate-mask features, and possibly separate row,
 column, and box message channels.
 
+## Wider Failure-Augmented MLP and Beam Selection
+
+Training command:
+
+```bash
+.venv/bin/python -m wordoku_ai.train_torch data/processed/generated_splits_20260613_failure_augmented --model-path experiments/torch_mlp_h256_e20_failure_augmented_model.pt --run-log-path experiments/runs/torch_mlp_h256_e20_failure_augmented.json --live-report-path experiments/reports/index.html --epochs 20 --batch-size 256 --hidden-size 256 --learning-rate 0.001 --device cpu --seed 0
+```
+
+This run keeps the same train/validation/test split and the same
+validation-failure-augmented training data as the previous champion, but doubles
+the MLP hidden size and trains for up to 20 epochs with best-validation
+checkpointing.
+
+Run details:
+
+- Run log: `experiments/runs/torch_mlp_h256_e20_failure_augmented.json`
+- Model: `experiments/torch_mlp_h256_e20_failure_augmented_model.pt`
+- Hidden size: 256
+- Epochs: 20
+- Best validation epoch: 16
+- Total train seconds: 48.2997
+- Average examples per second: 16697.0
+
+Accuracy:
+
+- Train: 0.7699
+- Validation: 0.5011
+- Test: 0.4864
+
+Beam-search settings were selected on validation before the final held-out test
+run. All runs used temperature 1.5 and the h256 failure-augmented MLP:
+
+| Split | Beam | Max nodes | Solved | Solve rate | Hard | Avg calls | Avg seconds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Validation | 12 | 3000 | 102/106 | 0.9623 | 0.8857 | 173.3019 | 0.0201 |
+| Validation | 16 | 4000 | 104/106 | 0.9811 | 0.9429 | 203.4340 | 0.0237 |
+| Validation | 24 | 6000 | 105/106 | 0.9906 | 0.9714 | 246.6038 | 0.0269 |
+| Validation | 32 | 8000 | 106/106 | 1.0000 | 1.0000 | 277.6038 | 0.0301 |
+| Test | 8 | 2000 | 90/106 | 0.8491 | 0.5625 | 147.8679 | 0.0176 |
+| Test | 32 | 8000 | 97/106 | 0.9151 | 0.7500 | 287.6792 | 0.0311 |
+
+The h256 model improves the old beam-8 champion by one puzzle at the same beam
+width. The larger validated beam setting improves the final held-out result to
+97/106, with a speed cost of about 0.031 seconds per puzzle on CPU.
+
 ## Champion
 
 Champion command:
@@ -472,15 +517,15 @@ Champion output:
 
 - Report: `experiments/champion_20260613.json`
 - Sweep JSON: `experiments/runs/champion_20260613_solve_sweep.json`
-- Detailed report: `experiments/runs/champion_20260613_solve_sweep_reports/beam8.json`
-- Model: `experiments/torch_mlp_generated_20260613_failure_augmented_model.pt`
-- Strategy: beam width 8, max nodes 2000
+- Detailed report: `experiments/runs/champion_20260613_solve_sweep_reports/beam32.json`
+- Model: `experiments/torch_mlp_h256_e20_failure_augmented_model.pt`
+- Strategy: beam width 32, max nodes 8000
 - Temperature: 1.5
 - Held-out test puzzles: 106
-- Solved: 89/106
-- Solve rate: 0.8396
-- Hard solve rate: 0.5938
-- Average solve seconds: 0.0164
+- Solved: 97/106
+- Solve rate: 0.9151
+- Hard solve rate: 0.7500
+- Average solve seconds: 0.0324
 
 ## Experiment Dashboard
 
@@ -493,8 +538,8 @@ Dashboard command:
 Dashboard output:
 
 - HTML report: `experiments/reports/index.html`
-- Training logs loaded: 6
-- Solve sweeps loaded: 9
+- Training logs loaded: 7
+- Solve sweeps loaded: 17
 - Champion reports loaded: 1
 - Skipped files: 0
 
