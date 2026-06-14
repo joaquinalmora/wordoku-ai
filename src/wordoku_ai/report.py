@@ -28,7 +28,7 @@ def load_report_data(runs_dir: str | Path) -> dict[str, Any]:
             skipped_files.append(str(path))
             continue
 
-        if payload.get("model_type") in {"torch_mlp", "torch_board_cnn"}:
+        if payload.get("model_type") in {"torch_mlp", "torch_board_cnn", "torch_constraint_graph"}:
             training_runs.append(_with_source(payload, path))
         elif payload.get("sweep_type") == "solve_strategy_sweep":
             solve_sweeps.append(_with_source(payload, path))
@@ -120,6 +120,7 @@ def render_html_report(
         parts.append(_render_live_status(latest_run))
     parts.append(_render_training_runs(training_runs))
     parts.append(_render_solve_sweeps(solve_sweeps))
+    parts.append(_render_speed_benchmarks(solve_sweeps))
     parts.extend(
         [
             "</main>",
@@ -220,6 +221,44 @@ def _render_solve_sweeps(sweeps: list[dict[str, Any]]) -> str:
             '<div class="sweep-grid">',
             *rows,
             "</div>",
+            "</section>",
+        ]
+    )
+
+
+def _render_speed_benchmarks(sweeps: list[dict[str, Any]]) -> str:
+    rows = []
+    for sweep in sweeps:
+        model = _model_label(sweep)
+        temperature = sweep.get("temperature", 1.0)
+        for result in sweep.get("results", []):
+            rows.append((model, temperature, result))
+    if not rows:
+        return _empty_section("Speed Benchmarks", "No solve sweep timing data was found.")
+
+    table_rows = []
+    for model, temperature, result in rows:
+        table_rows.append(
+            "<tr>"
+            f"<td>{escape(model)}</td>"
+            f"<td>{escape(str(result.get('name', '')))}</td>"
+            f"<td>{_format_decimal(temperature)}</td>"
+            f"<td>{_format_percent(result.get('solve_rate'))}</td>"
+            f"<td>{_format_percent(result.get('hard_solve_rate'))}</td>"
+            f"<td>{_format_decimal(result.get('average_model_calls'))}</td>"
+            f"<td>{_format_decimal(result.get('average_solve_seconds'))}s</td>"
+            "</tr>"
+        )
+    return "\n".join(
+        [
+            '<section aria-labelledby="speed-title">',
+            '<div class="section-heading"><div><p class="eyebrow">Runtime</p><h2 id="speed-title">Speed Benchmarks</h2></div></div>',
+            '<table class="metric-table">',
+            "<thead><tr><th>Model</th><th>Strategy</th><th>Temp</th><th>Solve</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>",
+            "<tbody>",
+            *table_rows,
+            "</tbody>",
+            "</table>",
             "</section>",
         ]
     )

@@ -6,6 +6,7 @@ import argparse
 from dataclasses import dataclass
 import importlib.util
 import json
+import math
 from pathlib import Path
 import sys
 from typing import Any
@@ -33,6 +34,42 @@ DEFAULT_CONFIGS = (
     SolveConfig(name="beam4", strategy="beam", beam_width=4, max_nodes=1000),
     SolveConfig(name="beam8", strategy="beam", beam_width=8, max_nodes=2000),
 )
+
+
+class TemperatureScaledPredictor:
+    """Wrap a predictor and temperature-scale ranked probabilities."""
+
+    def __init__(self, predictor: ValuePredictor, *, temperature: float) -> None:
+        if temperature <= 0:
+            raise ValueError("temperature must be positive")
+        self.predictor = predictor
+        self.temperature = temperature
+
+    def predict_values(
+        self,
+        record: dict[str, Any],
+        puzzle: list[int],
+        cell_indices: list[int],
+    ) -> dict[int, int]:
+        return self.predictor.predict_values(record, puzzle, cell_indices)
+
+    def rank_values(
+        self,
+        record: dict[str, Any],
+        puzzle: list[int],
+        cell_index: int,
+    ) -> list[tuple[int, float]]:
+        ranking = self.predictor.rank_values(record, puzzle, cell_index)
+        if not ranking or self.temperature == 1.0:
+            return ranking
+        scaled = [
+            (value, math.pow(max(probability, 1e-12), 1.0 / self.temperature))
+            for value, probability in ranking
+        ]
+        total = sum(probability for _, probability in scaled)
+        if total <= 0:
+            return ranking
+        return [(value, probability / total) for value, probability in scaled]
 
 
 def parse_config(value: str) -> SolveConfig:
@@ -72,6 +109,7 @@ def write_solve_sweep(
     markdown_path: str | Path,
     reports_dir: str | Path,
     model_path: str | Path,
+    temperature: float = 1.0,
 ) -> dict[str, Any]:
     """Run each solve config and write aggregate JSON plus Markdown summary."""
     output_path = Path(output_path)
@@ -97,6 +135,7 @@ def write_solve_sweep(
     sweep = {
         "sweep_type": "solve_strategy_sweep",
         "model_path": str(model_path),
+        "temperature": temperature,
         "output_path": str(output_path),
         "markdown_path": str(markdown_path),
         "reports_dir": str(reports_dir),
@@ -210,6 +249,12 @@ def main(argv: list[str] | None = None) -> int:
         help="Directory for per-config detailed solve reports",
     )
     parser.add_argument("--device", default="auto", help="auto, cpu, cuda, or mps")
+    parser.add_argument(
+        "--temperature",
+        type=float,
+        default=1.0,
+        help="Temperature for beam rank probabilities; 1.0 leaves probabilities unchanged",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -227,6 +272,10 @@ def main(argv: list[str] | None = None) -> int:
 
         configs = [parse_config(value) for value in args.config] if args.config else list(DEFAULT_CONFIGS)
         predictor = load_torch_predictor(args.model_path, device_name=args.device)
+        if args.temperature <= 0:
+            raise ValueError("temperature must be positive")
+        if args.temperature != 1.0:
+            predictor = TemperatureScaledPredictor(predictor, temperature=args.temperature)
         sweep = write_solve_sweep(
             records,
             predictor,
@@ -235,6 +284,7 @@ def main(argv: list[str] | None = None) -> int:
             markdown_path=args.markdown_path,
             reports_dir=args.reports_dir,
             model_path=args.model_path,
+            temperature=args.temperature,
         )
     except (OSError, ValueError, ModuleNotFoundError) as error:
         print(f"error: {error}", file=sys.stderr)

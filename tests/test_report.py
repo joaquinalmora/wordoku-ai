@@ -116,6 +116,7 @@ def test_write_html_report_renders_training_and_solve_metrics(tmp_path) -> None:
     assert '<meta http-equiv="refresh" content="5">' in html
     assert "Training Progress" in html
     assert "Solve Sweeps" in html
+    assert "Speed Benchmarks" in html
     assert "experiments/model.pt" in html
     assert "greedy" in html
 

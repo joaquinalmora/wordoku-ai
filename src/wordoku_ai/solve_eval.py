@@ -143,6 +143,10 @@ def load_torch_predictor(model_path: str | Path, *, device_name: str = "auto") -
         from wordoku_ai.train_board import TorchBoardPredictor
 
         return TorchBoardPredictor(model_path, device_name=device_name)
+    if model_type == "torch_constraint_graph":
+        from wordoku_ai.train_graph import TorchGraphPredictor
+
+        return TorchGraphPredictor(model_path, device_name=device_name)
     raise ValueError(f"unsupported torch checkpoint model_type: {model_type}")
 
 

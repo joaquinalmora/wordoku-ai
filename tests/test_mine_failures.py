@@ -46,6 +46,22 @@ class WrongFirstPredictor:
         return [(wrong_candidates[0], 0.9), (solution_value, 0.8)]
 
 
+class CorrectSecondPredictor:
+    def predict_values(self, record: dict, puzzle: list[int], cell_indices: list[int]) -> dict[int, int]:
+        return {
+            cell_index: self.rank_values(record, puzzle, cell_index)[0][0]
+            for cell_index in cell_indices
+        }
+
+    def rank_values(self, record: dict, puzzle: list[int], cell_index: int) -> list[tuple[int, float]]:
+        solution_value = record["solution"]["cells"][cell_index]
+        candidates = sorted(legal_candidates_for_puzzle(puzzle, cell_index))
+        wrong_candidates = [candidate for candidate in candidates if candidate != solution_value]
+        if not wrong_candidates:
+            return [(solution_value, 1.0)]
+        return [(wrong_candidates[0], 0.55), (solution_value, 0.45)]
+
+
 def test_mine_failure_examples_collects_model_missed_states() -> None:
     record = next(load_jsonl("data/raw/sample_levels.jsonl"))
 
@@ -58,6 +74,22 @@ def test_mine_failure_examples_collects_model_missed_states() -> None:
     assert examples[0]["label"] == 1
     assert examples[0]["puzzle"][1] == -1
     assert examples[0]["mined"]["top_prediction"] != examples[0]["label"]
+    assert examples[0]["mined"]["true_rank"] == 2
+
+
+def test_mine_failure_examples_can_collect_rank_margin_states() -> None:
+    record = next(load_jsonl("data/raw/sample_levels.jsonl"))
+
+    examples = mine_failure_examples(
+        [record],
+        CorrectSecondPredictor(),
+        min_true_rank=2,
+        max_examples_per_record=2,
+    )
+
+    assert len(examples) == 2
+    assert examples[0]["mined"]["true_rank"] == 2
+    assert examples[0]["mined"]["rank_margin"] > 0
 
 
 def test_mine_failure_examples_skips_oracle_correct_states() -> None:

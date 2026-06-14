@@ -7,6 +7,7 @@ from wordoku_ai.data import load_jsonl
 from wordoku_ai.solve_eval import legal_candidates_for_puzzle
 from wordoku_ai.solve_sweep import (
     SolveConfig,
+    TemperatureScaledPredictor,
     main,
     parse_config,
     write_solve_sweep,
@@ -55,18 +56,37 @@ def test_write_solve_sweep_writes_reports_json_and_markdown(tmp_path) -> None:
         markdown_path=markdown_path,
         reports_dir=reports_dir,
         model_path="model.pt",
+        temperature=1.5,
     )
 
     saved = json.loads(output_path.read_text(encoding="utf-8"))
     markdown = markdown_path.read_text(encoding="utf-8")
     assert saved == sweep
     assert sweep["sweep_type"] == "solve_strategy_sweep"
+    assert sweep["temperature"] == 1.5
     assert sweep["record_count"] == 2
     assert [row["name"] for row in sweep["results"]] == ["greedy", "beam2"]
     assert all(row["solve_rate"] == 1.0 for row in sweep["results"])
     assert (reports_dir / "greedy.json").exists()
     assert (reports_dir / "beam2.json").exists()
     assert "| Strategy | Solved | Solve rate | Easy | Medium | Hard | Avg calls | Avg seconds | Report |" in markdown
+
+
+def test_temperature_scaled_predictor_changes_probabilities_without_reordering() -> None:
+    class FixedPredictor:
+        def predict_values(self, record, puzzle, cell_indices):
+            return {cell_index: 0 for cell_index in cell_indices}
+
+        def rank_values(self, record, puzzle, cell_index):
+            return [(0, 0.8), (1, 0.2)]
+
+    scaled = TemperatureScaledPredictor(FixedPredictor(), temperature=2.0)
+
+    ranking = scaled.rank_values({}, [-1] * 81, 0)
+
+    assert [value for value, _ in ranking] == [0, 1]
+    assert ranking[0][1] < 0.8
+    assert abs(sum(probability for _, probability in ranking) - 1.0) < 1e-9
 
 
 def test_main_reports_missing_torch_when_dependency_is_not_installed(tmp_path, capsys) -> None:

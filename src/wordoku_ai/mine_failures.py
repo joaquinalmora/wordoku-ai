@@ -24,13 +24,16 @@ def mine_failure_examples(
     *,
     max_steps: int = 81,
     max_examples_per_record: int | None = None,
+    min_true_rank: int = 2,
 ) -> list[dict[str, Any]]:
-    """Return labeled examples for states where the predictor's top choice misses.
+    """Return labeled examples for states where the correct value ranks weakly.
 
     The replay follows the correct solution path after mining each missed state.
     This avoids training on test-time wrong branches while still exposing the
     model to intermediate solve states where its ranking was weak.
     """
+    if min_true_rank < 1:
+        raise ValueError("min_true_rank must be at least 1")
     examples: list[dict[str, Any]] = []
     for record in records:
         errors = validate_record(record)
@@ -59,8 +62,11 @@ def mine_failure_examples(
             true_value = solution[cell_index]
             top_prediction = ranking[0][0] if ranking else None
             top_probability = ranking[0][1] if ranking else 0.0
+            true_rank = _true_rank(ranking, true_value)
+            true_probability = _probability_for_value(ranking, true_value)
+            rank_margin = top_probability - true_probability
 
-            if top_prediction != true_value:
+            if true_rank >= min_true_rank:
                 examples.append(
                     _example_from_state(
                         record,
@@ -70,6 +76,9 @@ def mine_failure_examples(
                         step=step,
                         top_prediction=top_prediction,
                         top_probability=top_probability,
+                        true_rank=true_rank,
+                        true_probability=true_probability,
+                        rank_margin=rank_margin,
                         candidate_count=len(selectable[cell_index]),
                     )
                 )
@@ -90,6 +99,7 @@ def write_failure_examples(
     failure_report_path: str | Path | None = None,
     max_steps: int = 81,
     max_examples_per_record: int | None = None,
+    min_true_rank: int = 2,
 ) -> dict[str, Any]:
     """Mine examples and write them as JSONL."""
     output_path = Path(output_path)
@@ -99,6 +109,7 @@ def write_failure_examples(
         predictor,
         max_steps=max_steps,
         max_examples_per_record=max_examples_per_record,
+        min_true_rank=min_true_rank,
     )
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -113,6 +124,7 @@ def write_failure_examples(
         "example_count": len(examples),
         "max_steps": max_steps,
         "max_examples_per_record": max_examples_per_record,
+        "min_true_rank": min_true_rank,
     }
 
 
@@ -155,6 +167,9 @@ def _example_from_state(
     step: int,
     top_prediction: int | None,
     top_probability: float,
+    true_rank: int,
+    true_probability: float,
+    rank_margin: float,
     candidate_count: int,
 ) -> dict[str, Any]:
     return {
@@ -171,9 +186,26 @@ def _example_from_state(
             "step": step,
             "top_prediction": top_prediction,
             "top_probability": top_probability,
+            "true_rank": true_rank,
+            "true_probability": true_probability,
+            "rank_margin": rank_margin,
             "candidate_count": candidate_count,
         },
     }
+
+
+def _true_rank(ranking: list[tuple[int, float]], true_value: int) -> int:
+    for index, (value, _) in enumerate(ranking, start=1):
+        if value == true_value:
+            return index
+    return len(ranking) + 1
+
+
+def _probability_for_value(ranking: list[tuple[int, float]], true_value: int) -> float:
+    for value, probability in ranking:
+        if value == true_value:
+            return probability
+    return 0.0
 
 
 def _filter_failed_records(
@@ -230,6 +262,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--max-steps", type=int, default=81)
     parser.add_argument("--max-examples-per-record", type=int, default=None)
+    parser.add_argument(
+        "--min-true-rank",
+        type=int,
+        default=2,
+        help="Mine states where the correct value ranks at least this low; 2 mines top-1 misses",
+    )
     parser.add_argument("--augment-splits-dir", default=None)
     parser.add_argument("--augmented-output-dir", default=None)
     parser.add_argument("--device", default="auto", help="auto, cpu, cuda, or mps")
@@ -254,6 +292,7 @@ def main(argv: list[str] | None = None) -> int:
             failure_report_path=args.failure_report_path,
             max_steps=args.max_steps,
             max_examples_per_record=args.max_examples_per_record,
+            min_true_rank=args.min_true_rank,
         )
         if args.augment_splits_dir or args.augmented_output_dir:
             if not args.augment_splits_dir or not args.augmented_output_dir:
