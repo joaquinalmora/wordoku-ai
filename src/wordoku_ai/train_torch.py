@@ -83,6 +83,7 @@ def train_torch_from_splits(
     *,
     model_path: str | Path,
     run_log_path: str | Path | None = None,
+    live_report_path: str | Path | None = None,
     epochs: int = 10,
     batch_size: int = 256,
     hidden_size: int = 128,
@@ -107,6 +108,7 @@ def train_torch_from_splits(
     splits_dir = Path(splits_dir)
     model_path = Path(model_path)
     run_log_path = Path(run_log_path) if run_log_path is not None else _default_run_log_path(model_path)
+    live_report_path = Path(live_report_path) if live_report_path is not None else None
 
     datasets = {
         split_name: TorchWordokuDataset(splits_dir / f"{split_name}.jsonl")
@@ -178,6 +180,30 @@ def train_torch_from_splits(
                 name: tensor.detach().cpu().clone()
                 for name, tensor in model.state_dict().items()
             }
+        partial_summary = _run_summary(
+            splits_dir=splits_dir,
+            model_path=model_path,
+            run_log_path=run_log_path,
+            live_report_path=live_report_path,
+            epochs=epochs,
+            completed_epochs=epoch_index + 1,
+            status="running",
+            best_epoch=best_epoch,
+            best_val_accuracy=best_val_accuracy,
+            batch_size=batch_size,
+            hidden_size=hidden_size,
+            learning_rate=learning_rate,
+            seed=seed,
+            device=device,
+            total_train_seconds=time.perf_counter() - training_started_at,
+            train_count=len(datasets["train"]),
+            counts={split_name: len(dataset) for split_name, dataset in datasets.items()},
+            losses=losses,
+            val_accuracies=val_accuracies,
+            epoch_history=epoch_history,
+        )
+        _write_run_log(run_log_path, partial_summary)
+        _write_live_report(run_log_path.parent, live_report_path)
 
     model.load_state_dict(best_state_dict)
     total_train_seconds = time.perf_counter() - training_started_at
@@ -195,50 +221,42 @@ def train_torch_from_splits(
     )
 
     split_examples = {split_name: dataset.examples for split_name, dataset in datasets.items()}
-    summary = {
-        "model_type": "torch_mlp",
-        "splits_dir": str(splits_dir),
-        "model_path": str(model_path),
-        "run_log_path": str(run_log_path),
-        "epochs": epochs,
-        "best_epoch": best_epoch,
-        "best_val_accuracy": best_val_accuracy,
-        "batch_size": batch_size,
-        "hidden_size": hidden_size,
-        "learning_rate": learning_rate,
-        "seed": seed,
-        "device": str(device),
-        "total_train_seconds": total_train_seconds,
-        "examples_per_second": (
-            len(datasets["train"]) * epochs / total_train_seconds
-            if total_train_seconds > 0
-            else 0.0
-        ),
-        "counts": {
-            split_name: len(dataset) for split_name, dataset in datasets.items()
-        },
-        "loss": {
-            "train": losses[-1],
-            "train_by_epoch": losses,
-        },
-        "accuracy_by_epoch": {
-            "val": val_accuracies,
-        },
-        "epoch_history": epoch_history,
-        "accuracy": {
+    summary = _run_summary(
+        splits_dir=splits_dir,
+        model_path=model_path,
+        run_log_path=run_log_path,
+        live_report_path=live_report_path,
+        epochs=epochs,
+        completed_epochs=epochs,
+        status="complete",
+        best_epoch=best_epoch,
+        best_val_accuracy=best_val_accuracy,
+        batch_size=batch_size,
+        hidden_size=hidden_size,
+        learning_rate=learning_rate,
+        seed=seed,
+        device=device,
+        total_train_seconds=total_train_seconds,
+        train_count=len(datasets["train"]),
+        counts={split_name: len(dataset) for split_name, dataset in datasets.items()},
+        losses=losses,
+        val_accuracies=val_accuracies,
+        epoch_history=epoch_history,
+        accuracy={
             split_name: _accuracy(model, dataset, batch_size=batch_size, device=device)
             for split_name, dataset in datasets.items()
         },
-        "candidate_random_expected_accuracy": {
+        candidate_random_expected_accuracy={
             split_name: candidate_random_expected_accuracy(examples)
             for split_name, examples in split_examples.items()
         },
-        "single_candidate_rate": {
+        single_candidate_rate={
             split_name: single_candidate_rate(examples)
             for split_name, examples in split_examples.items()
         },
-    }
+    )
     _write_run_log(run_log_path, summary)
+    _write_live_report(run_log_path.parent, live_report_path)
     return summary
 
 
@@ -280,9 +298,85 @@ def _default_run_log_path(model_path: Path) -> Path:
     return Path("experiments") / "runs" / f"{model_path.stem}_run.json"
 
 
+def _run_summary(
+    *,
+    splits_dir: Path,
+    model_path: Path,
+    run_log_path: Path,
+    live_report_path: Path | None,
+    epochs: int,
+    completed_epochs: int,
+    status: str,
+    best_epoch: int,
+    best_val_accuracy: float,
+    batch_size: int,
+    hidden_size: int,
+    learning_rate: float,
+    seed: int,
+    device,
+    total_train_seconds: float,
+    train_count: int,
+    counts: dict[str, int],
+    losses: list[float],
+    val_accuracies: list[float],
+    epoch_history: list[dict[str, float | int]],
+    accuracy: dict[str, float] | None = None,
+    candidate_random_expected_accuracy: dict[str, float] | None = None,
+    single_candidate_rate: dict[str, float] | None = None,
+) -> dict[str, Any]:
+    summary: dict[str, Any] = {
+        "model_type": "torch_mlp",
+        "status": status,
+        "completed_epochs": completed_epochs,
+        "splits_dir": str(splits_dir),
+        "model_path": str(model_path),
+        "run_log_path": str(run_log_path),
+        "epochs": epochs,
+        "best_epoch": best_epoch,
+        "best_val_accuracy": best_val_accuracy,
+        "batch_size": batch_size,
+        "hidden_size": hidden_size,
+        "learning_rate": learning_rate,
+        "seed": seed,
+        "device": str(device),
+        "total_train_seconds": total_train_seconds,
+        "examples_per_second": (
+            train_count * completed_epochs / total_train_seconds
+            if total_train_seconds > 0
+            else 0.0
+        ),
+        "counts": counts,
+        "loss": {
+            "train": losses[-1] if losses else None,
+            "train_by_epoch": losses,
+        },
+        "accuracy_by_epoch": {
+            "val": val_accuracies,
+        },
+        "epoch_history": epoch_history,
+    }
+    if live_report_path is not None:
+        summary["live_report_path"] = str(live_report_path)
+    if accuracy is not None:
+        summary["accuracy"] = accuracy
+    if candidate_random_expected_accuracy is not None:
+        summary["candidate_random_expected_accuracy"] = candidate_random_expected_accuracy
+    if single_candidate_rate is not None:
+        summary["single_candidate_rate"] = single_candidate_rate
+    return summary
+
+
 def _write_run_log(path: Path, summary: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+
+
+def _write_live_report(runs_dir: Path, live_report_path: Path | None) -> None:
+    if live_report_path is None:
+        return
+    from wordoku_ai.report import write_html_report
+
+    write_html_report(runs_dir, live_report_path, refresh_seconds=5)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -300,6 +394,11 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Path to write structured run JSON; default: experiments/runs/<model>_run.json",
     )
+    parser.add_argument(
+        "--live-report-path",
+        default=None,
+        help="Optional HTML report to refresh after each epoch",
+    )
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument("--batch-size", type=int, default=256)
     parser.add_argument("--hidden-size", type=int, default=128)
@@ -313,6 +412,7 @@ def main(argv: list[str] | None = None) -> int:
             args.splits_dir,
             model_path=args.model_path,
             run_log_path=args.run_log_path,
+            live_report_path=args.live_report_path,
             epochs=args.epochs,
             batch_size=args.batch_size,
             hidden_size=args.hidden_size,

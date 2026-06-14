@@ -58,7 +58,18 @@ python3 -m venv .venv
 .venv/bin/python -m wordoku_ai.train_torch data/processed/generated_splits_20260613 --model-path experiments/torch_mlp_generated_20260613_model.pt --run-log-path experiments/runs/torch_mlp_generated_20260613.json --epochs 10 --batch-size 256 --hidden-size 128 --learning-rate 0.001 --device cpu --seed 0
 .venv/bin/python -m wordoku_ai.solve_sweep data/raw/generated_levels_20260613.jsonl --ids-from-examples data/processed/generated_splits_20260613/test.jsonl --model-path experiments/torch_mlp_generated_20260613_model.pt --output-path experiments/runs/torch_mlp_generated_20260613_solve_sweep.json --markdown-path experiments/runs/torch_mlp_generated_20260613_solve_sweep.md --reports-dir experiments/runs/torch_mlp_generated_20260613_solve_sweep_reports --config greedy --config beam:4:1000 --config beam:8:2000 --device cpu
 .venv/bin/python -m wordoku_ai.mine_failures data/raw/generated_levels_20260613.jsonl --model-path experiments/torch_mlp_generated_20260613_model.pt --failure-report-path experiments/runs/torch_mlp_generated_20260613_val_beam8_report.json --output-path data/processed/generated_failure_examples_20260613_val.jsonl --augment-splits-dir data/processed/generated_splits_20260613 --augmented-output-dir data/processed/generated_splits_20260613_failure_augmented --device cpu
+.venv/bin/python -m wordoku_ai.report experiments/runs --output-path experiments/reports/index.html
 ```
+
+For a lightweight live training view, pass a report path to the trainer:
+
+```bash
+.venv/bin/python -m wordoku_ai.train_torch data/processed/generated_splits_20260613 --model-path experiments/torch_mlp_live_model.pt --run-log-path experiments/runs/torch_mlp_live.json --live-report-path experiments/reports/live.html --epochs 10 --batch-size 256 --hidden-size 128 --learning-rate 0.001 --device cpu --seed 0
+```
+
+The trainer updates the run JSON and the HTML report after each epoch. Open the
+HTML file in a browser while training is running to watch epoch progress, loss,
+validation accuracy, and the latest solve-sweep comparisons.
 
 ## Next ML milestone
 
@@ -75,7 +86,8 @@ training any model. The first model for each dataset should be tiny:
    `wordoku_ai.solve_sweep`.
 6. Mine missed validation solve states with `wordoku_ai.mine_failures`, append
    them to train only, retrain, and rerun the same held-out test sweep.
-7. Compare accuracy against the random baselines and the production
+7. Generate an experiment dashboard with `wordoku_ai.report`.
+8. Compare accuracy against the random baselines and the production
    deterministic solver.
 
 This is intentionally a narrow milestone. It proves the data contract,
@@ -110,6 +122,9 @@ wordoku-ai/
   Markdown comparison tables under `experiments/runs/`.
 - Failure-state mining can turn validation solve misses into extra train-only
   supervised examples for controlled retraining experiments.
+- `wordoku_ai.report` generates a static experiment dashboard at
+  `experiments/reports/index.html`, and `wordoku_ai.train_torch` can refresh a
+  live HTML report after each epoch.
 - The generated 2026-06-13 run is summarized in
   `experiments/generated_20260613_summary.md`.
 - Pytest coverage exists for data validation, baseline behavior, and

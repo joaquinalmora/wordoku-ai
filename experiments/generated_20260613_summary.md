@@ -302,6 +302,26 @@ three sweep settings, with the clearest gain on hard puzzles. The row-level
 validation accuracy dipped slightly, so full-puzzle solve rate is the more
 important metric for this experiment.
 
+## Experiment Dashboard
+
+Dashboard command:
+
+```bash
+.venv/bin/python -m wordoku_ai.report experiments/runs --output-path experiments/reports/index.html
+```
+
+Dashboard output:
+
+- HTML report: `experiments/reports/index.html`
+- Training logs loaded: 3
+- Solve sweeps loaded: 2
+- Skipped files: 0
+
+For live training progress, pass `--live-report-path` to
+`wordoku_ai.train_torch`. The trainer writes a partial run JSON and refreshes
+the HTML report after each epoch, so the report can be open in a browser while
+training runs.
+
 ## Notes
 
 The dependency-free model remains useful as a transparent baseline/debug tool.

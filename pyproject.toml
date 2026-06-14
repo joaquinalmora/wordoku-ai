@@ -25,6 +25,7 @@ wordoku-train-torch = "wordoku_ai.train_torch:main"
 wordoku-solve-eval = "wordoku_ai.solve_eval:main"
 wordoku-solve-sweep = "wordoku_ai.solve_sweep:main"
 wordoku-mine-failures = "wordoku_ai.mine_failures:main"
+wordoku-report = "wordoku_ai.report:main"
 
 [build-system]
 requires = ["hatchling"]

@@ -88,6 +88,43 @@ def test_train_torch_from_splits_writes_checkpoint_and_summary(tmp_path) -> None
     assert run_log == summary
 
 
+def test_train_torch_from_splits_writes_live_report(tmp_path) -> None:
+    pytest.importorskip("torch")
+
+    from wordoku_ai.preprocess import preprocess_jsonl
+    from wordoku_ai.split import write_splits
+    from wordoku_ai.train_torch import train_torch_from_splits
+
+    examples_path = tmp_path / "examples.jsonl"
+    splits_dir = tmp_path / "splits"
+    model_path = tmp_path / "torch_model.pt"
+    run_log_path = tmp_path / "runs" / "torch_run.json"
+    live_report_path = tmp_path / "reports" / "index.html"
+    preprocess_jsonl("data/raw/sample_levels.jsonl", examples_path)
+    write_splits(examples_path, splits_dir, seed=7)
+
+    summary = train_torch_from_splits(
+        splits_dir,
+        model_path=model_path,
+        run_log_path=run_log_path,
+        live_report_path=live_report_path,
+        epochs=1,
+        batch_size=16,
+        hidden_size=16,
+        learning_rate=0.01,
+        device_name="cpu",
+        seed=0,
+    )
+
+    run_log = json.loads(run_log_path.read_text(encoding="utf-8"))
+    html = live_report_path.read_text(encoding="utf-8")
+    assert summary["status"] == "complete"
+    assert run_log["status"] == "complete"
+    assert run_log["completed_epochs"] == 1
+    assert "Training Progress" in html
+    assert "torch_model.pt" in html
+
+
 def test_main_trains_torch_model_and_prints_summary(tmp_path, capsys) -> None:
     pytest.importorskip("torch")
 
@@ -118,6 +155,8 @@ def test_main_trains_torch_model_and_prints_summary(tmp_path, capsys) -> None:
             "0.01",
             "--device",
             "cpu",
+            "--live-report-path",
+            str(tmp_path / "report.html"),
         ]
     )
 

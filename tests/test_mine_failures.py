@@ -156,6 +156,7 @@ def test_main_writes_mined_examples_with_torch_model(tmp_path, capsys) -> None:
     train_torch_from_splits(
         splits_dir,
         model_path=model_path,
+        run_log_path=tmp_path / "model_run.json",
         epochs=1,
         batch_size=16,
         hidden_size=16,

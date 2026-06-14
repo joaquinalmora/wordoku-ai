@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Wordoku AI experiment dashboard">
+<title>Wordoku AI Experiments</title>
+<style>
+
+:root {
+  color-scheme: light;
+  --paper: #f7f4ee;
+  --ink: #1f2523;
+  --muted: #65706c;
+  --line: #d9d3c8;
+  --panel: #fffdf8;
+  --accent: #16736a;
+  --accent-soft: #dcebe6;
+  --warning: #b76318;
+}
+* { box-sizing: border-box; }
+html { background: var(--paper); color: var(--ink); font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+body { margin: 0; }
+.skip-link { position: absolute; left: 16px; top: -48px; background: var(--ink); color: var(--paper); padding: 8px 12px; border-radius: 6px; }
+.skip-link:focus { top: 16px; }
+.page-header { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr); gap: 24px; align-items: end; padding: 32px; border-bottom: 1px solid var(--line); }
+h1, h2, h3, p { margin-top: 0; }
+h1 { margin-bottom: 10px; font-size: 40px; line-height: 1.05; font-weight: 760; }
+h2 { margin-bottom: 0; font-size: 24px; line-height: 1.2; }
+h3 { margin-bottom: 6px; font-size: 17px; line-height: 1.25; overflow-wrap: anywhere; }
+p { color: var(--muted); line-height: 1.55; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; }
+main { padding: 24px 32px 40px; }
+section { margin-bottom: 28px; }
+.eyebrow { margin-bottom: 6px; color: var(--accent); font-size: 12px; font-weight: 760; text-transform: uppercase; }
+.status-strip, .mini-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.metric { min-width: 0; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.metric span { display: block; color: var(--muted); font-size: 12px; }
+.metric strong { display: block; margin-top: 4px; font-size: 20px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.section-heading, .run-topline { display: flex; justify-content: space-between; gap: 16px; align-items: center; margin-bottom: 12px; }
+.live-panel, .run-panel, .sweep-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 18px; }
+.run-grid, .sweep-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+.status-badge { padding: 4px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 760; text-transform: uppercase; }
+.status-badge.running { background: #fff0d9; color: var(--warning); }
+.progress-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; margin: 12px 0 16px; }
+.progress-track, .bar-track { height: 10px; overflow: hidden; background: #e9e2d7; border-radius: 999px; }
+.progress-track span, .bar-track span { display: block; height: 100%; background: var(--accent); }
+.metric-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.metric-table th, .metric-table td { padding: 9px 8px; border-bottom: 1px solid var(--line); text-align: right; font-size: 13px; }
+.metric-table th:first-child, .metric-table td:first-child { text-align: left; }
+.bar-list { display: grid; gap: 8px; margin-top: 14px; }
+.bar-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) 58px; gap: 8px; align-items: center; font-size: 13px; font-variant-numeric: tabular-nums; }
+.source { margin: 12px 0 0; font-size: 12px; overflow-wrap: anywhere; }
+.muted { color: var(--muted); }
+@media (max-width: 760px) {
+  .page-header { grid-template-columns: 1fr; padding: 24px 18px; }
+  main { padding: 18px; }
+  h1 { font-size: 32px; }
+  .status-strip, .mini-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .run-grid, .sweep-grid { grid-template-columns: 1fr; }
+}
+
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="page-header">
+<div>
+<p class="eyebrow">Wordoku AI</p>
+<h1>Experiment Dashboard</h1>
+<p>Generated 2026-06-14 02:51:55 UTC from <code>experiments/runs</code>.</p>
+</div>
+<div class="status-strip" aria-label="Top metrics">
+<div class="metric"><span>Training runs</span><strong>3</strong></div>
+<div class="metric"><span>Solve sweeps</span><strong>2</strong></div>
+<div class="metric"><span>Best test acc</span><strong>49.2%</strong></div>
+<div class="metric"><span>Best beam8 solve</span><strong>83.0%</strong></div>
+</div>
+</header>
+<main id="main">
+<section class="live-panel" aria-labelledby="live-title">
+<div class="section-heading">
+<div><p class="eyebrow">Latest run</p><h2 id="live-title">Training Progress</h2></div>
+<span class="status-badge complete">complete</span>
+</div>
+<p><code>experiments/torch_mlp_generated_20260613_failure_augmented_model.pt</code></p>
+<div class="progress-row">
+<div class="progress-track" aria-label="Epoch progress"><span style="width: 100.0%"></span></div>
+<strong>10/10 epochs</strong>
+</div>
+<table class="metric-table">
+<thead><tr><th>Epoch</th><th>Loss</th><th>Val acc</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>6</td><td>0.9115</td><td>49.5%</td><td>2.2261s</td></tr>
+<tr><td>7</td><td>0.8949</td><td>49.8%</td><td>2.2231s</td></tr>
+<tr><td>8</td><td>0.8813</td><td>50.3%</td><td>2.2226s</td></tr>
+<tr><td>9</td><td>0.8662</td><td>49.3%</td><td>2.2256s</td></tr>
+<tr><td>10</td><td>0.8537</td><td>50.4%</td><td>2.2284s</td></tr>
+</tbody>
+</table>
+</section>
+<section aria-labelledby="training-title">
+<div class="section-heading"><div><p class="eyebrow">Models</p><h2 id="training-title">Training Progress</h2></div></div>
+<div class="run-grid">
+<article class="run-panel">
+<div class="run-topline">
+<h3>model</h3>
+<span>complete</span>
+</div>
+<div class="mini-metrics">
+<div class="metric"><span>Epochs</span><strong>1/1</strong></div>
+<div class="metric"><span>Best val</span><strong>39.6%</strong></div>
+<div class="metric"><span>Test acc</span><strong>28.6%</strong></div>
+<div class="metric"><span>Examples/s</span><strong>10,700</strong></div>
+</div>
+<div class="bar-list" aria-label="Validation accuracy by epoch"><div class="bar-row"><span>e1</span><div class="bar-track"><span style="width: 39.6%"></span></div><strong>39.6%</strong></div></div>
+<p class="source"><code>experiments/runs/model_run.json</code></p>
+</article>
+<article class="run-panel">
+<div class="run-topline">
+<h3>torch_mlp_generated_20260613_model</h3>
+<span>complete</span>
+</div>
+<div class="mini-metrics">
+<div class="metric"><span>Epochs</span><strong>10/10</strong></div>
+<div class="metric"><span>Best val</span><strong>50.9%</strong></div>
+<div class="metric"><span>Test acc</span><strong>48.8%</strong></div>
+<div class="metric"><span>Examples/s</span><strong>17,828</strong></div>
+</div>
+<div class="bar-list" aria-label="Validation accuracy by epoch"><div class="bar-row"><span>e1</span><div class="bar-track"><span style="width: 41.3%"></span></div><strong>41.3%</strong></div>
+<div class="bar-row"><span>e2</span><div class="bar-track"><span style="width: 45.1%"></span></div><strong>45.1%</strong></div>
+<div class="bar-row"><span>e3</span><div class="bar-track"><span style="width: 47.1%"></span></div><strong>47.1%</strong></div>
+<div class="bar-row"><span>e4</span><div class="bar-track"><span style="width: 47.6%"></span></div><strong>47.6%</strong></div>
+<div class="bar-row"><span>e5</span><div class="bar-track"><span style="width: 48.5%"></span></div><strong>48.5%</strong></div>
+<div class="bar-row"><span>e6</span><div class="bar-track"><span style="width: 50.3%"></span></div><strong>50.3%</strong></div>
+<div class="bar-row"><span>e7</span><div class="bar-track"><span style="width: 50.0%"></span></div><strong>50.0%</strong></div>
+<div class="bar-row"><span>e8</span><div class="bar-track"><span style="width: 50.9%"></span></div><strong>50.9%</strong></div>
+<div class="bar-row"><span>e9</span><div class="bar-track"><span style="width: 50.0%"></span></div><strong>50.0%</strong></div>
+<div class="bar-row"><span>e10</span><div class="bar-track"><span style="width: 49.8%"></span></div><strong>49.8%</strong></div></div>
+<p class="source"><code>experiments/runs/torch_mlp_generated_20260613.json</code></p>
+</article>
+<article class="run-panel">
+<div class="run-topline">
+<h3>torch_mlp_generated_20260613_failure_augmented_model</h3>
+<span>complete</span>
+</div>
+<div class="mini-metrics">
+<div class="metric"><span>Epochs</span><strong>10/10</strong></div>
+<div class="metric"><span>Best val</span><strong>50.4%</strong></div>
+<div class="metric"><span>Test acc</span><strong>49.2%</strong></div>
+<div class="metric"><span>Examples/s</span><strong>18,124</strong></div>
+</div>
+<div class="bar-list" aria-label="Validation accuracy by epoch"><div class="bar-row"><span>e1</span><div class="bar-track"><span style="width: 42.0%"></span></div><strong>42.0%</strong></div>
+<div class="bar-row"><span>e2</span><div class="bar-track"><span style="width: 46.4%"></span></div><strong>46.4%</strong></div>
+<div class="bar-row"><span>e3</span><div class="bar-track"><span style="width: 48.1%"></span></div><strong>48.1%</strong></div>
+<div class="bar-row"><span>e4</span><div class="bar-track"><span style="width: 49.6%"></span></div><strong>49.6%</strong></div>
+<div class="bar-row"><span>e5</span><div class="bar-track"><span style="width: 48.7%"></span></div><strong>48.7%</strong></div>
+<div class="bar-row"><span>e6</span><div class="bar-track"><span style="width: 49.5%"></span></div><strong>49.5%</strong></div>
+<div class="bar-row"><span>e7</span><div class="bar-track"><span style="width: 49.8%"></span></div><strong>49.8%</strong></div>
+<div class="bar-row"><span>e8</span><div class="bar-track"><span style="width: 50.3%"></span></div><strong>50.3%</strong></div>
+<div class="bar-row"><span>e9</span><div class="bar-track"><span style="width: 49.3%"></span></div><strong>49.3%</strong></div>
+<div class="bar-row"><span>e10</span><div class="bar-track"><span style="width: 50.4%"></span></div><strong>50.4%</strong></div></div>
+<p class="source"><code>experiments/runs/torch_mlp_generated_20260613_failure_augmented.json</code></p>
+</article>
+</div>
+</section>
+<section aria-labelledby="sweeps-title">
+<div class="section-heading"><div><p class="eyebrow">Solving</p><h2 id="sweeps-title">Solve Sweeps</h2></div></div>
+<div class="sweep-grid">
+<article class="sweep-panel">
+<h3>torch_mlp_generated_20260613_failure_augmented_model</h3>
+<p>106 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>greedy</td><td>64/106</td><td>60.4%</td><td>25.0%</td><td>30.7075</td><td>0.0034s</td></tr>
+<tr><td>beam4</td><td>79/106</td><td>74.5%</td><td>40.6%</td><td>99.0566</td><td>0.0109s</td></tr>
+<tr><td>beam8</td><td>88/106</td><td>83.0%</td><td>59.4%</td><td>147.4151</td><td>0.0160s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/torch_mlp_generated_20260613_failure_augmented_solve_sweep.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_generated_20260613_model</h3>
+<p>106 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>greedy</td><td>63/106</td><td>59.4%</td><td>18.8%</td><td>30.2830</td><td>0.0033s</td></tr>
+<tr><td>beam4</td><td>76/106</td><td>71.7%</td><td>34.4%</td><td>98.9057</td><td>0.0109s</td></tr>
+<tr><td>beam8</td><td>87/106</td><td>82.1%</td><td>53.1%</td><td>147.4245</td><td>0.0161s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/torch_mlp_generated_20260613_solve_sweep.json</code></p>
+</article>
+</div>
+</section>
+</main>
+</body>
+</html>
