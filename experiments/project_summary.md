@@ -56,6 +56,8 @@ No model has been trained on the fresh production export yet.
    reporting.
 10. Static dashboard generation summarizes training, solve sweeps, speed, and
    the current champion.
+11. The side-by-side simulator generates replayable solver traces so model
+   decisions can be inspected visually on the same puzzle.
 
 ## Key Results
 
@@ -114,6 +116,26 @@ This runs the current best known configuration:
 - Max nodes: 8000
 - Temperature: 1.5
 - Output: `experiments/champion_20260613.json`
+
+## Visual Simulator
+
+Use:
+
+```bash
+.venv/bin/python -m wordoku_ai.simulator data/raw/generated_levels_20260613.jsonl --output-dir experiments/simulator --puzzle-id ios-app-20260613-en-easy-0-v0-almsgiver --puzzle-id ios-app-20260613-en-medium-74-v0-furnished --puzzle-id ios-app-20260613-en-hard-15-v0-bleaching --device cpu
+```
+
+Output:
+
+- Static viewer: `experiments/simulator/index.html`
+- Embedded trace data: `experiments/simulator/simulator-data.js`
+- JSON trace data: `experiments/simulator/simulator-data.json`
+
+The checked-in demo includes 3 puzzles and 15 traces. The selected medium and
+hard puzzles are intentionally diagnostic: older beam-8 model configurations
+fail on at least one of them, while the h256 champion beam-32 configuration
+solves both. The oracle/debug lane is labeled separately and is only for
+inspecting the expected solution path.
 
 ## Next Manual Experiment
 

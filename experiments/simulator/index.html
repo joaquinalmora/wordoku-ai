@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wordoku Model Simulator</title>
+    <meta
+      name="description"
+      content="Side-by-side replay dashboard for Wordoku model-guided solver traces."
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#simulator">Skip to simulator</a>
+    <main id="simulator" class="shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Wordoku AI</p>
+          <h1>Model Simulator</h1>
+        </div>
+        <div class="run-meta" id="run-meta"></div>
+      </header>
+
+      <section class="controls" aria-label="Simulator controls">
+        <label>
+          <span>Puzzle</span>
+          <select id="puzzle-select"></select>
+        </label>
+        <label>
+          <span>Left</span>
+          <select id="left-select"></select>
+        </label>
+        <label>
+          <span>Right</span>
+          <select id="right-select"></select>
+        </label>
+        <div class="transport" role="group" aria-label="Playback">
+          <button id="reset-button" type="button" aria-label="Reset replay">↺</button>
+          <button id="play-button" type="button" aria-label="Play replay">▶</button>
+          <label class="speed-control">
+            <span>Speed</span>
+            <input id="speed-input" type="range" min="120" max="1200" step="40" value="420" />
+          </label>
+        </div>
+      </section>
+
+      <section class="timeline-wrap" aria-label="Replay timeline">
+        <div class="timeline-labels">
+          <span id="step-label">Step 0</span>
+          <span id="status-label">Ready</span>
+        </div>
+        <input id="step-input" type="range" min="0" max="0" value="0" />
+      </section>
+
+      <section class="comparison" aria-live="polite">
+        <article class="lane lane-left" id="left-lane"></article>
+        <article class="lane lane-right" id="right-lane"></article>
+      </section>
+    </main>
+
+    <script src="simulator-data.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

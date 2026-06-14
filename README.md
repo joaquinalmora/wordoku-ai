@@ -66,6 +66,7 @@ python3 -m venv .venv
 .venv/bin/python -m wordoku_ai.train_torch data/processed/generated_splits_20260613_failure_augmented --model-path experiments/torch_mlp_h256_e20_failure_augmented_model.pt --run-log-path experiments/runs/torch_mlp_h256_e20_failure_augmented.json --live-report-path experiments/reports/index.html --epochs 20 --batch-size 256 --hidden-size 256 --learning-rate 0.001 --device cpu --seed 0
 .venv/bin/python -m wordoku_ai.champion
 .venv/bin/python -m wordoku_ai.report experiments/runs --output-path experiments/reports/index.html
+.venv/bin/python -m wordoku_ai.simulator data/raw/generated_levels_20260613.jsonl --output-dir experiments/simulator --puzzle-id ios-app-20260613-en-easy-0-v0-almsgiver --puzzle-id ios-app-20260613-en-medium-74-v0-furnished --puzzle-id ios-app-20260613-en-hard-15-v0-bleaching --device cpu
 ```
 
 For a lightweight live training view, pass a report path to the trainer:
@@ -77,6 +78,10 @@ For a lightweight live training view, pass a report path to the trainer:
 The trainer updates the run JSON and the HTML report after each epoch. Open the
 HTML file in a browser while training is running to watch epoch progress, loss,
 validation accuracy, and the latest solve-sweep comparisons.
+
+The simulator writes a static side-by-side replay dashboard to
+`experiments/simulator/index.html`. It compares replayable solver traces across
+model/checkpoint configurations on the same puzzles.
 
 ## Next ML milestone
 
@@ -161,6 +166,8 @@ wordoku-ai/
 - `wordoku_ai.report` generates a static experiment dashboard at
   `experiments/reports/index.html`, and `wordoku_ai.train_torch` can refresh a
   live HTML report after each epoch.
+- `wordoku_ai.simulator` generates a static side-by-side model replay dashboard
+  at `experiments/simulator/index.html`.
 - The generated 2026-06-13 run is summarized in
   `experiments/generated_20260613_summary.md`.
 - A concise project summary is available at `experiments/project_summary.md`.
