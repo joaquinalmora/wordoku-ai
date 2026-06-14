@@ -1,0 +1,248 @@
+"""Run comparable solve-evaluation sweeps across search strategies."""
+
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
+import importlib.util
+import json
+from pathlib import Path
+import sys
+from typing import Any
+
+from wordoku_ai.data import load_jsonl
+from wordoku_ai.solve_eval import (
+    TorchMLPPredictor,
+    ValuePredictor,
+    filter_records_by_example_ids,
+    write_solve_report,
+)
+
+
+@dataclass(frozen=True)
+class SolveConfig:
+    name: str
+    strategy: str
+    beam_width: int = 4
+    max_nodes: int = 1000
+    max_seconds: float | None = None
+
+
+DEFAULT_CONFIGS = (
+    SolveConfig(name="greedy", strategy="greedy"),
+    SolveConfig(name="beam4", strategy="beam", beam_width=4, max_nodes=1000),
+    SolveConfig(name="beam8", strategy="beam", beam_width=8, max_nodes=2000),
+)
+
+
+def parse_config(value: str) -> SolveConfig:
+    """Parse config strings like ``greedy`` or ``beam:8:2000``."""
+    if value == "greedy":
+        return SolveConfig(name="greedy", strategy="greedy")
+
+    parts = value.split(":")
+    if len(parts) not in {2, 3, 4} or parts[0] != "beam":
+        raise ValueError("config must be `greedy` or `beam:<width>[:max_nodes[:max_seconds]]`")
+
+    beam_width = int(parts[1])
+    max_nodes = int(parts[2]) if len(parts) >= 3 else 1000
+    max_seconds = float(parts[3]) if len(parts) == 4 else None
+    if beam_width < 1:
+        raise ValueError("beam width must be at least 1")
+    if max_nodes < 1:
+        raise ValueError("max nodes must be at least 1")
+    if max_seconds is not None and max_seconds <= 0:
+        raise ValueError("max seconds must be positive")
+
+    return SolveConfig(
+        name=f"beam{beam_width}",
+        strategy="beam",
+        beam_width=beam_width,
+        max_nodes=max_nodes,
+        max_seconds=max_seconds,
+    )
+
+
+def write_solve_sweep(
+    records: list[dict[str, Any]],
+    predictor: ValuePredictor,
+    *,
+    configs: list[SolveConfig],
+    output_path: str | Path,
+    markdown_path: str | Path,
+    reports_dir: str | Path,
+    model_path: str | Path,
+) -> dict[str, Any]:
+    """Run each solve config and write aggregate JSON plus Markdown summary."""
+    output_path = Path(output_path)
+    markdown_path = Path(markdown_path)
+    reports_dir = Path(reports_dir)
+    reports_dir.mkdir(parents=True, exist_ok=True)
+
+    rows = []
+    for config in configs:
+        report_path = reports_dir / f"{config.name}.json"
+        report = write_solve_report(
+            records,
+            predictor,
+            report_path,
+            strategy=config.strategy,
+            beam_width=config.beam_width,
+            max_nodes=config.max_nodes,
+            max_seconds=config.max_seconds,
+            model_path=model_path,
+        )
+        rows.append(_row_from_report(config, report))
+
+    sweep = {
+        "sweep_type": "solve_strategy_sweep",
+        "model_path": str(model_path),
+        "output_path": str(output_path),
+        "markdown_path": str(markdown_path),
+        "reports_dir": str(reports_dir),
+        "record_count": len(records),
+        "configs": [config.__dict__ for config in configs],
+        "results": rows,
+    }
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(json.dumps(sweep, indent=2) + "\n", encoding="utf-8")
+    markdown_path.parent.mkdir(parents=True, exist_ok=True)
+    markdown_path.write_text(_markdown_table(sweep), encoding="utf-8")
+    return sweep
+
+
+def _row_from_report(config: SolveConfig, report: dict[str, Any]) -> dict[str, Any]:
+    difficulty = report["difficulty"]
+    return {
+        "name": config.name,
+        "strategy": report["strategy"],
+        "beam_width": report["beam_width"],
+        "max_nodes": report["max_nodes"],
+        "max_seconds": report["max_seconds"],
+        "report_path": report["report_path"],
+        "record_count": report["record_count"],
+        "solved_count": report["solved_count"],
+        "solve_rate": report["solve_rate"],
+        "easy_solve_rate": difficulty.get("easy", {}).get("solve_rate"),
+        "medium_solve_rate": difficulty.get("medium", {}).get("solve_rate"),
+        "hard_solve_rate": difficulty.get("hard", {}).get("solve_rate"),
+        "total_model_calls": report["total_model_calls"],
+        "average_model_calls": report["average_model_calls"],
+        "average_nodes_expanded": report["average_nodes_expanded"],
+        "average_solve_seconds": report["average_solve_seconds"],
+        "median_solve_seconds": report["median_solve_seconds"],
+        "status_counts": report["status_counts"],
+    }
+
+
+def _markdown_table(sweep: dict[str, Any]) -> str:
+    lines = [
+        "# Solve Strategy Sweep",
+        "",
+        f"- Model: `{sweep['model_path']}`",
+        f"- Records: {sweep['record_count']}",
+        f"- Aggregate JSON: `{sweep['output_path']}`",
+        "",
+        "| Strategy | Solved | Solve rate | Easy | Medium | Hard | Avg calls | Avg seconds | Report |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+    ]
+    for row in sweep["results"]:
+        lines.append(
+            "| "
+            + " | ".join(
+                [
+                    row["name"],
+                    f"{row['solved_count']}/{row['record_count']}",
+                    _format_float(row["solve_rate"]),
+                    _format_optional_float(row["easy_solve_rate"]),
+                    _format_optional_float(row["medium_solve_rate"]),
+                    _format_optional_float(row["hard_solve_rate"]),
+                    _format_float(row["average_model_calls"]),
+                    _format_float(row["average_solve_seconds"]),
+                    f"`{row['report_path']}`",
+                ]
+            )
+            + " |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def _format_float(value: float) -> str:
+    return f"{value:.4f}"
+
+
+def _format_optional_float(value: float | None) -> str:
+    return "" if value is None else _format_float(value)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Run a comparable sweep of Wordoku solve strategies."
+    )
+    parser.add_argument("raw_path", help="Path to raw Wordoku JSONL records")
+    parser.add_argument("--model-path", required=True, help="Path to a torch_mlp checkpoint")
+    parser.add_argument(
+        "--ids-from-examples",
+        default=None,
+        help="Optional examples JSONL whose puzzle_id values select raw records to evaluate",
+    )
+    parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument(
+        "--config",
+        action="append",
+        default=None,
+        help="Solve config: greedy or beam:<width>[:max_nodes[:max_seconds]]. Repeatable.",
+    )
+    parser.add_argument(
+        "--output-path",
+        default="experiments/runs/solve_sweep.json",
+        help="Path to write aggregate sweep JSON",
+    )
+    parser.add_argument(
+        "--markdown-path",
+        default="experiments/runs/solve_sweep.md",
+        help="Path to write Markdown comparison table",
+    )
+    parser.add_argument(
+        "--reports-dir",
+        default="experiments/runs/solve_sweep_reports",
+        help="Directory for per-config detailed solve reports",
+    )
+    parser.add_argument("--device", default="auto", help="auto, cpu, cuda, or mps")
+    args = parser.parse_args(argv)
+
+    try:
+        if importlib.util.find_spec("torch") is None:
+            raise ModuleNotFoundError(
+                "PyTorch is not installed. Install with `python3 -m pip install -e '.[torch]'`."
+            )
+        records = list(load_jsonl(args.raw_path))
+        if args.ids_from_examples is not None:
+            records = filter_records_by_example_ids(records, args.ids_from_examples)
+        if args.limit is not None:
+            if args.limit < 1:
+                raise ValueError("limit must be at least 1")
+            records = records[: args.limit]
+
+        configs = [parse_config(value) for value in args.config] if args.config else list(DEFAULT_CONFIGS)
+        predictor = TorchMLPPredictor(args.model_path, device_name=args.device)
+        sweep = write_solve_sweep(
+            records,
+            predictor,
+            configs=configs,
+            output_path=args.output_path,
+            markdown_path=args.markdown_path,
+            reports_dir=args.reports_dir,
+            model_path=args.model_path,
+        )
+    except (OSError, ValueError, ModuleNotFoundError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+
+    print(json.dumps(sweep, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
