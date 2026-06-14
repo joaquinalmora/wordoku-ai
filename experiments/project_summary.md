@@ -49,6 +49,7 @@ and dashboard files are tracked.
 | Tiny softmax | 0.4667 | n/a | n/a | n/a | Transparent baseline |
 | PyTorch MLP | 0.4878 | 63/106 | 76/106 | 87/106 | First strong model |
 | MLP + validation failures | 0.4921 | 64/106 | 79/106 | 88/106 | Best trained model |
+| MLP + rank-aware failures | 0.4846 | n/a | n/a | 87/106 | Did not beat champion |
 | Board CNN | 0.4537 | 61/106 | 81/106 | 86/106 | Better beam-4 ranking, slower |
 | Constraint graph | 0.4406 | 63/106 | 77/106 | 83/106 | Underfit first graph model |
 | Champion: MLP + failures + temp 1.5 | n/a | n/a | n/a | 89/106 | Best solve result |
@@ -90,6 +91,7 @@ This runs the current best known configuration:
 
 ## Next Manual Experiment
 
-Retrain the MLP on `data/processed/generated_splits_20260613_rank_augmented/`
-and evaluate it with the champion temperature 1.5. That tests whether
-rank-aware mining improves the current champion without changing architecture.
+The rank-aware retrain was tested and did not beat the champion. The next useful
+manual experiment is a larger rank-mining pass, likely from more validation
+states or a richer loss that weights weak-rank examples rather than appending a
+small number of extra rows.

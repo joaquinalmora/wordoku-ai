@@ -398,6 +398,32 @@ Rank-aware mining outputs:
 - Original train examples: 40265
 - Rank-augmented train examples: 40282
 
+Rank-augmented MLP retraining command:
+
+```bash
+.venv/bin/python -m wordoku_ai.train_torch data/processed/generated_splits_20260613_rank_augmented --model-path experiments/torch_mlp_generated_20260613_rank_augmented_model.pt --run-log-path experiments/runs/torch_mlp_generated_20260613_rank_augmented.json --live-report-path experiments/reports/index.html --epochs 10 --batch-size 256 --hidden-size 128 --learning-rate 0.001 --device cpu --seed 0
+```
+
+Rank-augmented MLP evaluation command:
+
+```bash
+.venv/bin/python -m wordoku_ai.solve_sweep data/raw/generated_levels_20260613.jsonl --ids-from-examples data/processed/generated_splits_20260613/test.jsonl --model-path experiments/torch_mlp_generated_20260613_rank_augmented_model.pt --output-path experiments/runs/torch_mlp_generated_20260613_rank_augmented_temp15_solve_sweep.json --markdown-path experiments/runs/torch_mlp_generated_20260613_rank_augmented_temp15_solve_sweep.md --reports-dir experiments/runs/torch_mlp_generated_20260613_rank_augmented_temp15_solve_sweep_reports --config beam:8:2000 --temperature 1.5 --device cpu
+```
+
+Rank-augmented MLP result:
+
+- Run log: `experiments/runs/torch_mlp_generated_20260613_rank_augmented.json`
+- Model: `experiments/torch_mlp_generated_20260613_rank_augmented_model.pt`
+- Best validation epoch: 7
+- Test accuracy: 0.4846
+- Beam 8 temperature 1.5 solved: 87/106
+- Solve rate: 0.8208
+- Hard solve rate: 0.5312
+
+This did not beat the champion. The small rank-mined dataset appears to have
+added noise or too little new signal; the current champion remains the
+failure-augmented MLP with temperature 1.5.
+
 Constraint graph training command:
 
 ```bash
@@ -467,8 +493,8 @@ Dashboard command:
 Dashboard output:
 
 - HTML report: `experiments/reports/index.html`
-- Training logs loaded: 5
-- Solve sweeps loaded: 8
+- Training logs loaded: 6
+- Solve sweeps loaded: 9
 - Champion reports loaded: 1
 - Skipped files: 0
 
