@@ -61,6 +61,7 @@ python3 -m venv .venv
 .venv/bin/python -m wordoku_ai.solve_sweep data/raw/generated_levels_20260613.jsonl --ids-from-examples data/processed/generated_splits_20260613/test.jsonl --model-path experiments/torch_mlp_generated_20260613_model.pt --output-path experiments/runs/torch_mlp_generated_20260613_solve_sweep.json --markdown-path experiments/runs/torch_mlp_generated_20260613_solve_sweep.md --reports-dir experiments/runs/torch_mlp_generated_20260613_solve_sweep_reports --config greedy --config beam:4:1000 --config beam:8:2000 --device cpu
 .venv/bin/python -m wordoku_ai.solve_sweep data/raw/generated_levels_20260613.jsonl --ids-from-examples data/processed/generated_splits_20260613/test.jsonl --model-path experiments/torch_mlp_generated_20260613_failure_augmented_model.pt --output-path experiments/runs/torch_mlp_generated_20260613_failure_augmented_temp15_solve_sweep.json --markdown-path experiments/runs/torch_mlp_generated_20260613_failure_augmented_temp15_solve_sweep.md --reports-dir experiments/runs/torch_mlp_generated_20260613_failure_augmented_temp15_solve_sweep_reports --config beam:8:2000 --temperature 1.5 --device cpu
 .venv/bin/python -m wordoku_ai.mine_failures data/raw/generated_levels_20260613.jsonl --model-path experiments/torch_mlp_generated_20260613_model.pt --failure-report-path experiments/runs/torch_mlp_generated_20260613_val_beam8_report.json --output-path data/processed/generated_failure_examples_20260613_val.jsonl --augment-splits-dir data/processed/generated_splits_20260613 --augmented-output-dir data/processed/generated_splits_20260613_failure_augmented --device cpu
+.venv/bin/python -m wordoku_ai.champion
 .venv/bin/python -m wordoku_ai.report experiments/runs --output-path experiments/reports/index.html
 ```
 
@@ -92,7 +93,8 @@ training any model. The first model for each dataset should be tiny:
 8. Run calibration sweeps with `wordoku_ai.solve_sweep --temperature`.
 9. Mine weak-rank validation states with `wordoku_ai.mine_failures --min-true-rank`.
 10. Generate an experiment dashboard with `wordoku_ai.report`.
-11. Compare accuracy against the random baselines and the production
+11. Record the current champion with `wordoku_ai.champion`.
+12. Compare accuracy against the random baselines and the production
    deterministic solver.
 
 This is intentionally a narrow milestone. It proves the data contract,
@@ -134,11 +136,14 @@ wordoku-ai/
 - Rank-aware mining records true-rank and margin metadata for search-aware
   retraining experiments.
 - Solve sweeps support temperature scaling for beam-search calibration.
+- `wordoku_ai.champion` records the current best reproducible solver config in
+  `experiments/champion_20260613.json`.
 - `wordoku_ai.report` generates a static experiment dashboard at
   `experiments/reports/index.html`, and `wordoku_ai.train_torch` can refresh a
   live HTML report after each epoch.
 - The generated 2026-06-13 run is summarized in
   `experiments/generated_20260613_summary.md`.
+- A concise project summary is available at `experiments/project_summary.md`.
 - Pytest coverage exists for data validation, baseline behavior, and
   preprocessing, splitting, and training.
 - No large files or checkpoints.

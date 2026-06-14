@@ -106,6 +106,23 @@ def test_write_html_report_renders_training_and_solve_metrics(tmp_path) -> None:
         ),
         encoding="utf-8",
     )
+    (tmp_path / "champion_20260613.json").write_text(
+        json.dumps(
+            {
+                "champion_type": "wordoku_solver_champion",
+                "model": {"path": "experiments/model.pt"},
+                "solver": {"beam_width": 8, "temperature": 1.5},
+                "result": {
+                    "solved_count": 2,
+                    "record_count": 2,
+                    "solve_rate": 1.0,
+                    "hard_solve_rate": 1.0,
+                    "average_solve_seconds": 0.01,
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
 
     summary = write_html_report(runs_dir, output_path, refresh_seconds=5)
     html = output_path.read_text(encoding="utf-8")
@@ -114,6 +131,7 @@ def test_write_html_report_renders_training_and_solve_metrics(tmp_path) -> None:
     assert summary["training_run_count"] == 1
     assert summary["solve_sweep_count"] == 1
     assert '<meta http-equiv="refresh" content="5">' in html
+    assert "Champion" in html
     assert "Training Progress" in html
     assert "Solve Sweeps" in html
     assert "Speed Benchmarks" in html

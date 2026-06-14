@@ -28,6 +28,7 @@ wordoku-solve-eval = "wordoku_ai.solve_eval:main"
 wordoku-solve-sweep = "wordoku_ai.solve_sweep:main"
 wordoku-mine-failures = "wordoku_ai.mine_failures:main"
 wordoku-report = "wordoku_ai.report:main"
+wordoku-champion = "wordoku_ai.champion:main"
 
 [build-system]
 requires = ["hatchling"]

@@ -16,6 +16,7 @@ def load_report_data(runs_dir: str | Path) -> dict[str, Any]:
     runs_dir = Path(runs_dir)
     training_runs: list[dict[str, Any]] = []
     solve_sweeps: list[dict[str, Any]] = []
+    champions: list[dict[str, Any]] = []
     skipped_files: list[str] = []
 
     if not runs_dir.exists():
@@ -33,12 +34,23 @@ def load_report_data(runs_dir: str | Path) -> dict[str, Any]:
         elif payload.get("sweep_type") == "solve_strategy_sweep":
             solve_sweeps.append(_with_source(payload, path))
 
+    for path in sorted(runs_dir.parent.glob("champion*.json")):
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            skipped_files.append(str(path))
+            continue
+        if payload.get("champion_type") == "wordoku_solver_champion":
+            champions.append(_with_source(payload, path))
+
     training_runs.sort(key=lambda run: run.get("source_path", ""))
     solve_sweeps.sort(key=lambda sweep: sweep.get("source_path", ""))
+    champions.sort(key=lambda champion: champion.get("source_path", ""))
     return {
         "runs_dir": str(runs_dir),
         "training_runs": training_runs,
         "solve_sweeps": solve_sweeps,
+        "champions": champions,
         "skipped_files": skipped_files,
     }
 
@@ -63,6 +75,7 @@ def write_html_report(
         "runs_dir": report_data["runs_dir"],
         "training_run_count": len(report_data["training_runs"]),
         "solve_sweep_count": len(report_data["solve_sweeps"]),
+        "champion_count": len(report_data["champions"]),
         "skipped_file_count": len(report_data["skipped_files"]),
         "refresh_seconds": refresh_seconds,
     }
@@ -77,6 +90,7 @@ def render_html_report(
     generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
     training_runs = report_data["training_runs"]
     solve_sweeps = report_data["solve_sweeps"]
+    champions = report_data["champions"]
     best_test = _best_metric(training_runs, ("accuracy", "test"))
     best_beam8 = _best_sweep_rate(solve_sweeps, "beam8")
     latest_run = training_runs[-1] if training_runs else None
@@ -118,6 +132,7 @@ def render_html_report(
     )
     if latest_run is not None:
         parts.append(_render_live_status(latest_run))
+    parts.append(_render_champion(champions[-1] if champions else None))
     parts.append(_render_training_runs(training_runs))
     parts.append(_render_solve_sweeps(solve_sweeps))
     parts.append(_render_speed_benchmarks(solve_sweeps))
@@ -155,6 +170,32 @@ def _render_live_status(run: dict[str, Any]) -> str:
             f"<strong>{completed}/{total} epochs</strong>",
             "</div>",
             _render_epoch_table(run.get("epoch_history", []), compact=True),
+            "</section>",
+        ]
+    )
+
+
+def _render_champion(champion: dict[str, Any] | None) -> str:
+    if champion is None:
+        return _empty_section("Champion", "No champion report has been generated yet.")
+    result = champion.get("result", {})
+    solver = champion.get("solver", {})
+    model = champion.get("model", {})
+    return "\n".join(
+        [
+            '<section class="live-panel champion-panel" aria-labelledby="champion-title">',
+            '<div class="section-heading">',
+            '<div><p class="eyebrow">Current best</p><h2 id="champion-title">Champion</h2></div>',
+            f'<span class="status-badge">beam{escape(str(solver.get("beam_width", "")))}</span>',
+            "</div>",
+            f'<p><code>{escape(str(model.get("path", "unknown model")))}</code></p>',
+            '<div class="mini-metrics">',
+            _metric("Solved", f"{result.get('solved_count', 0)}/{result.get('record_count', 0)}"),
+            _metric("Solve rate", _format_percent(result.get("solve_rate"))),
+            _metric("Hard", _format_percent(result.get("hard_solve_rate"))),
+            _metric("Avg time", f"{_format_decimal(result.get('average_solve_seconds'))}s"),
+            "</div>",
+            f'<p class="source">Temperature {escape(str(solver.get("temperature", "n/a")))} · <code>{escape(str(champion.get("source_path", "")))}</code></p>',
             "</section>",
         ]
     )
