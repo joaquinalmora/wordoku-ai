@@ -434,6 +434,28 @@ future graph model should add selected-cell indicators to node features,
 coordinate embeddings, candidate-mask features, and possibly separate row,
 column, and box message channels.
 
+## Champion
+
+Champion command:
+
+```bash
+.venv/bin/python -m wordoku_ai.champion
+```
+
+Champion output:
+
+- Report: `experiments/champion_20260613.json`
+- Sweep JSON: `experiments/runs/champion_20260613_solve_sweep.json`
+- Detailed report: `experiments/runs/champion_20260613_solve_sweep_reports/beam8.json`
+- Model: `experiments/torch_mlp_generated_20260613_failure_augmented_model.pt`
+- Strategy: beam width 8, max nodes 2000
+- Temperature: 1.5
+- Held-out test puzzles: 106
+- Solved: 89/106
+- Solve rate: 0.8396
+- Hard solve rate: 0.5938
+- Average solve seconds: 0.0164
+
 ## Experiment Dashboard
 
 Dashboard command:
@@ -446,7 +468,8 @@ Dashboard output:
 
 - HTML report: `experiments/reports/index.html`
 - Training logs loaded: 5
-- Solve sweeps loaded: 7
+- Solve sweeps loaded: 8
+- Champion reports loaded: 1
 - Skipped files: 0
 
 For live training progress, pass `--live-report-path` to

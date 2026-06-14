@@ -68,11 +68,11 @@ section { margin-bottom: 28px; }
 <div>
 <p class="eyebrow">Wordoku AI</p>
 <h1>Experiment Dashboard</h1>
-<p>Generated 2026-06-14 03:25:40 UTC from <code>experiments/runs</code>.</p>
+<p>Generated 2026-06-14 03:31:56 UTC from <code>experiments/runs</code>.</p>
 </div>
 <div class="status-strip" aria-label="Top metrics">
 <div class="metric"><span>Training runs</span><strong>5</strong></div>
-<div class="metric"><span>Solve sweeps</span><strong>7</strong></div>
+<div class="metric"><span>Solve sweeps</span><strong>8</strong></div>
 <div class="metric"><span>Best test acc</span><strong>49.2%</strong></div>
 <div class="metric"><span>Best beam8 solve</span><strong>84.0%</strong></div>
 </div>
@@ -98,6 +98,20 @@ section { margin-bottom: 28px; }
 <tr><td>10</td><td>0.8537</td><td>50.4%</td><td>2.2284s</td></tr>
 </tbody>
 </table>
+</section>
+<section class="live-panel champion-panel" aria-labelledby="champion-title">
+<div class="section-heading">
+<div><p class="eyebrow">Current best</p><h2 id="champion-title">Champion</h2></div>
+<span class="status-badge">beam8</span>
+</div>
+<p><code>experiments/torch_mlp_generated_20260613_failure_augmented_model.pt</code></p>
+<div class="mini-metrics">
+<div class="metric"><span>Solved</span><strong>89/106</strong></div>
+<div class="metric"><span>Solve rate</span><strong>84.0%</strong></div>
+<div class="metric"><span>Hard</span><strong>59.4%</strong></div>
+<div class="metric"><span>Avg time</span><strong>0.0164s</strong></div>
+</div>
+<p class="source">Temperature 1.5 · <code>experiments/champion_20260613.json</code></p>
 </section>
 <section aria-labelledby="training-title">
 <div class="section-heading"><div><p class="eyebrow">Models</p><h2 id="training-title">Training Progress</h2></div></div>
@@ -214,6 +228,17 @@ section { margin-bottom: 28px; }
 <div class="section-heading"><div><p class="eyebrow">Solving</p><h2 id="sweeps-title">Solve Sweeps</h2></div></div>
 <div class="sweep-grid">
 <article class="sweep-panel">
+<h3>torch_mlp_generated_20260613_failure_augmented_model</h3>
+<p>106 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>beam8</td><td>89/106</td><td>84.0%</td><td>59.4%</td><td>147.5849</td><td>0.0164s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/champion_20260613_solve_sweep.json</code></p>
+</article>
+<article class="sweep-panel">
 <h3>torch_board_cnn_generated_20260613_model</h3>
 <p>106 held-out puzzles</p>
 <table class="metric-table">
@@ -305,6 +330,7 @@ section { margin-bottom: 28px; }
 <table class="metric-table">
 <thead><tr><th>Model</th><th>Strategy</th><th>Temp</th><th>Solve</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
 <tbody>
+<tr><td>torch_mlp_generated_20260613_failure_augmented_model</td><td>beam8</td><td>1.5000</td><td>84.0%</td><td>59.4%</td><td>147.5849</td><td>0.0164s</td></tr>
 <tr><td>torch_board_cnn_generated_20260613_model</td><td>greedy</td><td>1.0000</td><td>57.5%</td><td>18.8%</td><td>29.5472</td><td>0.0106s</td></tr>
 <tr><td>torch_board_cnn_generated_20260613_model</td><td>beam4</td><td>1.0000</td><td>76.4%</td><td>43.8%</td><td>99.0472</td><td>0.0344s</td></tr>
 <tr><td>torch_board_cnn_generated_20260613_model</td><td>beam8</td><td>1.0000</td><td>81.1%</td><td>50.0%</td><td>147.1509</td><td>0.0510s</td></tr>
