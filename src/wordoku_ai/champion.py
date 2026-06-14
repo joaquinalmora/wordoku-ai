@@ -18,14 +18,15 @@ from wordoku_ai.solve_sweep import SolveConfig, TemperatureScaledPredictor, writ
 
 DEFAULT_RAW_PATH = "data/raw/generated_levels_20260613.jsonl"
 DEFAULT_TEST_EXAMPLES = "data/processed/generated_splits_20260613/test.jsonl"
-DEFAULT_MODEL_PATH = "experiments/torch_mlp_generated_20260613_failure_augmented_model.pt"
+DEFAULT_MODEL_PATH = "experiments/torch_mlp_h256_e20_failure_augmented_model.pt"
 DEFAULT_OUTPUT_PATH = "experiments/champion_20260613.json"
 DEFAULT_SWEEP_OUTPUT_PATH = "experiments/runs/champion_20260613_solve_sweep.json"
 DEFAULT_MARKDOWN_PATH = "experiments/runs/champion_20260613_solve_sweep.md"
 DEFAULT_REPORTS_DIR = "experiments/runs/champion_20260613_solve_sweep_reports"
+DEFAULT_TRAINING_RUN_PATH = "experiments/runs/torch_mlp_h256_e20_failure_augmented.json"
 DEFAULT_TEMPERATURE = 1.5
-DEFAULT_BEAM_WIDTH = 8
-DEFAULT_MAX_NODES = 2000
+DEFAULT_BEAM_WIDTH = 32
+DEFAULT_MAX_NODES = 8000
 
 
 def write_champion_report(
@@ -39,6 +40,7 @@ def write_champion_report(
     model_path: str | Path,
     raw_path: str | Path,
     ids_from_examples: str | Path,
+    training_run_path: str | Path | None = DEFAULT_TRAINING_RUN_PATH,
     temperature: float = DEFAULT_TEMPERATURE,
     beam_width: int = DEFAULT_BEAM_WIDTH,
     max_nodes: int = DEFAULT_MAX_NODES,
@@ -71,6 +73,33 @@ def write_champion_report(
         temperature=temperature,
     )
     result = sweep["results"][0]
+    reproduce_command = [
+        "python",
+        "-m",
+        "wordoku_ai.champion",
+        str(raw_path),
+        "--model-path",
+        str(model_path),
+        "--ids-from-examples",
+        str(ids_from_examples),
+        "--output-path",
+        str(output_path),
+        "--sweep-output-path",
+        str(sweep_output_path),
+        "--markdown-path",
+        str(markdown_path),
+        "--reports-dir",
+        str(reports_dir),
+        "--temperature",
+        str(temperature),
+        "--beam-width",
+        str(beam_width),
+        "--max-nodes",
+        str(max_nodes),
+    ]
+    if training_run_path is not None:
+        reproduce_command.extend(["--training-run-path", str(training_run_path)])
+
     champion = {
         "champion_type": "wordoku_solver_champion",
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -82,7 +111,7 @@ def write_champion_report(
         },
         "model": {
             "path": str(model_path),
-            "known_training_run": "experiments/runs/torch_mlp_generated_20260613_failure_augmented.json",
+            "known_training_run": str(training_run_path) if training_run_path is not None else None,
         },
         "solver": {
             "strategy": "beam",
@@ -108,18 +137,7 @@ def write_champion_report(
             "reports_dir": str(reports_dir),
         },
         "reproduce": {
-            "command": [
-                "python",
-                "-m",
-                "wordoku_ai.champion",
-                str(raw_path),
-                "--model-path",
-                str(model_path),
-                "--ids-from-examples",
-                str(ids_from_examples),
-                "--output-path",
-                str(output_path),
-            ]
+            "command": reproduce_command
         },
     }
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -149,6 +167,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sweep-output-path", default=DEFAULT_SWEEP_OUTPUT_PATH)
     parser.add_argument("--markdown-path", default=DEFAULT_MARKDOWN_PATH)
     parser.add_argument("--reports-dir", default=DEFAULT_REPORTS_DIR)
+    parser.add_argument("--training-run-path", default=DEFAULT_TRAINING_RUN_PATH)
     parser.add_argument("--temperature", type=float, default=DEFAULT_TEMPERATURE)
     parser.add_argument("--beam-width", type=int, default=DEFAULT_BEAM_WIDTH)
     parser.add_argument("--max-nodes", type=int, default=DEFAULT_MAX_NODES)
@@ -172,6 +191,7 @@ def main(argv: list[str] | None = None) -> int:
             model_path=args.model_path,
             raw_path=args.raw_path,
             ids_from_examples=args.ids_from_examples,
+            training_run_path=args.training_run_path,
             temperature=args.temperature,
             beam_width=args.beam_width,
             max_nodes=args.max_nodes,

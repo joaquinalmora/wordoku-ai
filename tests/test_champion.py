@@ -37,6 +37,7 @@ def test_write_champion_report_records_config_result_and_sweep(tmp_path) -> None
         model_path="model.pt",
         raw_path="raw.jsonl",
         ids_from_examples="test.jsonl",
+        training_run_path="runs/model.json",
         temperature=1.5,
         beam_width=2,
         max_nodes=500,
@@ -48,7 +49,14 @@ def test_write_champion_report_records_config_result_and_sweep(tmp_path) -> None
     assert champion["champion_type"] == "wordoku_solver_champion"
     assert champion["git_commit"] == "abc123"
     assert champion["dataset"]["record_count"] == 2
+    assert champion["model"]["known_training_run"] == "runs/model.json"
     assert champion["solver"]["temperature"] == 1.5
+    assert "--beam-width" in champion["reproduce"]["command"]
+    assert "2" in champion["reproduce"]["command"]
+    assert "--max-nodes" in champion["reproduce"]["command"]
+    assert "500" in champion["reproduce"]["command"]
+    assert "--training-run-path" in champion["reproduce"]["command"]
+    assert "runs/model.json" in champion["reproduce"]["command"]
     assert champion["result"]["solved_count"] == 2
     assert champion["result"]["solve_rate"] == 1.0
     assert sweep_path.exists()
