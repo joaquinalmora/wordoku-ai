@@ -1402,12 +1402,7 @@ INDEX_HTML = """<!doctype html>
       <section class="tab-panel" id="panel-models" data-panel="models" aria-labelledby="models-title">
         <div class="overview-grid">
           <section class="panel overview-card" aria-labelledby="overview-title">
-            <div class="section-head">
-              <div>
-                <p class="eyebrow">Overview</p>
-                <h2 id="overview-title">Local state</h2>
-              </div>
-            </div>
+            <div class="section-head"><h2 id="overview-title">Local state</h2></div>
             <div class="metric-grid">
               <div><span>Models</span><strong id="model-count">-</strong></div>
               <div><span>Sweeps</span><strong id="sweep-count">-</strong></div>
@@ -1415,13 +1410,7 @@ INDEX_HTML = """<!doctype html>
             </div>
           </section>
           <section class="panel" aria-labelledby="models-title">
-            <div class="section-head">
-              <div>
-                <p class="eyebrow">Registry</p>
-                <h2 id="models-title">Discovered models</h2>
-                <p class="muted">Readable names first. Full paths stay in the details.</p>
-              </div>
-            </div>
+            <div class="section-head"><h2 id="models-title">Discovered models</h2></div>
             <div id="model-list" class="list loading">Loading models...</div>
           </section>
         </div>
@@ -1459,9 +1448,8 @@ INDEX_HTML = """<!doctype html>
         </div>
       </section>
 
-      <section class="tab-panel" id="panel-activity" data-panel="activity" aria-labelledby="activity-title">
-        <section class="panel" aria-labelledby="activity-title">
-          <div class="section-head"><div><p class="eyebrow">Activity</p><h2 id="activity-title">Sweeps and jobs</h2></div></div>
+      <section class="tab-panel" id="panel-activity" data-panel="activity" aria-label="Sweeps and jobs">
+        <section class="panel" aria-label="Sweeps and jobs">
           <div class="two-column">
             <div><h3>Recent sweeps</h3><div id="sweep-list" class="list loading">Loading sweeps...</div></div>
             <div><h3>Jobs</h3><div id="job-list" class="list loading">No jobs yet.</div></div>
@@ -1552,7 +1540,10 @@ h3 { margin-bottom: 10px; color: var(--muted); font-size: 0.78rem; text-transfor
 .control-panel { position: sticky; top: 74px; }
 .section-head { display: flex; align-items: start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .section-head.compact { margin-bottom: 10px; }
-.lab-form { display: grid; gap: 10px; }
+.lab-form { display: flex; flex-direction: column; gap: 10px; }
+.form-card { display: flex; flex-direction: column; }
+.form-card .lab-form { flex: 1; }
+.form-card .lab-form .primary { margin-top: auto; }
 label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; font-weight: 600; }
 input, select { width: 100%; min-height: 34px; border-radius: var(--radius-sm); padding: 0 10px; outline: none; }
 select { padding-right: 30px; }
@@ -1598,10 +1589,16 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px c
 .metric-grid div { padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-strong); }
 .metric-grid span { display: block; color: var(--muted); font-size: 12px; }
 .metric-grid strong { display: block; margin-top: 6px; font: 700 1.55rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
-.overview-grid { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 14px; }
+.overview-grid { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 14px; align-items: start; }
 .two-column { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .list { display: grid; gap: 8px; }
 .row, .model-card { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px; background: var(--surface); }
+.model-card > summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+.model-card > summary::-webkit-details-marker { display: none; }
+.model-card > summary strong { flex: 1; overflow-wrap: anywhere; }
+.model-card > summary::after { content: "›"; color: var(--muted); font-size: 1.15rem; line-height: 1; transition: transform 140ms ease; }
+.model-card[open] > summary::after { transform: rotate(90deg); }
+.model-card[open] > summary { margin-bottom: 4px; }
 .row.current { border-color: var(--accent); background: var(--accent-soft); }
 .row-head, .model-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
 .row strong, .model-head strong { overflow-wrap: anywhere; }
@@ -1683,8 +1680,8 @@ function renderOverview(data) {
 
 function renderModels(models) {
   if (!models.length) { $('model-list').innerHTML = '<div class="loading">No models discovered yet.</div>'; return; }
-  $('model-list').innerHTML = models.map((m) => `<article class="model-card">
-    <div class="model-head"><strong>${esc(m.label)}</strong><span class="tag">${esc(modelStatus(m))}</span></div>
+  $('model-list').innerHTML = models.map((m) => `<details class="model-card">
+    <summary><strong>${esc(m.label)}</strong><span class="tag">${esc(modelStatus(m))}</span></summary>
     <div class="meta">
       <span>val acc ${fmtPct(m.best_val_accuracy)}</span>
       <span>val mrr ${m.best_val_mrr == null ? '-' : Number(m.best_val_mrr).toFixed(3)}</span>
@@ -1694,7 +1691,7 @@ function renderModels(models) {
       <span>rank weight ${m.ranking_weight ?? '-'}</span>
     </div>
     <code class="path">${esc(m.model_path)}</code>
-  </article>`).join('');
+  </details>`).join('');
 }
 
 function modelStatus(m) {
