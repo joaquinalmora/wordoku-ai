@@ -256,7 +256,9 @@ function play() {
   }
   els.play.textContent = "Ⅱ";
   els.play.setAttribute("aria-label", "Pause replay");
-  const delay = Number(els.speed.value);
+  // Slider is labelled "Speed", so invert: sliding right (higher) = faster (shorter delay).
+  const speed = els.speed;
+  const delay = Number(speed.min) + Number(speed.max) - Number(speed.value);
   state.timer = window.setInterval(() => {
     if (state.step >= maxStep()) {
       stop();
