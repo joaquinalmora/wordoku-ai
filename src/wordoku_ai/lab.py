@@ -452,6 +452,32 @@ def latest_champion(experiments_dir: str | Path) -> JSON | None:
     if not champions:
         return None
     _, path, data = max(champions, key=lambda item: item[0])
+    solver_strategy = _nested_get(data, "solver", "strategy")
+    beam_width = _nested_get(data, "solver", "beam_width")
+    max_nodes = _nested_get(data, "solver", "max_nodes")
+    attempts = (
+        _nested_get(data, "solver", "adaptive_attempts")
+        or _nested_get(data, "solver", "attempts")
+        or _nested_get(data, "solver", "beam_attempts")
+        or []
+    )
+    if solver_strategy == "adaptive_beam":
+        if isinstance(attempts, list) and attempts:
+            beams = []
+            for attempt in attempts:
+                if isinstance(attempt, dict):
+                    beams.append(str(attempt.get("beam_width") or attempt.get("beam") or "?"))
+                elif isinstance(attempt, (list, tuple)) and attempt:
+                    beams.append(str(attempt[0]))
+                else:
+                    beams.append(str(attempt))
+            solver_summary = "adaptive beam " + "→".join(beams)
+        else:
+            solver_summary = "adaptive beam"
+    elif solver_strategy == "beam":
+        solver_summary = f"beam {beam_width} · {max_nodes} nodes"
+    else:
+        solver_summary = str(solver_strategy or "strategy")
     return {
         "source_path": _display_path(path),
         "model_path": _nested_get(data, "model", "path"),
@@ -462,6 +488,7 @@ def latest_champion(experiments_dir: str | Path) -> JSON | None:
         "beam_width": _nested_get(data, "solver", "beam_width"),
         "max_nodes": _nested_get(data, "solver", "max_nodes"),
         "temperature": _nested_get(data, "solver", "temperature"),
+        "solver_summary": solver_summary,
         "raw_path": _nested_get(data, "dataset", "raw_path"),
         "ids_from_examples": _nested_get(data, "dataset", "ids_from_examples"),
     }
@@ -1423,24 +1450,24 @@ INDEX_HTML = """<!doctype html>
             <form id="h2h-form" class="lab-form">
               <label>Model A<select name="model_a_path" required></select></label>
               <label>Model B<select name="model_b_path" required></select></label>
-              <label>Raw puzzle JSONL<select name="raw_path" required><option value="">Loading datasets...</option></select></label>
-              <label>Split selector path<input name="ids_from_examples" list="split-files" placeholder="data/processed/.../test.jsonl"></label>
-              <div class="form-row two-tight"><label>Beam width<input name="beam_width" type="number" min="1" value="8"></label><label>Max nodes<input name="max_nodes" type="number" min="1" value="2000"></label></div>
-              <div class="form-row two-tight"><label>Temperature<input name="temperature" type="number" min="0.01" step="0.05" value="1.0"></label><label>Limit<input name="limit" type="number" min="1" placeholder="optional"></label></div>
-              <label>Device<input name="device" value="cpu"></label>
+              <label title="Puzzle file to compare against">Puzzle dataset<select name="raw_path" required><option value="">Loading datasets...</option></select></label>
+              <label title="Optional JSONL of exact puzzle IDs to compare">Limit to these puzzles<input name="ids_from_examples" list="split-files" placeholder="data/processed/.../test.jsonl"></label>
+              <div class="form-row two-tight"><label title="Beam width for comparison runs">Beam width<input name="beam_width" type="number" min="1" value="8"></label><label title="Maximum nodes allowed during search">Max nodes<input name="max_nodes" type="number" min="1" value="2000"></label></div>
+              <div class="form-row two-tight"><label title="Temperature for comparison runs">Temperature<input name="temperature" type="number" min="0.01" step="0.05" value="1.0"></label><label title="Maximum number of puzzles to compare">Limit<input name="limit" type="number" min="1" placeholder="optional"></label></div>
+              <label title="Compute device to use">Device<input name="device" value="cpu"></label>
               <button class="primary" type="submit">Launch comparison</button>
               <p class="form-status" id="h2h-status" role="status"></p>
             </form>
           </section>
           <section class="panel form-card" aria-labelledby="train-title">
-            <div class="section-head"><div><p class="eyebrow">Training</p><h2 id="train-title">Train an h256 candidate</h2></div></div>
+            <div class="section-head"><div><p class="eyebrow">Training</p><h2 id="train-title">Train a new model</h2></div></div>
             <form id="train-form" class="lab-form">
-              <label>Splits directory<input name="splits_dir" list="split-dirs" placeholder="data/processed/..._splits" required></label>
-              <div class="form-row two-tight"><label>Epochs<input name="epochs" type="number" min="1" value="5"></label><label>Batch size<input name="batch_size" type="number" min="1" value="256"></label></div>
-              <div class="form-row two-tight"><label>Learning rate<input name="learning_rate" type="number" min="0.000001" step="0.0001" value="0.001"></label><label>Ranking weight<input name="ranking_weight" type="number" min="0" step="0.05" value="0.0"></label></div>
-              <label>Checkpoint metric<select name="checkpoint_metric"><option value="val_accuracy">val_accuracy</option><option value="val_mrr">val_mrr</option></select></label>
-              <label>Output prefix<input name="output_prefix" value="lab_h256_candidate"></label>
-              <label>Device<input name="device" value="cpu"></label>
+              <label title="Folder containing train/validation/test split files">Training-data folder<input name="splits_dir" list="split-dirs" placeholder="data/processed/..._splits" required></label>
+              <div class="form-row two-tight"><label title="Number of training passes over the dataset">Epochs<input name="epochs" type="number" min="1" value="5"></label><label title="How many puzzles per update step">Batch size<input name="batch_size" type="number" min="1" value="256"></label></div>
+              <div class="form-row two-tight"><label title="Step size for weight updates">Learning rate<input name="learning_rate" type="number" min="0.000001" step="0.0001" value="0.001"></label><label title="How much ranking loss to mix into checkpoint selection">Ranking weight<input name="ranking_weight" type="number" min="0" step="0.05" value="0.0"></label></div>
+              <label title="Metric used to choose which checkpoint to keep">Checkpoint metric<select name="checkpoint_metric"><option value="val_accuracy">validation accuracy</option><option value="val_mrr">validation ranking (MRR)</option></select></label>
+              <label title="Filename prefix for saved outputs">Output prefix<input name="output_prefix" value="lab_h256_candidate"></label>
+              <label title="Compute device to use">Device<input name="device" value="cpu"></label>
               <button class="primary" type="submit">Launch training</button>
               <p class="form-status" id="train-status" role="status"></p>
             </form>
@@ -1681,13 +1708,13 @@ function renderOverview(data) {
   }
   $('champion-rate').textContent = fmtPct(champ.solve_rate);
   $('champion-detail').textContent = `${champ.solved_count}/${champ.record_count} solved`;
-  $('champion-meta').textContent = `${champ.model_label || champ.model_path} · beam ${champ.beam_width} · ${champ.max_nodes} nodes · temp ${champ.temperature}`;
+  $('champion-meta').textContent = `${champ.model_label || champ.model_path} · ${champ.solver_summary || 'strategy'}`;
 }
 
 function renderModels(models) {
   if (!models.length) { $('model-list').innerHTML = '<div class="loading">No models discovered yet.</div>'; return; }
   $('model-list').innerHTML = models.map((m) => `<details class="model-card">
-    <summary><strong>${esc(m.label)}</strong><span class="tag">${esc(modelStatus(m))}</span></summary>
+    <summary title="${esc(decodeModelTitle(m.label))}"><strong>${esc(m.label)}</strong>${tagHtml(modelStatus(m), modelStatus(m))}</summary>
     <div class="meta">
       <span title="How often it predicts the right letter for a single cell, on the validation split">validation accuracy ${fmtPct(m.best_val_accuracy)}</span>
       <span title="Same, on the held-out test split">test accuracy ${fmtPct(m.test_accuracy)}</span>
@@ -1705,6 +1732,43 @@ function modelStatus(m) {
   return 'model';
 }
 
+function tagTitle(status) {
+  const mapping = {
+    'near-dup': '≈ champion (barely differs)',
+    checkpoint: 'saved training checkpoint',
+    complete: 'completed model',
+    model: 'model artifact',
+  };
+  const text = String(status || '');
+  const beam = text.match(/^beam(\\d+)$/i);
+  if (beam) return `beam width ${beam[1]}`;
+  const adaptive = text.match(/^adaptive-(.+)$/i);
+  if (adaptive) return `adaptive beam ${adaptive[1].split('-').join('→')}`;
+  return mapping[status] || status || '';
+}
+
+function tagHtml(label, status) {
+  return `<span class="tag" title="${esc(tagTitle(status))}">${esc(label)}</span>`;
+}
+
+function decodeModelTitle(label) {
+  const tokens = String(label || '').replace(/[_/]+/g, ' ').replace(/\\s+/g, ' ').trim().split(' ').filter(Boolean);
+  return tokens.map((token) => {
+    if (/^(Failure-aug|failure|augmented)$/i.test(token)) return 'failure-augmented';
+    if (/^h256$/i.test(token)) return '256 hidden units';
+    const rank = token.match(/^rank(\\d*\\.?\\d+)$/i);
+    if (rank) {
+      const raw = rank[1];
+      const value = raw.includes('.') ? raw : `0.${raw.replace(/^0+/, '') || '0'}`;
+      return `ranking weight ${value}`;
+    }
+    if (/^(prod|gen)$/i.test(token)) return token.toLowerCase() === 'prod' ? 'production' : 'generator';
+    if (/^(MLP|CNN|Graph|Transformer)$/i.test(token)) return 'architecture';
+    if (/^\\d{4}(-\\d{2}){1,2}$/.test(token) || /^\\d{8}$/.test(token)) return 'date';
+    return token;
+  }).join(' ');
+}
+
 function modelOptionText(m) {
   const bits = [m.label];
   const diff = state.differences && (state.differences.challengers || []).find((row) => row.model_path === m.model_path);
@@ -1720,8 +1784,8 @@ function renderSweeps(sweeps) {
   if (!sweeps.length) { $('sweep-list').innerHTML = '<div class="loading">No solve sweeps found.</div>'; return; }
   $('sweep-list').innerHTML = sweeps.slice(0, 8).map((s) => {
     const b = s.best_result || {};
-    return `<article class="row"><div class="row-head"><strong>${esc(s.label)}</strong><span class="tag">${esc(b.name || 'n/a')}</span></div>
-      <small>${esc(s.model_path)}</small><div class="meta"><span>solve ${fmtPct(b.solve_rate)}</span><span>${b.solved_count ?? '-'}/${b.record_count ?? s.record_count ?? '-'}</span><span>temp ${s.temperature ?? '-'}</span><span>${esc(s.source_path)}</span></div></article>`;
+    return `<article class="row"><div class="row-head"><strong>${esc(s.label)}</strong>${tagHtml(b.name || 'n/a', b.name || 'n/a')}</div>
+      <small>${esc(s.model_path)}</small><div class="meta"><span>solve ${fmtPct(b.solve_rate)}</span><span>${b.solved_count ?? '-'}/${b.record_count ?? s.record_count ?? '-'}</span><span>temperature ${s.temperature ?? '-'}</span><span>${esc(s.source_path)}</span></div></article>`;
   }).join('');
 }
 
@@ -1731,7 +1795,7 @@ function renderJobs(jobs) {
     const stepText = j.status === 'complete' ? `${j.completed_steps || 0}/${(j.commands || []).length || 0} steps complete` : esc(j.current_step || 'waiting');
     const outputs = (j.commands || []).filter((c) => c.output_path).map((c) => c.output_path).slice(0, 2).join(' · ');
     const current = j.id === state.lastJobId ? ' current' : '';
-    return `<article class="row${current}"><div class="row-head"><strong>${esc(j.kind)}</strong><span class="tag">${esc(j.status)}</span></div>
+    return `<article class="row${current}"><div class="row-head"><strong>${esc(j.kind)}</strong>${tagHtml(j.status, j.status)}</div>
       <small>${esc(j.id)}</small><div class="meta"><span>${stepText}</span><span>${esc(j.created_at)}</span><span>${j.error ? esc(j.error) : esc(outputs)}</span></div></article>`;
   }).join('');
 }
@@ -1885,7 +1949,7 @@ function comparisonHtml(payload) {
   const b = runStats(payload.runs[1]);
   const divergence = firstDivergence(payload.runs[0], payload.runs[1]);
   const sameBoard = finalBoardDiff(a.finalBoard, b.finalBoard) === 0;
-  let verdict = 'Different trace';
+  let verdict = 'Different solving path';
   if (a.solved !== b.solved) verdict = a.solved ? `${payload.runs[0].model.label} solved` : `${payload.runs[1].model.label} solved`;
   else if (a.remaining !== b.remaining) verdict = a.remaining < b.remaining ? `${payload.runs[0].model.label} closer` : `${payload.runs[1].model.label} closer`;
   else if (a.filled !== b.filled) verdict = a.filled > b.filled ? `${payload.runs[0].model.label} filled more` : `${payload.runs[1].model.label} filled more`;
@@ -1932,14 +1996,14 @@ function firstDivergence(runA, runB) {
     const b = eventsB[i];
     const keyA = `${a.cell_index}:${a.chosen?.letter || a.chosen?.value}`;
     const keyB = `${b.cell_index}:${b.chosen?.letter || b.chosen?.value}`;
-    if (keyA !== keyB) return `First divergence: step ${i + 1}, ${runA.model.label} chose ${a.chosen?.letter || a.chosen?.value}, ${runB.model.label} chose ${b.chosen?.letter || b.chosen?.value}`;
+    if (keyA !== keyB) return `First difference: step ${i + 1}, ${runA.model.label} chose ${a.chosen?.letter || a.chosen?.value}, ${runB.model.label} chose ${b.chosen?.letter || b.chosen?.value}`;
   }
-  if (eventsA.length !== eventsB.length) return `First divergence: path length ${eventsA.length} vs ${eventsB.length}`;
+  if (eventsA.length !== eventsB.length) return `First difference: path length ${eventsA.length} vs ${eventsB.length}`;
   return 'No path divergence in captured final path.';
 }
 
 function branchInsightHtml(payload) {
-  return `<div class="arena-branch">${payload.runs.map((run) => branchCardHtml(run)).join('')}</div>`;
+  return `<details class="search-details"><summary>Search details</summary><div class="arena-branch">${payload.runs.map((run) => branchCardHtml(run)).join('')}</div></details>`;
 }
 
 function branchCardHtml(run) {
@@ -1952,7 +2016,7 @@ function branchCardHtml(run) {
     return `<div class="branch-row">${cell} · ${esc(event.status || 'expand')} · ${top || 'no ranked candidates'} · ${event.children ? event.children.length : 0} children</div>`;
   }).join('');
   const firstStatus = first ? `First search: r${first.row == null ? '?' : first.row + 1}/c${first.col == null ? '?' : first.col + 1}` : 'No search events captured';
-  return `<article class="branch-card"><header><strong>${esc(run.model.label)}</strong><span class="tag">${esc(summary.status || 'ready')}</span></header><div class="meta"><span>${summary.solved ? 'solved' : `${summary.filled_count ?? 0} filled`}</span><span>${summary.model_calls ?? 0} calls</span><span>${summary.nodes_expanded ?? 0} nodes</span><span>${searchEvents.length} search events</span></div><small>${esc(firstStatus)}</small>${rows ? `<div class="branch-list">${rows}</div>` : ''}</article>`;
+  return `<article class="branch-card"><header><strong>${esc(run.model.label)}</strong>${tagHtml(summary.status || 'ready', summary.status || 'ready')}</header><div class="meta"><span>${summary.solved ? 'solved' : `${summary.filled_count ?? 0} filled`}</span><span>${summary.model_calls ?? 0} calls</span><span>${summary.nodes_expanded ?? 0} nodes</span><span>${searchEvents.length} search events</span></div><small>${esc(firstStatus)}</small>${rows ? `<div class="branch-list">${rows}</div>` : ''}</article>`;
 }
 
 function remainingBlanks(board) {
@@ -2018,7 +2082,7 @@ function runPanelHtml(run, step, diverge) {
   const board = event ? event.board_after : trace.puzzle.initial_board;
   const summary = trace.summary || {};
   const stats = runStats(run);
-  return `<section class="run-panel"><header><h3>${esc(run.model.label)}</h3><span class="tag">${esc(summary.status || 'ready')}</span></header>
+  return `<section class="run-panel"><header><h3>${esc(run.model.label)}</h3>${tagHtml(summary.status || 'ready', summary.status || 'ready')}</header>
     ${boardHtml(board, trace.puzzle, event, diverge)}
     <div class="meta"><span>${summary.solved ? 'solved' : `${stats.remaining} left`}</span><span>${stats.calls} calls</span><span>${stats.nodes} nodes</span><span>${events.length} steps</span></div>
     ${rankingsHtml(event)}
