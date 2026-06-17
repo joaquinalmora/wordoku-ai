@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from wordoku_ai.train_torch import main
+from wordoku_ai.train_torch import _ranking_loss, _ranking_metrics, main
 
 
 def test_main_reports_missing_torch_when_dependency_is_not_installed(tmp_path, capsys) -> None:
@@ -38,6 +38,110 @@ def test_torch_dataset_returns_feature_label_and_candidate_mask(tmp_path) -> Non
     assert label.dtype == torch.long
     assert candidate_mask.shape == (9,)
     assert candidate_mask.sum() >= 1
+
+
+def test_ranking_loss_ignores_single_candidate_examples() -> None:
+    torch = pytest.importorskip("torch")
+    logits = torch.tensor([[2.0, 1.0, 0.5], [0.2, 0.1, -0.3]])
+    labels = torch.tensor([0, 1])
+    candidate_masks = torch.tensor([[True, True, False], [False, True, False]])
+
+    loss = _ranking_loss(logits, labels, candidate_masks, ranking_margin=0.0)
+
+    expected = torch.nn.functional.softplus(torch.tensor(-1.0)).mean()
+    assert torch.isclose(loss, expected)
+
+
+def test_ranking_loss_returns_zero_for_no_valid_pairs() -> None:
+    torch = pytest.importorskip("torch")
+    logits = torch.tensor([[2.0, 1.0, 0.5]])
+    labels = torch.tensor([0])
+    candidate_masks = torch.tensor([[True, False, False]])
+
+    loss = _ranking_loss(logits, labels, candidate_masks, ranking_margin=0.0)
+
+    assert loss.shape == ()
+    assert loss.item() == 0.0
+
+
+def test_ranking_metrics_reports_mrr_and_candidate_buckets(tmp_path, monkeypatch) -> None:
+    torch = pytest.importorskip("torch")
+
+    class DummyModel(torch.nn.Module):
+        def forward(self, features):
+            return torch.tensor([
+                [3.0, 1.0, 2.0],
+                [0.0, 2.0, 1.0],
+            ], dtype=torch.float32)
+
+    class DummyDataset(torch.utils.data.Dataset):
+        def __len__(self):
+            return 2
+
+        def __getitem__(self, index):
+            return (
+                torch.zeros(1, dtype=torch.float32),
+                torch.tensor([0, 1][index], dtype=torch.long),
+                torch.tensor([[True, True, True], [True, True, False]][index], dtype=torch.bool),
+            )
+
+    metrics = _ranking_metrics(DummyModel(), DummyDataset(), batch_size=2, device=torch.device("cpu"))
+
+    assert metrics["mrr"] == pytest.approx((1.0 + 1.0) / 2)
+    assert metrics["top1"] == pytest.approx(1.0)
+    assert metrics["top2"] == pytest.approx(1.0)
+    assert metrics["top3"] == pytest.approx(1.0)
+    assert metrics["by_candidate_count"]["2"]["count"] == 1
+    assert metrics["by_candidate_count"]["3"]["count"] == 1
+    assert metrics["by_candidate_count"]["2"]["mrr"] == pytest.approx(1.0)
+    assert metrics["by_candidate_count"]["3"]["mrr"] == pytest.approx(1.0)
+
+
+def test_ranking_metrics_uses_tie_break_by_candidate_index() -> None:
+    torch = pytest.importorskip("torch")
+
+    class DummyModel(torch.nn.Module):
+        def forward(self, features):
+            return torch.tensor([[2.0, 2.0, 1.0]], dtype=torch.float32)
+
+    class DummyDataset(torch.utils.data.Dataset):
+        def __len__(self):
+            return 1
+
+        def __getitem__(self, index):
+            return (
+                torch.zeros(1, dtype=torch.float32),
+                torch.tensor(1, dtype=torch.long),
+                torch.tensor([True, True, True], dtype=torch.bool),
+            )
+
+    metrics = _ranking_metrics(DummyModel(), DummyDataset(), batch_size=1, device=torch.device("cpu"))
+
+    assert metrics["mean_true_rank"] == pytest.approx(2.0)
+    assert metrics["mrr"] == pytest.approx(0.5)
+
+
+def test_ranking_metrics_margin_is_against_best_negative() -> None:
+    torch = pytest.importorskip("torch")
+
+    class DummyModel(torch.nn.Module):
+        def forward(self, features):
+            return torch.tensor([[4.0, 1.0, 3.5]], dtype=torch.float32)
+
+    class DummyDataset(torch.utils.data.Dataset):
+        def __len__(self):
+            return 1
+
+        def __getitem__(self, index):
+            return (
+                torch.zeros(1, dtype=torch.float32),
+                torch.tensor(0, dtype=torch.long),
+                torch.tensor([True, True, True], dtype=torch.bool),
+            )
+
+    metrics = _ranking_metrics(DummyModel(), DummyDataset(), batch_size=1, device=torch.device("cpu"))
+
+    assert metrics["mean_logit_margin"] == pytest.approx(0.5)
 
 
 def test_train_torch_from_splits_writes_checkpoint_and_summary(tmp_path) -> None:
@@ -75,6 +179,11 @@ def test_train_torch_from_splits_writes_checkpoint_and_summary(tmp_path) -> None
     assert summary["epochs"] == 1
     assert summary["best_epoch"] == 1
     assert summary["best_val_accuracy"] == summary["accuracy"]["val"]
+    assert summary["checkpoint_metric"] == "val_accuracy"
+    assert summary["ranking_weight"] == 0.0
+    assert summary["ranking_margin"] == 0.0
+    assert "ranking_metrics" in summary
+    assert "val" in summary["ranking_metrics"]
     assert summary["total_train_seconds"] >= 0
     assert summary["examples_per_second"] > 0
     assert summary["counts"] == {"train": 90, "val": 48, "test": 42}
@@ -86,6 +195,97 @@ def test_train_torch_from_splits_writes_checkpoint_and_summary(tmp_path) -> None
     assert set(summary["accuracy"]) == {"train", "val", "test"}
     assert set(summary["candidate_random_expected_accuracy"]) == {"train", "val", "test"}
     assert run_log == summary
+
+
+def test_train_torch_uses_ranking_metric_for_checkpoint_selection(monkeypatch, tmp_path) -> None:
+    torch = pytest.importorskip("torch")
+
+    import wordoku_ai.train_torch as train_torch
+
+    calls = {"accuracy": 0, "ranking": 0}
+
+    def fake_accuracy(model, dataset, *, batch_size, device):
+        calls["accuracy"] += 1
+        return 0.9 if calls["accuracy"] == 1 else 0.1
+
+    def fake_ranking_metrics(model, dataset, *, batch_size, device):
+        calls["ranking"] += 1
+        return {
+            "mrr": 0.2 if calls["ranking"] == 1 else 0.95,
+            "top1": 0.0,
+            "top2": 0.0,
+            "top3": 0.0,
+            "mean_true_rank": 1.0,
+            "mean_true_probability": 0.5,
+            "mean_logit_margin": 0.0,
+            "by_candidate_count": {},
+        }
+
+    monkeypatch.setattr(train_torch, "_accuracy", fake_accuracy)
+    monkeypatch.setattr(train_torch, "_ranking_metrics", fake_ranking_metrics)
+
+    from wordoku_ai.preprocess import preprocess_jsonl
+    from wordoku_ai.split import write_splits
+
+    examples_path = tmp_path / "examples.jsonl"
+    splits_dir = tmp_path / "splits"
+    model_path = tmp_path / "torch_model.pt"
+    run_log_path = tmp_path / "runs" / "torch_run.json"
+    preprocess_jsonl("data/raw/sample_levels.jsonl", examples_path)
+    write_splits(examples_path, splits_dir, seed=7)
+
+    summary = train_torch.train_torch_from_splits(
+        splits_dir,
+        model_path=model_path,
+        run_log_path=run_log_path,
+        epochs=2,
+        batch_size=16,
+        hidden_size=16,
+        learning_rate=0.01,
+        ranking_weight=0.0,
+        ranking_margin=0.0,
+        checkpoint_metric="val_mrr",
+        device_name="cpu",
+        seed=0,
+    )
+
+    assert summary["checkpoint_metric"] == "val_mrr"
+    assert summary["best_val_mrr"] == 0.95
+    assert summary["best_epoch"] == 2
+    assert summary["accuracy_by_epoch"]["val"][0] > summary["accuracy_by_epoch"]["val"][1]
+
+
+def test_main_accepts_ranking_cli_args(monkeypatch) -> None:
+    captured = {}
+
+    def fake_train(*args, **kwargs):
+        captured.update(kwargs)
+        return {"model_path": "x"}
+
+    import wordoku_ai.train_torch as train_torch
+
+    monkeypatch.setattr(train_torch, "train_torch_from_splits", fake_train)
+
+    assert main(["splits", "--ranking-weight", "0.2", "--ranking-margin", "0.1", "--checkpoint-metric", "val_mrr"]) == 0
+    assert captured["ranking_weight"] == 0.2
+    assert captured["ranking_margin"] == 0.1
+    assert captured["checkpoint_metric"] == "val_mrr"
+
+
+def test_main_progress_defaults_off_when_not_tty(monkeypatch) -> None:
+    captured = {}
+
+    def fake_train(*args, **kwargs):
+        captured.update(kwargs)
+        return {"model_path": "x"}
+
+    import wordoku_ai.train_torch as train_torch
+
+    monkeypatch.setattr(train_torch, "train_torch_from_splits", fake_train)
+    monkeypatch.setattr(train_torch.sys.stderr, "isatty", lambda: False)
+
+    assert main(["splits"]) == 0
+    assert captured["progress"] is None
 
 
 def test_train_torch_from_splits_writes_live_report(tmp_path) -> None:

@@ -20,6 +20,7 @@ from wordoku_ai.train import (
     single_candidate_rate,
 )
 from wordoku_ai.split import load_examples
+from wordoku_ai.progress import ProgressBar, progress_enabled
 
 
 CLASS_COUNT = 9
@@ -88,6 +89,10 @@ def train_torch_from_splits(
     batch_size: int = 256,
     hidden_size: int = 128,
     learning_rate: float = 1e-3,
+    ranking_weight: float = 0.0,
+    ranking_margin: float = 0.0,
+    checkpoint_metric: str = "val_accuracy",
+    progress: bool | None = None,
     device_name: str = "auto",
     seed: int = 0,
 ) -> dict[str, Any]:
@@ -101,6 +106,10 @@ def train_torch_from_splits(
         raise ValueError("hidden_size must be at least 1")
     if learning_rate <= 0:
         raise ValueError("learning_rate must be positive")
+    if ranking_weight < 0:
+        raise ValueError("ranking_weight must be non-negative")
+    if checkpoint_metric not in {"val_accuracy", "val_mrr"}:
+        raise ValueError("checkpoint_metric must be val_accuracy or val_mrr")
 
     random.seed(seed)
     torch.manual_seed(seed)
@@ -125,6 +134,7 @@ def train_torch_from_splits(
         shuffle=True,
         generator=generator,
     )
+    progress_bar_enabled = progress_enabled(progress)
 
     model = build_model(hidden_size=hidden_size).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
@@ -134,6 +144,7 @@ def train_torch_from_splits(
     epoch_history: list[dict[str, float | int]] = []
     best_epoch = 0
     best_val_accuracy = -1.0
+    best_val_mrr = -1.0
     best_state_dict = {
         name: tensor.detach().cpu().clone()
         for name, tensor in model.state_dict().items()
@@ -145,6 +156,8 @@ def train_torch_from_splits(
         model.train()
         total_loss = 0.0
         total_examples = 0
+        progress_bar = ProgressBar(len(train_loader), f"epoch {epoch_index + 1}/{epochs}", enabled=progress_bar_enabled)
+        batch_index = 0
         for features, labels, candidate_masks in train_loader:
             features = features.to(device)
             labels = labels.to(device)
@@ -153,15 +166,21 @@ def train_torch_from_splits(
             optimizer.zero_grad()
             logits = model(features)
             masked_logits = _mask_illegal_logits(logits, candidate_masks)
-            loss = criterion(masked_logits, labels)
+            ce_loss = criterion(masked_logits, labels)
+            rank_loss = _ranking_loss(logits, labels, candidate_masks, ranking_margin)
+            loss = ce_loss + ranking_weight * rank_loss
             loss.backward()
             optimizer.step()
 
             batch_size_seen = labels.shape[0]
             total_loss += float(loss.detach().cpu()) * batch_size_seen
             total_examples += batch_size_seen
+            batch_index += 1
+            progress_bar.update(batch_index, postfix=f"loss={float(loss.detach().cpu()):.4f}")
+        progress_bar.close()
         losses.append(total_loss / total_examples)
         val_accuracy = _accuracy(model, datasets["val"], batch_size=batch_size, device=device)
+        val_metrics = _ranking_metrics(model, datasets["val"], batch_size=batch_size, device=device)
         val_accuracies.append(val_accuracy)
         train_seconds = time.perf_counter() - epoch_started_at
         epoch_history.append(
@@ -169,13 +188,17 @@ def train_torch_from_splits(
                 "epoch": epoch_index + 1,
                 "train_loss": losses[-1],
                 "val_accuracy": val_accuracy,
+                "val_mrr": val_metrics["mrr"],
                 "train_seconds": train_seconds,
                 "examples_per_second": total_examples / train_seconds if train_seconds > 0 else 0.0,
             }
         )
-        if val_accuracy > best_val_accuracy:
+        checkpoint_value = val_accuracy if checkpoint_metric == "val_accuracy" else val_metrics["mrr"]
+        best_value = best_val_accuracy if checkpoint_metric == "val_accuracy" else best_val_mrr
+        if checkpoint_value > best_value:
             best_epoch = epoch_index + 1
             best_val_accuracy = val_accuracy
+            best_val_mrr = val_metrics["mrr"]
             best_state_dict = {
                 name: tensor.detach().cpu().clone()
                 for name, tensor in model.state_dict().items()
@@ -190,9 +213,13 @@ def train_torch_from_splits(
             status="running",
             best_epoch=best_epoch,
             best_val_accuracy=best_val_accuracy,
+            best_val_mrr=best_val_mrr,
             batch_size=batch_size,
             hidden_size=hidden_size,
             learning_rate=learning_rate,
+            ranking_weight=ranking_weight,
+            ranking_margin=ranking_margin,
+            checkpoint_metric=checkpoint_metric,
             seed=seed,
             device=device,
             total_train_seconds=time.perf_counter() - training_started_at,
@@ -231,9 +258,13 @@ def train_torch_from_splits(
         status="complete",
         best_epoch=best_epoch,
         best_val_accuracy=best_val_accuracy,
+        best_val_mrr=best_val_mrr,
         batch_size=batch_size,
         hidden_size=hidden_size,
         learning_rate=learning_rate,
+        ranking_weight=ranking_weight,
+        ranking_margin=ranking_margin,
+        checkpoint_metric=checkpoint_metric,
         seed=seed,
         device=device,
         total_train_seconds=total_train_seconds,
@@ -244,6 +275,10 @@ def train_torch_from_splits(
         epoch_history=epoch_history,
         accuracy={
             split_name: _accuracy(model, dataset, batch_size=batch_size, device=device)
+            for split_name, dataset in datasets.items()
+        },
+        ranking_metrics={
+            split_name: _ranking_metrics(model, dataset, batch_size=batch_size, device=device)
             for split_name, dataset in datasets.items()
         },
         candidate_random_expected_accuracy={
@@ -272,6 +307,105 @@ def _resolve_device(torch, device_name: str):
 
 def _mask_illegal_logits(logits, candidate_masks):
     return logits.masked_fill(~candidate_masks, -1e9)
+
+
+def _ranking_loss(logits, labels, candidate_masks, ranking_margin: float):
+    torch, _, _, _ = _require_torch()
+    batch_indices = torch.arange(labels.shape[0], device=logits.device)
+    true_logits = logits[batch_indices, labels]
+    legal_counts = candidate_masks.sum(dim=1)
+    valid_examples = legal_counts > 1
+    if not bool(valid_examples.any()):
+        return logits.new_zeros(())
+    losses = []
+    for row in range(labels.shape[0]):
+        if not bool(valid_examples[row]):
+            continue
+        negatives = candidate_masks[row].clone()
+        negatives[labels[row]] = False
+        negative_logits = logits[row][negatives]
+        pair_losses = torch.nn.functional.softplus(ranking_margin - (true_logits[row] - negative_logits))
+        losses.append(pair_losses)
+    if not losses:
+        return logits.new_zeros(())
+    return torch.cat(losses).mean()
+
+
+def _ranking_metrics(model, dataset: TorchWordokuDataset, *, batch_size: int, device) -> dict[str, Any]:
+    torch, _, DataLoader, _ = _require_torch()
+    if len(dataset) == 0:
+        return {
+            "mrr": 0.0,
+            "top1": 0.0,
+            "top2": 0.0,
+            "top3": 0.0,
+            "mean_true_rank": 0.0,
+            "mean_true_probability": 0.0,
+            "mean_logit_margin": 0.0,
+            "by_candidate_count": {},
+        }
+    loader = DataLoader(dataset, batch_size=batch_size, shuffle=False)
+    mrr_sum = rank_sum = top1 = top2 = top3 = prob_sum = margin_sum = 0.0
+    count = 0
+    by_candidate_count: dict[str, dict[str, float]] = {}
+    model.eval()
+    with torch.no_grad():
+        for features, labels, candidate_masks in loader:
+            features = features.to(device)
+            labels = labels.to(device)
+            candidate_masks = candidate_masks.to(device)
+            logits = model(features)
+            masked_logits = _mask_illegal_logits(logits, candidate_masks)
+            probs = torch.softmax(masked_logits, dim=1)
+            batch_indices = torch.arange(labels.shape[0], device=logits.device)
+            true_logits = logits[batch_indices, labels]
+            true_probs = probs[batch_indices, labels]
+            candidate_counts = candidate_masks.sum(dim=1)
+            for i in range(labels.shape[0]):
+                legal_indices = torch.nonzero(candidate_masks[i], as_tuple=False).flatten().tolist()
+                ranked = sorted(legal_indices, key=lambda idx: (-float(logits[i, idx].item()), int(idx)))
+                rank = ranked.index(int(labels[i].item())) + 1
+                best_negative = max(
+                    (float(logits[i, idx].item()) for idx in legal_indices if idx != int(labels[i].item())),
+                    default=None,
+                )
+                # Single-candidate rows contribute a deterministic zero margin.
+                margin = 0.0 if best_negative is None else float(true_logits[i].item() - best_negative)
+                key = str(int(candidate_counts[i].item()))
+                bucket = by_candidate_count.setdefault(key, {"count": 0.0, "mrr": 0.0, "top1": 0.0, "top2": 0.0, "top3": 0.0})
+                bucket["count"] += 1
+                bucket["mrr"] += 1.0 / rank
+                bucket["top1"] += 1.0 if rank <= 1 else 0.0
+                bucket["top2"] += 1.0 if rank <= 2 else 0.0
+                bucket["top3"] += 1.0 if rank <= 3 else 0.0
+                count += 1
+                rank_sum += rank
+                top1 += 1.0 if rank <= 1 else 0.0
+                top2 += 1.0 if rank <= 2 else 0.0
+                top3 += 1.0 if rank <= 3 else 0.0
+                mrr_sum += 1.0 / rank
+                prob_sum += float(true_probs[i].item())
+                margin_sum += margin
+    normalized_buckets = {
+        key: {
+            "count": int(bucket["count"]),
+            "mrr": bucket["mrr"] / bucket["count"] if bucket["count"] else 0.0,
+            "top1": bucket["top1"] / bucket["count"] if bucket["count"] else 0.0,
+            "top2": bucket["top2"] / bucket["count"] if bucket["count"] else 0.0,
+            "top3": bucket["top3"] / bucket["count"] if bucket["count"] else 0.0,
+        }
+        for key, bucket in by_candidate_count.items()
+    }
+    return {
+        "mrr": mrr_sum / count if count else 0.0,
+        "top1": top1 / count if count else 0.0,
+        "top2": top2 / count if count else 0.0,
+        "top3": top3 / count if count else 0.0,
+        "mean_true_rank": rank_sum / count if count else 0.0,
+        "mean_true_probability": prob_sum / count if count else 0.0,
+        "mean_logit_margin": margin_sum / count if count else 0.0,
+        "by_candidate_count": normalized_buckets,
+    }
 
 
 def _accuracy(model, dataset: TorchWordokuDataset, *, batch_size: int, device) -> float:
@@ -309,9 +443,13 @@ def _run_summary(
     status: str,
     best_epoch: int,
     best_val_accuracy: float,
+    best_val_mrr: float,
     batch_size: int,
     hidden_size: int,
     learning_rate: float,
+    ranking_weight: float,
+    ranking_margin: float,
+    checkpoint_metric: str,
     seed: int,
     device,
     total_train_seconds: float,
@@ -321,6 +459,7 @@ def _run_summary(
     val_accuracies: list[float],
     epoch_history: list[dict[str, float | int]],
     accuracy: dict[str, float] | None = None,
+    ranking_metrics: dict[str, Any] | None = None,
     candidate_random_expected_accuracy: dict[str, float] | None = None,
     single_candidate_rate: dict[str, float] | None = None,
 ) -> dict[str, Any]:
@@ -334,9 +473,13 @@ def _run_summary(
         "epochs": epochs,
         "best_epoch": best_epoch,
         "best_val_accuracy": best_val_accuracy,
+        "best_val_mrr": best_val_mrr,
         "batch_size": batch_size,
         "hidden_size": hidden_size,
         "learning_rate": learning_rate,
+        "ranking_weight": ranking_weight,
+        "ranking_margin": ranking_margin,
+        "checkpoint_metric": checkpoint_metric,
         "seed": seed,
         "device": str(device),
         "total_train_seconds": total_train_seconds,
@@ -359,6 +502,8 @@ def _run_summary(
         summary["live_report_path"] = str(live_report_path)
     if accuracy is not None:
         summary["accuracy"] = accuracy
+    if ranking_metrics is not None:
+        summary["ranking_metrics"] = ranking_metrics
     if candidate_random_expected_accuracy is not None:
         summary["candidate_random_expected_accuracy"] = candidate_random_expected_accuracy
     if single_candidate_rate is not None:
@@ -403,6 +548,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--batch-size", type=int, default=256)
     parser.add_argument("--hidden-size", type=int, default=128)
     parser.add_argument("--learning-rate", type=float, default=1e-3)
+    parser.add_argument("--ranking-weight", type=float, default=0.0)
+    parser.add_argument("--ranking-margin", type=float, default=0.0)
+    parser.add_argument(
+        "--checkpoint-metric",
+        choices=("val_accuracy", "val_mrr"),
+        default="val_accuracy",
+    )
+    parser.add_argument("--progress", dest="progress", action="store_true", help="Force progress output")
+    parser.add_argument("--no-progress", dest="progress", action="store_false", help="Disable progress output")
+    parser.set_defaults(progress=None)
     parser.add_argument("--device", default="auto", help="auto, cpu, cuda, or mps")
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args(argv)
@@ -417,6 +572,10 @@ def main(argv: list[str] | None = None) -> int:
             batch_size=args.batch_size,
             hidden_size=args.hidden_size,
             learning_rate=args.learning_rate,
+            ranking_weight=args.ranking_weight,
+            ranking_margin=args.ranking_margin,
+            checkpoint_metric=args.checkpoint_metric,
+            progress=args.progress,
             device_name=args.device,
             seed=args.seed,
         )
