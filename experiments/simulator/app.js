@@ -115,18 +115,24 @@ function render() {
   els.stepLabel.textContent = `Step ${state.step} / ${max}`;
   els.statusLabel.textContent = statusLine();
   els.meta.innerHTML = metaPills();
-  els.leftLane.innerHTML = renderLane(getRun(state.leftRunId), "Left");
-  els.rightLane.innerHTML = renderLane(getRun(state.rightRunId), "Right");
+  const leftRun = getRun(state.leftRunId);
+  const rightRun = getRun(state.rightRunId);
+  const diff = diffBoards(
+    boardForRun(leftRun, state.step),
+    boardForRun(rightRun, state.step),
+  );
+  els.leftLane.innerHTML = renderLane(leftRun, "Left", diff);
+  els.rightLane.innerHTML = renderLane(rightRun, "Right", diff);
 }
 
-function renderLane(run, label) {
+function renderLane(run, label, diff) {
   if (!run) {
     return `<div class="empty-state">${label} lane unavailable.</div>`;
   }
   const trace = run.trace;
   const event = eventAt(trace, state.step);
   const puzzle = trace.puzzle;
-  const board = state.step === 0 ? puzzle.initial_board : event?.board_after || trace.summary.final_board;
+  const board = boardForRun(run, state.step);
   const solvedClass = trace.summary.solved ? "solved" : "failed";
   const strategy =
     trace.strategy === "beam"
@@ -143,7 +149,7 @@ function renderLane(run, label) {
     </div>
     <div class="lane-body">
       <div class="board-wrap">
-        ${renderBoard(puzzle, board, event)}
+        ${renderBoard(puzzle, board, event, diff)}
         <div class="board-caption">
           <span>${escapeHtml(puzzle.display_word)}</span>
           <span>${puzzle.given_count} givens · ${puzzle.blank_count} blanks</span>
@@ -157,7 +163,7 @@ function renderLane(run, label) {
   `;
 }
 
-function renderBoard(puzzle, board, event) {
+function renderBoard(puzzle, board, event, diff) {
   const selected = event?.cell_index;
   const wrong = event && !event.chosen.is_correct ? event.cell_index : -1;
   const cells = board
@@ -166,6 +172,7 @@ function renderBoard(puzzle, board, event) {
       if (puzzle.givens_mask[index] === 1) classes.push("given");
       if (value === -1) classes.push("blank");
       if (value !== -1 && puzzle.givens_mask[index] !== 1) classes.push("filled");
+      if (diff && diff.has(index) && puzzle.givens_mask[index] !== 1) classes.push("diverge");
       if (index === selected) classes.push("selected");
       if (index === wrong) classes.push("wrong");
       const text = value === -1 ? "·" : puzzle.alphabet[value] || String(value + 1);
@@ -191,7 +198,8 @@ function renderDecision(event) {
   if (!event) {
     return `
       <div class="decision">
-        <div class="decision-head"><span>Initial board</span><span>rankings pending</span></div>
+        <span class="decision-title">Model decision</span>
+        <div class="decision-head"><span>Initial board</span><span class="muted">press play to step through</span></div>
       </div>
     `;
   }
@@ -214,13 +222,32 @@ function renderDecision(event) {
     .join("");
   return `
     <div class="decision">
+      <span class="decision-title">Model decision</span>
       <div class="decision-head">
         <span>r${event.row + 1} c${event.col + 1}</span>
-        <span>picked ${escapeHtml(event.chosen.letter)} · correct ${escapeHtml(event.correct_letter)}</span>
+        <span class="muted">picked ${escapeHtml(event.chosen.letter)} · correct ${escapeHtml(event.correct_letter)}</span>
       </div>
       <div class="rankings">${rows}</div>
     </div>
   `;
+}
+
+function boardForRun(run, step) {
+  if (!run) return null;
+  const trace = run.trace;
+  if (step <= 0) return trace.puzzle.initial_board;
+  const event = eventAt(trace, step);
+  return event?.board_after || trace.summary.final_board;
+}
+
+function diffBoards(a, b) {
+  const set = new Set();
+  if (!a || !b) return set;
+  const len = Math.min(a.length, b.length);
+  for (let i = 0; i < len; i += 1) {
+    if (a[i] !== b[i]) set.add(i);
+  }
+  return set;
 }
 
 function play() {

@@ -67,6 +67,43 @@ def test_trace_record_beam_records_final_path_after_wrong_top_rank() -> None:
     assert trace["events"][0]["rankings"][0]["is_correct"] is False
 
 
+def test_trace_record_beam_can_include_search_events() -> None:
+    record = next(load_jsonl("data/raw/sample_levels.jsonl"))
+
+    trace = trace_record(
+        record,
+        WrongFirstPredictor(),
+        model_label="Wrong first",
+        strategy="beam",
+        beam_width=32,
+        max_nodes=5000,
+        include_search=True,
+        max_search_events=8,
+    )
+
+    assert trace["search_events"]
+    first = trace["search_events"][0]
+    assert first["type"] == "expand"
+    assert first["top_candidates"]
+    assert first["children"]
+    assert trace["summary"]["search_event_count"] == len(trace["search_events"])
+
+
+def test_trace_record_beam_omits_search_events_by_default() -> None:
+    record = next(load_jsonl("data/raw/sample_levels.jsonl"))
+
+    trace = trace_record(
+        record,
+        WrongFirstPredictor(),
+        model_label="Wrong first",
+        strategy="beam",
+        beam_width=32,
+        max_nodes=5000,
+    )
+
+    assert "search_events" not in trace
+
+
 def test_build_simulator_payload_groups_puzzles_and_runs() -> None:
     records = list(load_jsonl("data/raw/sample_levels.jsonl"))[:2]
 

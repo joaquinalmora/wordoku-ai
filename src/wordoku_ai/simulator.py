@@ -10,7 +10,7 @@ from pathlib import Path
 import shutil
 import sys
 import time
-from typing import Any
+from typing import Any, cast
 
 from wordoku_ai.data import VALID_VALUES, load_jsonl, validate_record
 from wordoku_ai.solve_eval import ValuePredictor, legal_candidates_for_puzzle, load_torch_predictor
@@ -98,6 +98,8 @@ def trace_record(
     max_nodes: int = 1000,
     max_steps: int = 81,
     max_events: int = 120,
+    include_search: bool = False,
+    max_search_events: int = 80,
 ) -> dict[str, Any]:
     """Trace a single model-solver attempt into a replayable JSON structure."""
     errors = validate_record(record)
@@ -115,6 +117,8 @@ def trace_record(
         raise ValueError("max_steps must be at least 1")
     if max_events < 1:
         raise ValueError("max_events must be at least 1")
+    if max_search_events < 1:
+        raise ValueError("max_search_events must be at least 1")
 
     started_at = time.perf_counter()
     effective_predictor: ValuePredictor = (
@@ -129,6 +133,8 @@ def trace_record(
             beam_width=beam_width,
             max_nodes=max_nodes,
             max_events=max_events,
+            include_search=include_search,
+            max_search_events=max_search_events,
         )
     else:
         events, summary = _trace_greedy(
@@ -150,6 +156,7 @@ def trace_record(
         "puzzle": puzzle,
         "summary": summary,
         "events": events,
+        **({"search_events": summary.pop("search_events", [])} if include_search and strategy == "beam" else {}),
     }
 
 
@@ -307,6 +314,8 @@ def _trace_beam(
     beam_width: int,
     max_nodes: int,
     max_events: int,
+    include_search: bool,
+    max_search_events: int,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     initial = [-1 if value is None else value for value in record["puzzle"]["cells"]]
     solution = record["solution"]["cells"]
@@ -327,6 +336,8 @@ def _trace_beam(
     next_node_id = 1
     best_node_id = 0
     status = "exhausted"
+    search_events: list[dict[str, Any]] = []
+    search_truncated = False
 
     while frontier and nodes_expanded < max_nodes:
         next_frontier: list[tuple[float, int]] = []
@@ -348,12 +359,62 @@ def _trace_beam(
             selectable = _selectable_cells(puzzle, blank_indices)
             if not selectable:
                 status = "stuck_no_candidates"
+                if include_search and len(search_events) < max_search_events:
+                    search_events.append({
+                        "type": "expand",
+                        "node_id": node_id,
+                        "parent_id": node["parent_id"],
+                        "depth": node["filled_count"],
+                        "filled_count": node["filled_count"],
+                        "score": score,
+                        "status": "stuck_no_candidates",
+                        "cell_index": None,
+                        "row": None,
+                        "col": None,
+                        "candidate_count": 0,
+                        "legal_count": 0,
+                        "top_candidates": [],
+                        "children": [],
+                    })
+                elif include_search:
+                    search_truncated = True
                 continue
 
             cell_index = min(selectable, key=lambda index: (len(selectable[index]), index))
             rankings = _rank_with_metadata(predictor, record, puzzle, cell_index)
             model_calls += 1
             nodes_expanded += 1
+            current_search_event: dict[str, Any] | None = None
+            if include_search and len(search_events) < max_search_events:
+                top_candidates = [
+                    {
+                        "rank": row["rank"],
+                        "value": row["value"],
+                        "letter": row["letter"],
+                        "probability": row["probability"],
+                        "is_correct": row["is_correct"],
+                        "is_legal": True,
+                    }
+                    for row in rankings[:5]
+                ]
+                current_search_event = {
+                    "type": "expand",
+                    "node_id": node_id,
+                    "parent_id": node["parent_id"],
+                    "depth": node["filled_count"],
+                    "filled_count": node["filled_count"],
+                    "score": score,
+                    "cell_index": cell_index,
+                    "row": cell_index // 9,
+                    "col": cell_index % 9,
+                    "candidate_count": len(rankings),
+                    "legal_count": len(selectable[cell_index]),
+                    "top_candidates": top_candidates,
+                    "children": [],
+                }
+                search_events.append(current_search_event)
+            elif include_search:
+                search_truncated = True
             for ranking in rankings:
                 value = ranking["value"]
                 if value not in selectable[cell_index]:
@@ -384,6 +445,17 @@ def _trace_beam(
                     "score": next_score,
                     "filled_count": node["filled_count"] + 1,
                 }
+                if current_search_event is not None:
+                    current_search_event["children"].append(
+                        {
+                            "child_id": child_id,
+                            "value": value,
+                            "letter": ranking["letter"],
+                            "probability": ranking["probability"],
+                            "is_correct": ranking["is_correct"],
+                            "score": next_score,
+                        }
+                    )
                 if (
                     nodes[child_id]["filled_count"] > nodes[best_node_id]["filled_count"]
                     or (
@@ -424,6 +496,7 @@ def _trace_beam(
         "incorrect_predictions": sum(1 for event in events if not event["chosen"]["is_correct"]),
         "illegal_predictions": illegal_predictions,
         "final_board": events[-1]["board_after"] if events else initial,
+        **({"search_events": search_events, "search_event_count": len(search_events), "search_events_truncated": search_truncated} if include_search else {}),
     }
 
 
@@ -443,7 +516,7 @@ def _rank_with_metadata(
 ) -> list[dict[str, Any]]:
     ranker = getattr(predictor, "rank_values", None)
     if callable(ranker):
-        ranking = ranker(record, puzzle, cell_index)
+        ranking = list(cast(Any, ranker)(record, puzzle, cell_index))
     else:
         predictions = predictor.predict_values(record, puzzle, [cell_index])
         predicted = predictions.get(cell_index)
