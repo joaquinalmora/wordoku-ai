@@ -6,6 +6,7 @@ import pytest
 from wordoku_ai.data import load_jsonl
 from wordoku_ai.solve_eval import (
     evaluate_record,
+    evaluate_record_adaptive_beam,
     filter_records_by_example_ids,
     legal_candidates_for_puzzle,
     main,
@@ -36,6 +37,9 @@ class WrongPredictor:
             candidates = sorted(legal_candidates_for_puzzle(puzzle, cell_index) - {solution_value})
             predictions[cell_index] = candidates[0] if candidates else (solution_value + 1) % 9
         return predictions
+
+    def rank_values(self, record: dict, puzzle: list[int], cell_index: int) -> list[tuple[int, float]]:
+        return [(self.predict_values(record, puzzle, [cell_index])[cell_index], 1.0)]
 
 
 class WrongFirstPredictor:
@@ -79,6 +83,9 @@ def test_evaluate_record_beam_solves_with_oracle_predictor() -> None:
     assert result["status"] == "solved"
     assert result["nodes_expanded"] >= result["blank_count"]
     assert result["model_calls"] >= result["blank_count"]
+    assert result["cell_selector"] == "mrv"
+    assert result["score_mode"] == "log_prob"
+    assert result["prune_contradictions"] is False
 
 
 def test_beam_can_recover_when_top_prediction_is_wrong() -> None:
@@ -115,6 +122,9 @@ def test_write_solve_report_summarizes_records(tmp_path) -> None:
     assert report["record_count"] == 2
     assert report["strategy"] == "beam"
     assert report["beam_width"] == 2
+    assert report["cell_selector"] == "mrv"
+    assert report["score_mode"] == "log_prob"
+    assert report["prune_contradictions"] is False
     assert report["solved_count"] == 2
     assert report["solve_rate"] == 1.0
     assert report["status_counts"] == {"solved": 2}
@@ -123,6 +133,93 @@ def test_write_solve_report_summarizes_records(tmp_path) -> None:
     assert report["total_model_calls"] == sum(result["model_calls"] for result in report["records"])
     assert report["total_nodes_expanded"] == sum(result["nodes_expanded"] for result in report["records"])
     assert report["average_solve_seconds"] >= 0
+
+
+def test_evaluate_record_adaptive_beam_aggregates_attempts(monkeypatch) -> None:
+    record = next(load_jsonl("data/raw/sample_levels.jsonl"))
+    calls = []
+
+    def fake_beam(record, predictor, *, max_steps, beam_width, max_nodes, max_seconds, prune_contradictions, cell_selector, score_mode):
+        calls.append((beam_width, max_nodes))
+        if beam_width == 32:
+            return {
+                "id": record["id"],
+                "difficulty": record["difficulty"],
+                "strategy": "beam",
+                "given_count": record["puzzle"]["givenCount"],
+                "blank_count": 48,
+                "solved": False,
+                "status": "wrong_prediction",
+                "model_calls": 5,
+                "nodes_expanded": 5,
+                "filled_count": 1,
+                "incorrect_predictions": 1,
+                "illegal_predictions": 0,
+                "beam_width": beam_width,
+                "max_nodes": max_nodes,
+                "max_seconds": max_seconds,
+                "prune_contradictions": prune_contradictions,
+                "cell_selector": cell_selector,
+                "score_mode": score_mode,
+                "solve_seconds": 1.0,
+            }
+        return {
+            "id": record["id"],
+            "difficulty": record["difficulty"],
+            "strategy": "beam",
+            "given_count": record["puzzle"]["givenCount"],
+            "blank_count": 48,
+            "solved": True,
+            "status": "solved",
+            "model_calls": 7,
+            "nodes_expanded": 7,
+            "filled_count": 48,
+            "incorrect_predictions": 0,
+            "illegal_predictions": 0,
+            "beam_width": beam_width,
+            "max_nodes": max_nodes,
+            "max_seconds": max_seconds,
+            "prune_contradictions": prune_contradictions,
+            "cell_selector": cell_selector,
+            "score_mode": score_mode,
+            "solve_seconds": 2.0,
+        }
+
+    monkeypatch.setattr("wordoku_ai.solve_eval._evaluate_record_beam", fake_beam)
+
+    result = evaluate_record_adaptive_beam(record, OraclePredictor(), [(32, 8000, None), (64, 16000, None)])
+
+    assert calls == [(32, 8000), (64, 16000)]
+    assert result["strategy"] == "adaptive_beam"
+    assert result["solved"] is True
+    assert result["status"] == "solved"
+    assert result["model_calls"] == 12
+    assert result["nodes_expanded"] == 12
+    assert result["adaptive_attempts"][0]["beam_width"] == 32
+    assert result["adaptive_attempts"][1]["status"] == "solved"
+
+
+def test_write_solve_report_adaptive_preserves_search_metadata(tmp_path) -> None:
+    records = list(load_jsonl("data/raw/sample_levels.jsonl"))[:1]
+    output_path = tmp_path / "adaptive_report.json"
+
+    report = write_solve_report(
+        records,
+        OraclePredictor(),
+        output_path,
+        strategy="adaptive_beam",
+        adaptive_attempts=[(32, 8000, None), (64, 16000, None)],
+        prune_contradictions=True,
+        cell_selector="mrv",
+        score_mode="log_prob",
+    )
+
+    assert report["strategy"] == "adaptive_beam"
+    assert report["adaptive_attempts"] == [(32, 8000, None), (64, 16000, None)]
+    assert report["prune_contradictions"] is True
+    assert report["cell_selector"] == "mrv"
+    assert report["score_mode"] == "log_prob"
+    assert report["records"][0]["adaptive_attempts"][0]["beam_width"] == 32
 
 
 def test_filter_records_by_example_ids_keeps_requested_puzzles(tmp_path) -> None:
@@ -264,3 +361,93 @@ def test_main_writes_report_with_board_model(tmp_path, capsys) -> None:
     output = json.loads(captured.out)
     assert output["model_path"] == str(model_path)
     assert output["report_path"] == str(report_path)
+
+
+def test_main_passes_progress_controls_to_report_writer(monkeypatch, tmp_path) -> None:
+    if importlib.util.find_spec("torch") is None:
+        pytest.skip("torch is not installed")
+
+    captured = {}
+
+    def fake_write_solve_report(*args, **kwargs):
+        captured.update(kwargs)
+        return {"report_path": str(tmp_path / "report.json"), "strategy": "greedy"}
+
+    monkeypatch.setattr("wordoku_ai.solve_eval.write_solve_report", fake_write_solve_report)
+    monkeypatch.setattr(
+        "wordoku_ai.solve_eval.load_torch_predictor",
+        lambda *args, **kwargs: OraclePredictor(),
+    )
+
+    exit_code = main(
+        [
+            "data/raw/sample_levels.jsonl",
+            "--model-path",
+            str(tmp_path / "model.pt"),
+            "--report-path",
+            str(tmp_path / "report.json"),
+            "--no-progress",
+        ]
+    )
+
+    assert exit_code == 0
+    assert captured["progress"] is False
+
+
+def test_beam_prunes_contradictions_when_enabled(monkeypatch) -> None:
+    record = next(load_jsonl("data/raw/sample_levels.jsonl"))
+
+    def fake_candidates(puzzle, cell_index):
+        return set() if cell_index in {0, 1} else {0}
+
+    monkeypatch.setattr("wordoku_ai.solve_eval.legal_candidates_for_puzzle", fake_candidates)
+
+    result = evaluate_record(record, OraclePredictor(), strategy="beam", prune_contradictions=True)
+
+    assert result["status"] == "contradiction_pruned"
+    assert result["solved"] is False
+
+
+def test_cell_selector_top_confidence_prefers_best_ranked_cell(monkeypatch) -> None:
+    record = next(load_jsonl("data/raw/sample_levels.jsonl"))
+    seen = []
+
+    class SelectorPredictor:
+        def predict_values(self, record, puzzle, cell_indices):
+            seen.extend(cell_indices)
+            return {cell_index: 0 for cell_index in cell_indices}
+
+        def rank_values(self, record, puzzle, cell_index):
+            return [(0, 0.9 if cell_index == 1 else 0.8)]
+
+    def fake_candidates(puzzle, cell_index):
+        return {0, 1} if cell_index in {1, 2} else set()
+
+    monkeypatch.setattr("wordoku_ai.solve_eval.legal_candidates_for_puzzle", fake_candidates)
+
+    result = evaluate_record(record, SelectorPredictor(), strategy="greedy", cell_selector="top_confidence")
+
+    assert result["solved"] is False
+    assert seen == [1]
+
+
+def test_score_mode_changes_beam_order(monkeypatch) -> None:
+    record = next(load_jsonl("data/raw/sample_levels.jsonl"))
+
+    class RankPredictor:
+        def predict_values(self, record, puzzle, cell_indices):
+            return {cell_index: 0 for cell_index in cell_indices}
+
+        def rank_values(self, record, puzzle, cell_index):
+            return [(0, 0.6), (1, 0.4)]
+
+    def fake_candidates(puzzle, cell_index):
+        return {0, 1} if cell_index in {10, 20} else set()
+
+    monkeypatch.setattr("wordoku_ai.solve_eval.legal_candidates_for_puzzle", fake_candidates)
+
+    log_result = evaluate_record(record, RankPredictor(), strategy="beam", beam_width=1, score_mode="log_prob")
+    prob_result = evaluate_record(record, RankPredictor(), strategy="beam", beam_width=1, score_mode="prob")
+
+    assert log_result["score_mode"] == "log_prob"
+    assert prob_result["score_mode"] == "prob"

@@ -11,10 +11,11 @@ from pathlib import Path
 import statistics
 import sys
 import time
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 from wordoku_ai.data import VALID_VALUES, load_jsonl, validate_record
 from wordoku_ai.split import load_examples
+from wordoku_ai.progress import ProgressBar, progress_enabled
 from wordoku_ai.train import FEATURE_COUNT, feature_vector_from_example
 from wordoku_ai.train_torch import _mask_illegal_logits, _require_torch, _resolve_device, build_model
 
@@ -31,7 +32,7 @@ class ValuePredictor(Protocol):
         puzzle: list[int],
         cell_indices: list[int],
     ) -> dict[int, int]:
-        """Return zero-based value predictions keyed by cell index."""
+        ...
 
     def rank_values(
         self,
@@ -39,7 +40,7 @@ class ValuePredictor(Protocol):
         puzzle: list[int],
         cell_index: int,
     ) -> list[tuple[int, float]]:
-        """Return candidate values ranked from most to least likely."""
+        ...
 
 
 class TorchMLPPredictor:
@@ -147,6 +148,10 @@ def load_torch_predictor(model_path: str | Path, *, device_name: str = "auto") -
         from wordoku_ai.train_graph import TorchGraphPredictor
 
         return TorchGraphPredictor(model_path, device_name=device_name)
+    if model_type == "torch_transformer":
+        from wordoku_ai.train_transformer import TorchTransformerPredictor
+
+        return TorchTransformerPredictor(model_path, device_name=device_name)
     raise ValueError(f"unsupported torch checkpoint model_type: {model_type}")
 
 
@@ -159,6 +164,9 @@ def evaluate_record(
     beam_width: int = 4,
     max_nodes: int = 1000,
     max_seconds: float | None = None,
+    prune_contradictions: bool = False,
+    cell_selector: str = "mrv",
+    score_mode: str = "log_prob",
 ) -> dict[str, Any]:
     """Attempt to solve one puzzle by repeatedly filling model-selected cells."""
     errors = validate_record(record)
@@ -168,6 +176,10 @@ def evaluate_record(
         raise ValueError("max_steps must be at least 1")
     if strategy not in {"greedy", "beam"}:
         raise ValueError("strategy must be greedy or beam")
+    if cell_selector not in {"mrv", "first", "max_candidates", "top_confidence"}:
+        raise ValueError("cell_selector must be mrv, first, max_candidates, or top_confidence")
+    if score_mode not in {"log_prob", "rank", "rank_penalty", "prob"}:
+        raise ValueError("score_mode must be log_prob, rank, rank_penalty, or prob")
     if beam_width < 1:
         raise ValueError("beam_width must be at least 1")
     if max_nodes < 1:
@@ -183,7 +195,13 @@ def evaluate_record(
             beam_width=beam_width,
             max_nodes=max_nodes,
             max_seconds=max_seconds,
+            prune_contradictions=prune_contradictions,
+            cell_selector=cell_selector,
+            score_mode=score_mode,
         )
+
+    if strategy != "greedy":
+        raise AssertionError("unreachable")
 
     started_at = time.perf_counter()
     puzzle = [-1 if value is None else value for value in record["puzzle"]["cells"]]
@@ -215,7 +233,7 @@ def evaluate_record(
             status = "stuck_no_candidates"
             break
 
-        cell_index = min(selectable, key=lambda index: (len(selectable[index]), index))
+        cell_index = _select_cell(selectable, predictor, record, puzzle, cell_selector)
         candidates = selectable[cell_index]
         predictions = predictor.predict_values(record, puzzle, [cell_index])
         model_calls += 1
@@ -267,22 +285,46 @@ def write_solve_report(
     beam_width: int = 4,
     max_nodes: int = 1000,
     max_seconds: float | None = None,
+    adaptive_attempts: list[tuple[int, int, float | None]] | None = None,
+    prune_contradictions: bool = False,
+    cell_selector: str = "mrv",
+    score_mode: str = "log_prob",
     model_path: str | Path | None = None,
+    progress: bool | None = None,
 ) -> dict[str, Any]:
     """Evaluate records and write a structured full-puzzle solve report."""
     output_path = Path(output_path)
-    results = [
-        evaluate_record(
-            record,
-            predictor,
-            strategy=strategy,
-            max_steps=max_steps,
-            beam_width=beam_width,
-            max_nodes=max_nodes,
-            max_seconds=max_seconds,
-        )
-        for record in records
-    ]
+    results = []
+    bar = ProgressBar(len(records), "solve-eval", enabled=progress_enabled(progress))
+    for index, record in enumerate(records, start=1):
+        if strategy == "adaptive_beam":
+            if adaptive_attempts is None:
+                raise ValueError("adaptive_attempts must be provided for adaptive_beam strategy")
+            result = evaluate_record_adaptive_beam(
+                record,
+                predictor,
+                adaptive_attempts,
+                max_steps=max_steps,
+                prune_contradictions=prune_contradictions,
+                cell_selector=cell_selector,
+                score_mode=score_mode,
+            )
+        else:
+            result = evaluate_record(
+                record,
+                predictor,
+                strategy=strategy,
+                max_steps=max_steps,
+                beam_width=beam_width,
+                max_nodes=max_nodes,
+                max_seconds=max_seconds,
+                prune_contradictions=prune_contradictions,
+                cell_selector=cell_selector,
+                score_mode=score_mode,
+            )
+        results.append(result)
+        bar.update(index, postfix=results[-1]["status"])
+    bar.close()
     report = _summarize_results(
         results,
         output_path=output_path,
@@ -291,6 +333,10 @@ def write_solve_report(
         beam_width=beam_width,
         max_nodes=max_nodes,
         max_seconds=max_seconds,
+        adaptive_attempts=adaptive_attempts,
+        prune_contradictions=prune_contradictions,
+        cell_selector=cell_selector,
+        score_mode=score_mode,
         model_path=model_path,
     )
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -334,6 +380,67 @@ def legal_candidates_for_puzzle(puzzle: list[int], cell_index: int) -> set[int]:
     return VALID_VALUES - used
 
 
+def evaluate_record_adaptive_beam(
+    record: dict[str, Any],
+    predictor: ValuePredictor,
+    attempts: list[tuple[int, int, float | None]],
+    *,
+    max_steps: int = 81,
+    prune_contradictions: bool = False,
+    cell_selector: str = "mrv",
+    score_mode: str = "log_prob",
+) -> dict[str, Any]:
+    """Run beam attempts sequentially until one solves the record."""
+    if not attempts:
+        raise ValueError("attempts must not be empty")
+
+    adaptive_attempts: list[dict[str, Any]] = []
+    aggregate: dict[str, Any] | None = None
+    total_model_calls = 0
+    total_nodes_expanded = 0
+    total_solve_seconds = 0.0
+
+    for beam_width, max_nodes, max_seconds in attempts:
+        attempt = _evaluate_record_beam(
+            record,
+            predictor,
+            max_steps=max_steps,
+            beam_width=beam_width,
+            max_nodes=max_nodes,
+            max_seconds=max_seconds,
+            prune_contradictions=prune_contradictions,
+            cell_selector=cell_selector,
+            score_mode=score_mode,
+        )
+        adaptive_attempts.append(
+            {
+                "beam_width": beam_width,
+                "max_nodes": max_nodes,
+                "max_seconds": max_seconds,
+                "status": attempt["status"],
+                "solved": attempt["solved"],
+                "model_calls": attempt["model_calls"],
+                "nodes_expanded": attempt["nodes_expanded"],
+                "solve_seconds": attempt["solve_seconds"],
+            }
+        )
+        total_model_calls += attempt["model_calls"]
+        total_nodes_expanded += attempt["nodes_expanded"]
+        total_solve_seconds += attempt["solve_seconds"]
+        aggregate = attempt
+        if attempt["solved"]:
+            break
+
+    assert aggregate is not None
+    result = dict(aggregate)
+    result["strategy"] = "adaptive_beam"
+    result["model_calls"] = total_model_calls
+    result["nodes_expanded"] = total_nodes_expanded
+    result["solve_seconds"] = total_solve_seconds
+    result["adaptive_attempts"] = adaptive_attempts
+    return result
+
+
 def _evaluate_record_beam(
     record: dict[str, Any],
     predictor: ValuePredictor,
@@ -342,6 +449,9 @@ def _evaluate_record_beam(
     beam_width: int,
     max_nodes: int,
     max_seconds: float | None,
+    prune_contradictions: bool,
+    cell_selector: str,
+    score_mode: str,
 ) -> dict[str, Any]:
     started_at = time.perf_counter()
     initial_puzzle = [-1 if value is None else value for value in record["puzzle"]["cells"]]
@@ -383,6 +493,9 @@ def _evaluate_record_beam(
                         beam_width=beam_width,
                         max_nodes=max_nodes,
                         max_seconds=max_seconds,
+                        prune_contradictions=prune_contradictions,
+                        cell_selector=cell_selector,
+                        score_mode=score_mode,
                     )
                 status = "completed_wrong"
                 continue
@@ -396,17 +509,20 @@ def _evaluate_record_beam(
                 for index, candidates in candidates_by_cell.items()
                 if candidates
             }
+            if prune_contradictions and len(selectable) != len(candidates_by_cell):
+                status = "contradiction_pruned"
+                continue
             if not selectable:
                 status = "stuck_no_candidates"
                 continue
 
-            cell_index = min(selectable, key=lambda index: (len(selectable[index]), index))
+            cell_index = _select_cell(selectable, predictor, record, puzzle, cell_selector)
             candidates = selectable[cell_index]
             rankings = _rank_values(predictor, record, puzzle, cell_index)
             model_calls += 1
             nodes_expanded += 1
 
-            for value, probability in rankings:
+            for rank, (value, probability) in enumerate(rankings):
                 if value not in candidates:
                     illegal_predictions += 1
                     continue
@@ -414,7 +530,7 @@ def _evaluate_record_beam(
                 next_puzzle[cell_index] = value
                 next_filled_count = filled_count + 1
                 best_filled_count = max(best_filled_count, next_filled_count)
-                next_score = score + math.log(max(probability, 1e-12))
+                next_score = _child_score(score, probability, rank, score_mode)
                 if next_puzzle == solution:
                     return _beam_result(
                         record,
@@ -428,6 +544,9 @@ def _evaluate_record_beam(
                         beam_width=beam_width,
                         max_nodes=max_nodes,
                         max_seconds=max_seconds,
+                        prune_contradictions=prune_contradictions,
+                        cell_selector=cell_selector,
+                        score_mode=score_mode,
                     )
                 next_frontier.append((next_score, next_puzzle, next_filled_count))
 
@@ -450,6 +569,9 @@ def _evaluate_record_beam(
         beam_width=beam_width,
         max_nodes=max_nodes,
         max_seconds=max_seconds,
+        prune_contradictions=prune_contradictions,
+        cell_selector=cell_selector,
+        score_mode=score_mode,
     )
 
 
@@ -466,6 +588,9 @@ def _beam_result(
     beam_width: int,
     max_nodes: int,
     max_seconds: float | None,
+    prune_contradictions: bool,
+    cell_selector: str,
+    score_mode: str,
 ) -> dict[str, Any]:
     solved = status == "solved"
     return {
@@ -484,8 +609,45 @@ def _beam_result(
         "beam_width": beam_width,
         "max_nodes": max_nodes,
         "max_seconds": max_seconds,
+        "prune_contradictions": prune_contradictions,
+        "cell_selector": cell_selector,
+        "score_mode": score_mode,
         "solve_seconds": time.perf_counter() - started_at,
     }
+
+
+def _select_cell(
+    selectable: dict[int, set[int]],
+    predictor: ValuePredictor,
+    record: dict[str, Any],
+    puzzle: list[int],
+    cell_selector: str,
+) -> int:
+    if cell_selector == "first":
+        return min(selectable)
+    if cell_selector == "max_candidates":
+        return max(selectable, key=lambda index: (len(selectable[index]), -index))
+    if cell_selector == "top_confidence":
+        return max(
+            (
+                (
+                    (_rank_values(predictor, record, puzzle, index)[0][1] if _rank_values(predictor, record, puzzle, index) else -1.0),
+                    len(selectable[index]),
+                    -index,
+                    index,
+                )
+                for index in selectable
+            )
+        )[3]
+    return min(selectable, key=lambda index: (len(selectable[index]), index))
+
+
+def _child_score(parent_score: float, probability: float, rank: int, score_mode: str) -> float:
+    if score_mode == "prob":
+        return parent_score + probability
+    if score_mode in {"rank", "rank_penalty"}:
+        return parent_score - rank
+    return parent_score + math.log(max(probability, 1e-12))
 
 
 def _rank_values(
@@ -496,7 +658,7 @@ def _rank_values(
 ) -> list[tuple[int, float]]:
     ranker = getattr(predictor, "rank_values", None)
     if callable(ranker):
-        return ranker(record, puzzle, cell_index)
+        return cast(list[tuple[int, float]], ranker(record, puzzle, cell_index))
 
     predictions = predictor.predict_values(record, puzzle, [cell_index])
     predicted_value = predictions.get(cell_index)
@@ -514,6 +676,10 @@ def _summarize_results(
     beam_width: int,
     max_nodes: int,
     max_seconds: float | None,
+    adaptive_attempts: list[tuple[int, int, float | None]] | None,
+    prune_contradictions: bool,
+    cell_selector: str,
+    score_mode: str,
     model_path: str | Path | None,
 ) -> dict[str, Any]:
     record_count = len(results)
@@ -532,6 +698,10 @@ def _summarize_results(
         "beam_width": beam_width if strategy == "beam" else None,
         "max_nodes": max_nodes if strategy == "beam" else None,
         "max_seconds": max_seconds if strategy == "beam" else None,
+        "adaptive_attempts": adaptive_attempts if strategy == "adaptive_beam" else None,
+        "prune_contradictions": prune_contradictions if strategy in {"beam", "adaptive_beam"} else None,
+        "cell_selector": cell_selector if strategy in {"beam", "adaptive_beam"} else None,
+        "score_mode": score_mode if strategy in {"beam", "adaptive_beam"} else None,
         "record_count": record_count,
         "solved_count": solved_count,
         "solve_rate": solved_count / record_count if record_count else 0.0,
@@ -592,7 +762,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--beam-width", type=int, default=4)
     parser.add_argument("--max-nodes", type=int, default=1000)
     parser.add_argument("--max-seconds", type=float, default=None)
+    parser.add_argument("--prune-contradictions", action="store_true")
+    parser.add_argument("--cell-selector", default="mrv")
+    parser.add_argument("--score-mode", default="log_prob")
     parser.add_argument("--device", default="auto", help="auto, cpu, cuda, or mps")
+    parser.add_argument("--progress", dest="progress", action="store_true", help="Force progress output")
+    parser.add_argument("--no-progress", dest="progress", action="store_false", help="Disable progress output")
+    parser.set_defaults(progress=None)
     args = parser.parse_args(argv)
 
     try:
@@ -618,7 +794,11 @@ def main(argv: list[str] | None = None) -> int:
             beam_width=args.beam_width,
             max_nodes=args.max_nodes,
             max_seconds=args.max_seconds,
+            prune_contradictions=args.prune_contradictions,
+            cell_selector=args.cell_selector,
+            score_mode=args.score_mode,
             model_path=args.model_path,
+            progress=args.progress,
         )
     except (OSError, ValueError, ModuleNotFoundError) as error:
         print(f"error: {error}", file=sys.stderr)
