@@ -1484,6 +1484,7 @@ STYLES_CSS = """:root {
   --accent-ink: #ffffff;
   --bad: #a43333;
   --bad-soft: #f2dede;
+  --warn: #a45b12;
   --focus: #1f6feb;
   --shadow: 0 6px 18px rgba(32, 32, 29, 0.06);
   --radius: 14px;
@@ -1559,7 +1560,11 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px c
 .arena-empty strong { color: var(--ink); font-size: 1.25rem; }
 .arena-stage { display: grid; gap: 12px; }
 .arena-toolbar { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; background: var(--surface-strong); }
-.arena-toolbar .controls { display: flex; flex-wrap: wrap; gap: 6px; }
+.arena-toolbar .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.arena-speed { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; }
+.arena-speed input { width: 96px; accent-color: var(--accent); }
+.diff-summary { margin-top: 4px; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px; background: var(--surface-strong); }
+.diff-summary .eyebrow { margin-bottom: 6px; }
 .arena-toolbar strong { font-size: 1rem; }
 .arena-compare { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 9px 11px; background: #fffaf1; color: var(--muted); font-size: 12px; }
 .arena-compare strong { color: var(--ink); font-size: 0.9rem; }
@@ -1574,10 +1579,11 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px c
 .run-panel header { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: start; padding: 12px; border-bottom: 1px solid var(--line); background: var(--surface-strong); }
 .run-panel h3 { margin: 0; color: var(--ink); text-transform: none; letter-spacing: -0.02em; font-size: 1.05rem; }
 .board { display: grid; grid-template-columns: repeat(9, minmax(22px, 1fr)); margin: 12px; border: 3px solid var(--surface-ink); background: var(--surface-ink); gap: 1px; }
-.cell { aspect-ratio: 1; display: grid; place-items: center; background: #fffdf8; color: #958a7a; font: 800 clamp(0.78rem, 1.9vw, 1.15rem)/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.cell { position: relative; aspect-ratio: 1; display: grid; place-items: center; background: #fffdf8; color: #958a7a; font: 800 clamp(0.78rem, 1.9vw, 1.15rem)/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .cell.given { color: var(--ink); background: #e9dfce; }
 .cell.filled { color: var(--accent); background: #f9f6ef; }
 .cell.changed { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+.cell.diverge::after { content: ""; position: absolute; inset: 2px; border: 2px dashed color-mix(in srgb, var(--warn) 70%, transparent); border-radius: 4px; pointer-events: none; }
 .cell:nth-child(3n) { border-right: 2px solid var(--surface-ink); }
 .cell:nth-child(9n) { border-right: 0; }
 .cell:nth-child(n+19):nth-child(-n+27), .cell:nth-child(n+46):nth-child(-n+54) { border-bottom: 2px solid var(--surface-ink); }
@@ -1627,7 +1633,7 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px c
 """
 
 
-APP_JS = """const state = { models: [], paths: { raw_paths: [], split_dirs: [] }, differences: null, lastJobId: null, arena: { payload: null, step: 0, playing: false, timer: null, puzzles: [], puzzleKey: null, loadingPuzzles: false } };
+APP_JS = """const state = { models: [], paths: { raw_paths: [], split_dirs: [] }, differences: null, lastJobId: null, arena: { payload: null, step: 0, playing: false, timer: null, speed: 700, puzzles: [], puzzleKey: null, loadingPuzzles: false } };
 const $ = (id) => document.getElementById(id);
 const fmtPct = (value) => value == null ? "-" : `${(value * 100).toFixed(1)}%`;
 const esc = (value) => String(value ?? "").replace(/[&<>'"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
@@ -1845,12 +1851,35 @@ function renderArena() {
   if (!payload) return;
   const maxStep = Math.max(...payload.runs.map((r) => (r.trace.events || []).length), 0);
   const puzzle = payload.puzzle;
+  const diverge = divergenceSet(payload, state.arena.step);
+  const speedValue = 120 + 1200 - state.arena.speed;
   $('arena-result').className = 'arena-stage';
   $('arena-result').innerHTML = `<div class="arena-toolbar">
-    <div><strong>${esc(puzzle.id)}</strong><div class="meta"><span>${esc(puzzle.display_word || puzzle.word || 'WORDOKU')}</span><span>${esc(puzzle.difficulty)}</span><span>${puzzle.blank_count} blanks</span><span>step ${state.arena.step}/${maxStep}</span></div></div>
-    <div class="controls"><button class="secondary" type="button" data-arena="reset">Reset</button><button class="secondary" type="button" data-arena="prev">Back</button><button class="primary" type="button" data-arena="play">${state.arena.playing ? 'Pause' : 'Play'}</button><button class="secondary" type="button" data-arena="next">Next</button><button class="secondary" type="button" data-arena="end">End</button></div>
-  </div>${comparisonHtml(payload)}<div class="arena-boards">${payload.runs.map((run) => runPanelHtml(run, state.arena.step)).join('')}</div>`;
-  $('arena-result').querySelectorAll('[data-arena]').forEach((button) => button.addEventListener('click', () => arenaAction(button.dataset.arena, maxStep)));
+    <div><strong>${esc(puzzle.id)}</strong><div class="meta"><span>${esc(puzzle.display_word || puzzle.word || 'WORDOKU')}</span><span>${esc(puzzle.difficulty)}</span><span>${puzzle.blank_count} blanks</span><span>step ${state.arena.step}/${maxStep}</span>${diverge.size ? `<span>${diverge.size} cells differ</span>` : ''}</div></div>
+    <div class="controls"><button class="secondary" type="button" data-arena="reset">Reset</button><button class="secondary" type="button" data-arena="prev">Back</button><button class="primary" type="button" data-arena="play">${state.arena.playing ? 'Pause' : 'Play'}</button><button class="secondary" type="button" data-arena="next">Next</button><button class="secondary" type="button" data-arena="end">End</button><label class="arena-speed"><span>Speed</span><input type="range" min="120" max="1200" step="40" value="${speedValue}" data-arena-speed aria-label="Playback speed"></label></div>
+  </div>${comparisonHtml(payload)}<div class="arena-boards">${payload.runs.map((run) => runPanelHtml(run, state.arena.step, diverge)).join('')}</div>`;
+  $('arena-result').querySelectorAll('button[data-arena]').forEach((button) => button.addEventListener('click', () => arenaAction(button.dataset.arena, maxStep)));
+  const speedEl = $('arena-result').querySelector('[data-arena-speed]');
+  if (speedEl) speedEl.addEventListener('input', () => { state.arena.speed = Number(speedEl.min) + Number(speedEl.max) - Number(speedEl.value); if (state.arena.playing) restartArenaTimer(); });
+}
+
+function boardAtStep(run, step) {
+  const events = run.trace.events || [];
+  if (step <= 0) return run.trace.puzzle.initial_board || [];
+  const idx = Math.min(step, events.length) - 1;
+  if (idx >= 0 && events[idx]) return events[idx].board_after;
+  return (run.trace.summary && run.trace.summary.final_board) || run.trace.puzzle.initial_board || [];
+}
+
+function divergenceSet(payload, step) {
+  const set = new Set();
+  if (!payload.runs || payload.runs.length < 2) return set;
+  const a = boardAtStep(payload.runs[0], step);
+  const b = boardAtStep(payload.runs[1], step);
+  const givens = (payload.puzzle && payload.puzzle.givens_mask) || [];
+  const len = Math.min(a.length, b.length);
+  for (let i = 0; i < len; i += 1) { if (!givens[i] && a[i] !== b[i]) set.add(i); }
+  return set;
 }
 
 function comparisonHtml(payload) {
@@ -1874,7 +1903,11 @@ function renderDifferenceSummary() {
   if (!panel || !diff) return;
   const baseline = diff.baseline || {};
   const challenger = (diff.challengers || [])[0] || {};
-  panel.innerHTML = `<strong>${esc(baseline.label || 'Baseline')}</strong><div class="meta"><span>${baseline.solve_count ?? 0}/${baseline.record_count ?? 0} solved</span><span>top challenger ${esc(challenger.label || 'n/a')}</span><span>helps +${challenger.helps_baseline_count ?? 0}</span><span>hurts ${challenger.hurts_baseline_count ?? 0}</span><span>union +${diff.union_gain_over_baseline ?? 0}</span><span>validation only</span></div>`;
+  panel.className = 'diff-summary';
+  const challengerBits = challenger.label
+    ? `<span>best challenger: ${esc(challenger.label)}</span><span>+${challenger.helps_baseline_count ?? 0} it adds</span><span>−${challenger.hurts_baseline_count ?? 0} it loses</span><span>+${diff.union_gain_over_baseline ?? 0} combined</span>`
+    : '<span>no challengers found</span>';
+  panel.innerHTML = `<p class="eyebrow">Champion vs challengers · validation</p><strong>${esc(baseline.label || 'Baseline')}</strong><div class="meta"><span>${baseline.solve_count ?? 0}/${baseline.record_count ?? 0} solved</span>${challengerBits}</div>`;
 }
 
 function runStats(run) {
@@ -1956,13 +1989,22 @@ function toggleArenaPlayback() {
   if (state.arena.playing) { stopArenaPlayback(); renderArena(); return; }
   state.arena.playing = true;
   renderArena();
+  startArenaTimer();
+}
+
+function startArenaTimer() {
   state.arena.timer = setInterval(() => {
     const payload = state.arena.payload;
     const maxStep = Math.max(...payload.runs.map((r) => (r.trace.events || []).length), 0);
     if (state.arena.step >= maxStep) { stopArenaPlayback(); renderArena(); return; }
     state.arena.step += 1;
     renderArena();
-  }, 700);
+  }, state.arena.speed);
+}
+
+function restartArenaTimer() {
+  if (state.arena.timer) clearInterval(state.arena.timer);
+  startArenaTimer();
 }
 
 function stopArenaPlayback() {
@@ -1971,7 +2013,7 @@ function stopArenaPlayback() {
   state.arena.timer = null;
 }
 
-function runPanelHtml(run, step) {
+function runPanelHtml(run, step, diverge) {
   const trace = run.trace;
   const events = trace.events || [];
   const eventIndex = Math.min(Math.max(step, 1), events.length) - 1;
@@ -1980,13 +2022,13 @@ function runPanelHtml(run, step) {
   const summary = trace.summary || {};
   const stats = runStats(run);
   return `<section class="run-panel"><header><h3>${esc(run.model.label)}</h3><span class="tag">${esc(summary.status || 'ready')}</span></header>
-    ${boardHtml(board, trace.puzzle, event)}
+    ${boardHtml(board, trace.puzzle, event, diverge)}
     <div class="meta"><span>${summary.solved ? 'solved' : `${stats.remaining} left`}</span><span>${stats.calls} calls</span><span>${stats.nodes} nodes</span><span>${events.length} steps</span></div>
     ${rankingsHtml(event)}
   </section>`;
 }
 
-function boardHtml(board, puzzle, event) {
+function boardHtml(board, puzzle, event, diverge) {
   const alphabet = puzzle.alphabet || [];
   const givens = puzzle.givens_mask || [];
   const changed = event ? event.cell_index : -1;
@@ -1994,6 +2036,7 @@ function boardHtml(board, puzzle, event) {
     const cls = ['cell'];
     if (givens[index]) cls.push('given');
     if (value !== -1 && !givens[index]) cls.push('filled');
+    if (diverge && diverge.has(index)) cls.push('diverge');
     if (index === changed) cls.push('changed');
     return `<div class="${cls.join(' ')}">${value === -1 || value == null ? '' : esc(alphabet[value] || String(value + 1))}</div>`;
   }).join('')}</div>`;
