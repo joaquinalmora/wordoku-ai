@@ -1,0 +1,130 @@
+{
+  "sweep_type": "solve_strategy_sweep",
+  "model_path": "experiments/torch_transformer_generated_20260613_model.pt",
+  "temperature": 1.0,
+  "prune_contradictions": false,
+  "cell_selector": "mrv",
+  "score_mode": "log_prob",
+  "output_path": "experiments/runs/torch_transformer_generated_20260613_solve_sweep.json",
+  "markdown_path": "experiments/runs/torch_transformer_generated_20260613_solve_sweep.md",
+  "reports_dir": "experiments/runs/torch_transformer_generated_20260613_solve_sweep_reports",
+  "record_count": 106,
+  "configs": [
+    {
+      "name": "greedy",
+      "strategy": "greedy",
+      "beam_width": 4,
+      "max_nodes": 1000,
+      "max_seconds": null,
+      "prune_contradictions": false,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob",
+      "adaptive_attempts": null
+    },
+    {
+      "name": "beam4",
+      "strategy": "beam",
+      "beam_width": 4,
+      "max_nodes": 1000,
+      "max_seconds": null,
+      "prune_contradictions": false,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob",
+      "adaptive_attempts": null
+    },
+    {
+      "name": "beam8",
+      "strategy": "beam",
+      "beam_width": 8,
+      "max_nodes": 2000,
+      "max_seconds": null,
+      "prune_contradictions": false,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob",
+      "adaptive_attempts": null
+    }
+  ],
+  "results": [
+    {
+      "name": "greedy",
+      "strategy": "greedy",
+      "beam_width": null,
+      "max_nodes": null,
+      "max_seconds": null,
+      "adaptive_attempts": null,
+      "prune_contradictions": null,
+      "cell_selector": null,
+      "score_mode": null,
+      "report_path": "experiments/runs/torch_transformer_generated_20260613_solve_sweep_reports/greedy.json",
+      "record_count": 106,
+      "solved_count": 63,
+      "solve_rate": 0.5943396226415094,
+      "easy_solve_rate": 1.0,
+      "medium_solve_rate": 0.65,
+      "hard_solve_rate": 0.09375,
+      "total_model_calls": 3154,
+      "average_model_calls": 29.754716981132077,
+      "average_nodes_expanded": 29.754716981132077,
+      "average_solve_seconds": 0.023066152566176275,
+      "median_solve_seconds": 0.023649020993616432,
+      "status_counts": {
+        "wrong_prediction": 43,
+        "solved": 63
+      }
+    },
+    {
+      "name": "beam4",
+      "strategy": "beam",
+      "beam_width": 4,
+      "max_nodes": 1000,
+      "max_seconds": null,
+      "adaptive_attempts": null,
+      "prune_contradictions": false,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob",
+      "report_path": "experiments/runs/torch_transformer_generated_20260613_solve_sweep_reports/beam4.json",
+      "record_count": 106,
+      "solved_count": 79,
+      "solve_rate": 0.7452830188679245,
+      "easy_solve_rate": 1.0,
+      "medium_solve_rate": 0.825,
+      "hard_solve_rate": 0.375,
+      "total_model_calls": 10502,
+      "average_model_calls": 99.0754716981132,
+      "average_nodes_expanded": 99.0754716981132,
+      "average_solve_seconds": 0.053642408433040814,
+      "median_solve_seconds": 0.030081166987656616,
+      "status_counts": {
+        "solved": 79,
+        "stuck_no_candidates": 27
+      }
+    },
+    {
+      "name": "beam8",
+      "strategy": "beam",
+      "beam_width": 8,
+      "max_nodes": 2000,
+      "max_seconds": null,
+      "adaptive_attempts": null,
+      "prune_contradictions": false,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob",
+      "report_path": "experiments/runs/torch_transformer_generated_20260613_solve_sweep_reports/beam8.json",
+      "record_count": 106,
+      "solved_count": 87,
+      "solve_rate": 0.8207547169811321,
+      "easy_solve_rate": 1.0,
+      "medium_solve_rate": 0.9,
+      "hard_solve_rate": 0.53125,
+      "total_model_calls": 15673,
+      "average_model_calls": 147.85849056603774,
+      "average_nodes_expanded": 147.85849056603774,
+      "average_solve_seconds": 0.08048788877506081,
+      "median_solve_seconds": 0.03396022900415119,
+      "status_counts": {
+        "solved": 87,
+        "stuck_no_candidates": 19
+      }
+    }
+  ]
+}

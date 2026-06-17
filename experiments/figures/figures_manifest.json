@@ -1,0 +1,56 @@
+{
+  "figures_dir": "experiments/figures",
+  "written": [
+    {
+      "name": "accuracy_vs_solve",
+      "path": "experiments/figures/accuracy_vs_solve.png",
+      "caption": "Per-cell model accuracy versus full-puzzle solve rate on the held-out test set."
+    },
+    {
+      "name": "beam_width_curve",
+      "path": "experiments/figures/beam_width_curve.png",
+      "caption": "Validation solve rate versus beam width, with and without contradiction pruning."
+    },
+    {
+      "name": "accuracy_compute_pareto",
+      "path": "experiments/figures/accuracy_compute_pareto.png",
+      "caption": "Validation solve rate versus average model calls across search strategies."
+    },
+    {
+      "name": "cell_selector_ablation",
+      "path": "experiments/figures/cell_selector_ablation.png",
+      "caption": "Solve rate by cell-selection heuristic at beam width 32."
+    },
+    {
+      "name": "design_choices",
+      "path": "experiments/figures/design_choices.png",
+      "caption": "Beam-32 validation solve rate across solver design choices."
+    },
+    {
+      "name": "training_curve",
+      "path": "experiments/figures/training_curve.png",
+      "caption": "Train loss and validation accuracy per epoch for the champion MLP."
+    },
+    {
+      "name": "seven_failures",
+      "path": "experiments/figures/seven_failures.png",
+      "caption": "Recovery of the residual hard test failures as beam width widens."
+    },
+    {
+      "name": "difficulty",
+      "path": "experiments/figures/difficulty.png",
+      "caption": "Champion held-out test solve rate by puzzle difficulty."
+    },
+    {
+      "name": "architecture_bakeoff",
+      "path": "experiments/figures/architecture_bakeoff.png",
+      "caption": "Per-cell accuracy and beam-8 solve rate for four architectures on the generated split."
+    },
+    {
+      "name": "rl_finetuning",
+      "path": "experiments/figures/rl_finetuning.png",
+      "caption": "REINFORCE fine-tuning reward curve and before/after greedy solve rate."
+    }
+  ],
+  "skipped": []
+}

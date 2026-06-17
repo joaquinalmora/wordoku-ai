@@ -29,7 +29,7 @@ def load_report_data(runs_dir: str | Path) -> dict[str, Any]:
             skipped_files.append(str(path))
             continue
 
-        if payload.get("model_type") in {"torch_mlp", "torch_board_cnn", "torch_constraint_graph"}:
+        if payload.get("model_type") in {"torch_mlp", "torch_board_cnn", "torch_constraint_graph", "torch_transformer"}:
             training_runs.append(_with_source(payload, path))
         elif payload.get("sweep_type") == "solve_strategy_sweep":
             solve_sweeps.append(_with_source(payload, path))
