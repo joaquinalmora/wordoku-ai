@@ -1,0 +1,105 @@
+{
+  "champion_type": "wordoku_solver_champion",
+  "generated_at": "2026-06-17T18:37:25Z",
+  "git_commit": "6090d3f043a0974e8b2bfc91a6681f77e9b33cee",
+  "dataset": {
+    "raw_path": "data/raw/wordoku-production-15000-20260614.jsonl",
+    "ids_from_examples": "data/processed/wordoku-production-15000-20260614_splits/test.jsonl",
+    "record_count": 1500
+  },
+  "model": {
+    "path": "experiments/torch_mlp_h256_e20_failure_augmented_production_20260614_model.pt",
+    "known_training_run": "experiments/runs/torch_mlp_h256_e20_failure_augmented_production_20260614.json"
+  },
+  "solver": {
+    "strategy": "adaptive_beam",
+    "adaptive_attempts": [
+      {
+        "beam_width": 32,
+        "max_nodes": 8000,
+        "max_seconds": null
+      },
+      {
+        "beam_width": 64,
+        "max_nodes": 16000,
+        "max_seconds": null
+      },
+      {
+        "beam_width": 128,
+        "max_nodes": 32000,
+        "max_seconds": null
+      }
+    ],
+    "temperature": 1.0,
+    "prune_contradictions": true,
+    "cell_selector": "mrv",
+    "score_mode": "log_prob"
+  },
+  "result": {
+    "solved_count": 1500,
+    "record_count": 1500,
+    "solve_rate": 1.0,
+    "easy_solve_rate": 1.0,
+    "medium_solve_rate": 1.0,
+    "hard_solve_rate": 1.0,
+    "total_model_calls": 166709,
+    "average_model_calls": 111.13933333333334,
+    "average_nodes_expanded": 111.13933333333334,
+    "average_solve_seconds": 0.013318595318395333,
+    "median_solve_seconds": 0.005447728995932266,
+    "status_counts": {
+      "solved": 1500
+    },
+    "fallback_usage": {
+      "beam64_attempts": 7,
+      "beam128_attempts": 2,
+      "attempt_count_distribution": {
+        "1": 1493,
+        "2": 5,
+        "3": 2
+      }
+    }
+  },
+  "artifacts": {
+    "champion_report": "experiments/champion_20260617.json",
+    "sweep_json": "experiments/runs/wordoku-production-15000-20260614_h256_test_adaptive_final_temp10.json",
+    "sweep_markdown": "experiments/runs/wordoku-production-15000-20260614_h256_test_adaptive_final_temp10.md",
+    "reports_dir": "experiments/runs/wordoku-production-15000-20260614_h256_test_adaptive_final_temp10_reports",
+    "fresh_hard_policy_evidence": "experiments/solver_policy_adaptive_20260617.json"
+  },
+  "reproduce": {
+    "command": [
+      ".venv/bin/python",
+      "-m",
+      "wordoku_ai.solve_sweep",
+      "data/raw/wordoku-production-15000-20260614.jsonl",
+      "--ids-from-examples",
+      "data/processed/wordoku-production-15000-20260614_splits/test.jsonl",
+      "--model-path",
+      "experiments/torch_mlp_h256_e20_failure_augmented_production_20260614_model.pt",
+      "--output-path",
+      "experiments/runs/wordoku-production-15000-20260614_h256_test_adaptive_final_temp10.json",
+      "--markdown-path",
+      "experiments/runs/wordoku-production-15000-20260614_h256_test_adaptive_final_temp10.md",
+      "--reports-dir",
+      "experiments/runs/wordoku-production-15000-20260614_h256_test_adaptive_final_temp10_reports",
+      "--config",
+      "adaptive:32:8000,64:16000,128:32000",
+      "--temperature",
+      "1.0",
+      "--device",
+      "cpu",
+      "--prune-contradictions",
+      "--no-progress"
+    ]
+  },
+  "selection": {
+    "previous_champion_report": "experiments/champion_20260616.json",
+    "previous_champion_solved_count": 1493,
+    "previous_champion_record_count": 1500,
+    "fresh_hard_policy_report": "experiments/solver_policy_adaptive_20260617.json",
+    "production_validation_sweep_json": "experiments/runs/wordoku-production-15000-20260614_h256_val_search_prune_sweep_temp10.json",
+    "fresh_hard_validation_sweep_json": "experiments/runs/wordoku-hard-fresh-5000-20260617_h256_val_prune_adaptive.json",
+    "note": "Promoted after the adaptive pruned beam32->64->128 policy solved 500/500 larger fresh generated hard validation puzzles and then solved 1500/1500 on the production held-out test split. The underlying model is unchanged from champion_20260616; the improvement is the adaptive solver policy."
+  }
+}

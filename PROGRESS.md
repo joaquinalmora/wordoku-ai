@@ -22,7 +22,17 @@ RL fine-tuning of the best supervised policy.
 | 8 | Architecture bake-off figure + table in `figures.py` / `RESULTS.md` | ✅ done |
 | 9 | (stretch) full production-15000 transformer train (background, ~95 min CPU) | deferred |
 | 10 | RL fine-tuning module (`train_rl.py`, REINFORCE, 4 tests pass) | ✅ done |
-| 11 | RL fine-tune run (generated, 400 updates) + figure + `RESULTS.md` | in progress |
+| 11 | RL fine-tune run (generated, 400 updates) + figure + `RESULTS.md` | ✅ done |
+
+**ALL STEPS COMPLETE.** Full suite: 121 passed, 5 skipped. 10 figures rendered.
+
+### RL result (honest)
+400-update REINFORCE fine-tune: sampled-rollout solve reward improved
+0.63 → 0.67; greedy (argmax) solve held flat at 65.1%. A 5× higher learning rate
+*degraded* greedy (0.65 → ~0.64), so the conservative rate was kept. Reading:
+the supervised policy is near its greedy ceiling; the real gains come from search
+(beam + pruning + MRV), not from squeezing the per-step policy — same lesson as
+the bake-off and ablations. Reported as a finding, not hidden.
 
 **RL module:** `train_rl.py` — REINFORCE on the terminal solve reward, MRV cell
 selection + legal-candidate masking (same as the deployed solver), EMA baseline.

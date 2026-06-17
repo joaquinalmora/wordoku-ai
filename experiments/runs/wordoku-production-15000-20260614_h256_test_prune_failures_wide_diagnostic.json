@@ -1,0 +1,157 @@
+{
+  "sweep_type": "solve_strategy_sweep",
+  "model_path": "experiments/torch_mlp_h256_e20_failure_augmented_production_20260614_model.pt",
+  "temperature": 1.0,
+  "prune_contradictions": true,
+  "cell_selector": "mrv",
+  "score_mode": "log_prob",
+  "output_path": "experiments/runs/wordoku-production-15000-20260614_h256_test_prune_failures_wide_diagnostic.json",
+  "markdown_path": "experiments/runs/wordoku-production-15000-20260614_h256_test_prune_failures_wide_diagnostic.md",
+  "reports_dir": "experiments/runs/wordoku-production-15000-20260614_h256_test_prune_failures_wide_diagnostic_reports",
+  "record_count": 7,
+  "configs": [
+    {
+      "name": "beam32",
+      "strategy": "beam",
+      "beam_width": 32,
+      "max_nodes": 8000,
+      "max_seconds": null,
+      "prune_contradictions": false,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob"
+    },
+    {
+      "name": "beam64",
+      "strategy": "beam",
+      "beam_width": 64,
+      "max_nodes": 16000,
+      "max_seconds": null,
+      "prune_contradictions": false,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob"
+    },
+    {
+      "name": "beam128",
+      "strategy": "beam",
+      "beam_width": 128,
+      "max_nodes": 32000,
+      "max_seconds": null,
+      "prune_contradictions": false,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob"
+    },
+    {
+      "name": "beam256",
+      "strategy": "beam",
+      "beam_width": 256,
+      "max_nodes": 64000,
+      "max_seconds": null,
+      "prune_contradictions": false,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob"
+    }
+  ],
+  "results": [
+    {
+      "name": "beam32",
+      "strategy": "beam",
+      "beam_width": 32,
+      "max_nodes": 8000,
+      "max_seconds": null,
+      "prune_contradictions": true,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob",
+      "report_path": "experiments/runs/wordoku-production-15000-20260614_h256_test_prune_failures_wide_diagnostic_reports/beam32.json",
+      "record_count": 7,
+      "solved_count": 0,
+      "solve_rate": 0.0,
+      "easy_solve_rate": null,
+      "medium_solve_rate": null,
+      "hard_solve_rate": 0.0,
+      "total_model_calls": 4391,
+      "average_model_calls": 627.2857142857143,
+      "average_nodes_expanded": 627.2857142857143,
+      "average_solve_seconds": 0.08155825614397015,
+      "median_solve_seconds": 0.08451233402593061,
+      "status_counts": {
+        "contradiction_pruned": 7
+      }
+    },
+    {
+      "name": "beam64",
+      "strategy": "beam",
+      "beam_width": 64,
+      "max_nodes": 16000,
+      "max_seconds": null,
+      "prune_contradictions": true,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob",
+      "report_path": "experiments/runs/wordoku-production-15000-20260614_h256_test_prune_failures_wide_diagnostic_reports/beam64.json",
+      "record_count": 7,
+      "solved_count": 5,
+      "solve_rate": 0.7142857142857143,
+      "easy_solve_rate": null,
+      "medium_solve_rate": null,
+      "hard_solve_rate": 0.7142857142857143,
+      "total_model_calls": 6948,
+      "average_model_calls": 992.5714285714286,
+      "average_nodes_expanded": 992.5714285714286,
+      "average_solve_seconds": 0.12708641657705552,
+      "median_solve_seconds": 0.11911533400416374,
+      "status_counts": {
+        "solved": 5,
+        "contradiction_pruned": 2
+      }
+    },
+    {
+      "name": "beam128",
+      "strategy": "beam",
+      "beam_width": 128,
+      "max_nodes": 32000,
+      "max_seconds": null,
+      "prune_contradictions": true,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob",
+      "report_path": "experiments/runs/wordoku-production-15000-20260614_h256_test_prune_failures_wide_diagnostic_reports/beam128.json",
+      "record_count": 7,
+      "solved_count": 7,
+      "solve_rate": 1.0,
+      "easy_solve_rate": null,
+      "medium_solve_rate": null,
+      "hard_solve_rate": 1.0,
+      "total_model_calls": 9168,
+      "average_model_calls": 1309.7142857142858,
+      "average_nodes_expanded": 1309.7142857142858,
+      "average_solve_seconds": 0.16611379172120774,
+      "median_solve_seconds": 0.14426770800491795,
+      "status_counts": {
+        "solved": 7
+      }
+    },
+    {
+      "name": "beam256",
+      "strategy": "beam",
+      "beam_width": 256,
+      "max_nodes": 64000,
+      "max_seconds": null,
+      "prune_contradictions": true,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob",
+      "report_path": "experiments/runs/wordoku-production-15000-20260614_h256_test_prune_failures_wide_diagnostic_reports/beam256.json",
+      "record_count": 7,
+      "solved_count": 7,
+      "solve_rate": 1.0,
+      "easy_solve_rate": null,
+      "medium_solve_rate": null,
+      "hard_solve_rate": 1.0,
+      "total_model_calls": 9294,
+      "average_model_calls": 1327.7142857142858,
+      "average_nodes_expanded": 1327.7142857142858,
+      "average_solve_seconds": 0.16753711299471824,
+      "median_solve_seconds": 0.14666099997702986,
+      "status_counts": {
+        "solved": 7
+      }
+    }
+  ]
+}

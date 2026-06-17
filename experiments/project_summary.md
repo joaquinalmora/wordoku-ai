@@ -33,7 +33,31 @@ The fresh production export was prepared after the 97/106 champion:
   - Validation: 1500 puzzles, 71169 examples
   - Test: 1500 puzzles, 70962 examples
 
-No model has been trained on the fresh production export yet.
+The production-15000 h256 failure-augmented run has since been completed:
+
+- Failure-mining source report:
+  `experiments/runs/wordoku-production-15000-20260614_val_beam8_solve_report.json`
+  (beam8, max_nodes 2000, 1314/1500 solved, solve_rate 0.876)
+- Failure examples:
+  `data/processed/wordoku-production-15000-20260614_failure_examples_val.jsonl`
+  (186 records, 600 examples)
+- Augmented split:
+  `data/processed/wordoku-production-15000-20260614_splits_failure_augmented`
+  (train 571524 examples)
+- Training command:
+  `.venv/bin/python -m wordoku_ai.train_torch data/processed/wordoku-production-15000-20260614_splits_failure_augmented --model-path experiments/torch_mlp_h256_e20_failure_augmented_production_20260614_model.pt --run-log-path experiments/runs/torch_mlp_h256_e20_failure_augmented_production_20260614.json --live-report-path experiments/reports/production_20260614_h256_live.html --epochs 20 --batch-size 256 --hidden-size 256 --learning-rate 0.001 --device cpu --seed 0`
+- Training result: complete; best_epoch 11; best_val_accuracy 0.5961443887085669;
+  total_train_seconds 650.4668687079975; supervised accuracy train 0.6604167104093617 / val 0.5961443887085669 / test 0.601716411600575
+- Validation sweeps:
+  `experiments/runs/wordoku-production-15000-20260614_h256_val_sweep.json`
+  (temperature 1.5, best beam32 solved 1480/1500, solve_rate 0.9866666666666667)
+  and `experiments/runs/wordoku-production-15000-20260614_h256_val_sweep_temp10.json`
+  (temperature 1.0, best beam32 solved 1481/1500, solve_rate 0.9873333333333333)
+- Selected config: temperature 1.0, beam_width 32, max_nodes 8000
+- Final held-out test run:
+  `experiments/runs/wordoku-production-15000-20260614_h256_test_final_beam32_temp10.json`
+  and `.md` (1453/1500 solved, solve_rate 0.9686666666666667; easy 1.0,
+  medium 1.0, hard 0.9050505050505051; stuck_no_candidates 47)
 
 ## Methods
 
@@ -101,13 +125,50 @@ search budget, which improved solve rate more than single-cell accuracy.
 
 ## Current Champion
 
-Use `wordoku-champion` or:
+The current best recorded solver config is `experiments/champion_20260617.json`.
+It uses the same production-15000 h256 failure-augmented checkpoint as the prior
+champions, but changes the solver policy to adaptive pruned beam search:
+beam32 first, then beam64, then beam128 only if earlier attempts fail.
+
+Configuration:
+
+- Model: `experiments/torch_mlp_h256_e20_failure_augmented_production_20260614_model.pt`
+- Training run: `experiments/runs/torch_mlp_h256_e20_failure_augmented_production_20260614.json`
+- Test selector: `data/processed/wordoku-production-15000-20260614_splits/test.jsonl`
+- Strategy: adaptive beam search
+- Attempts: beam32/max_nodes 8000, then beam64/max_nodes 16000, then
+  beam128/max_nodes 32000
+- Temperature: 1.0
+- Prune contradictions: true
+- Cell selector: MRV
+- Score mode: log probability
+- Output: `experiments/champion_20260617.json`
+- Result: 1500/1500 held-out production test puzzles solved, solve_rate 1.0
+- Fallback usage: beam64 was attempted on 7 records; beam128 was attempted on 2 records.
+
+The previous production champion remains recorded at
+`experiments/champion_20260616.json`; it used the same model with fixed pruned
+beam32 and solved 1493/1500 held-out production test puzzles. The earlier
+`experiments/champion_20260614.json` used the same model without contradiction
+pruning and solved 1453/1500 held-out production test puzzles.
+
+Adaptive policy evidence is recorded in
+`experiments/solver_policy_adaptive_20260617.json`. It keeps the same model and
+pruned MRV/log-prob solver family, but uses adaptive beam attempts
+`adaptive:32:8000,64:16000,128:32000`. On the larger fresh generated hard
+validation split it solved 500/500 puzzles at 206.144 average model calls,
+recovering the 5 fixed beam32 failures while costing less than always running
+beam128. It was then formally evaluated once on the production held-out split and
+promoted in `experiments/champion_20260617.json`.
+
+The historical 2026-06-13 champion can still be reproduced with
+`wordoku-champion` or:
 
 ```bash
 .venv/bin/python -m wordoku_ai.champion
 ```
 
-This runs the current best known configuration:
+That default command runs the old generated-dataset configuration:
 
 - Model: `experiments/torch_mlp_h256_e20_failure_augmented_model.pt`
 - Test selector: `data/processed/generated_splits_20260613/test.jsonl`
@@ -139,10 +200,115 @@ inspecting the expected solution path.
 
 ## Next Manual Experiment
 
-The h256 MLP plus wider validation-selected beam is the current historical
-champion on the 2026-06-13 dataset. The immediate next step is to retrain the
-same h256 recipe on the fresh 15000-record production export, select
-temperature/beam settings on the new validation split only, and then run the new
-test split once. After that, the next useful modeling experiment is
-search-aware training rather than simply increasing hidden size again: add a
-ranking/listwise loss or mine more validation failure states.
+The h256 MLP retraining milestone on the production-15000 export is complete.
+The best current recorded solver remains the production champion above.
+
+Validation reports are now treated as reporting/comparison only. For any new
+targeted mining pass, use train-only or generated-dataset outcome reports plus
+train-split example IDs, mine failure states from the baseline, append them to
+train, and evaluate a separate challenger before considering any held-out test
+rerun.
+
+Validation-only sweep comparisons suggest the champion is complemented by a
+small set of nearby rank-weighted variants rather than a completely new model
+family. The current lesson is not to blindly keep training the same champion
+recipe; the useful next step is targeted failure mining, disagreement-focused
+Arena review, and a disciplined validation gate before any held-out test rerun.
+
+That targeted train-only mining pass has now been run:
+
+- Train-only beam32 outcome reports:
+  - Champion: 11767/12000 solved, 233 misses.
+  - Rank 0.20: 11791/12000 solved, 209 misses.
+  - Rank 0.05: 11787/12000 solved, 213 misses.
+  - Report-only union across the three: 11895/12000 solved, +128 over champion;
+    105 train puzzles were missed by all three.
+- Target selection used train split IDs only:
+  - 233 champion train misses.
+  - 128 champion misses helped by a rank model.
+  - 105 none-solved train puzzles.
+  - 272 solved/status/fill disagreements.
+  - 357 unique train-only target puzzles after union.
+- Mining command output:
+  `data/processed/wordoku-production-15000-20260614_targeted_failure_examples_train.jsonl`
+  with 1094 examples.
+- Augmented split:
+  `data/processed/wordoku-production-15000-20260614_splits_targeted_failures_train`
+  with 572018 train examples.
+- Targeted h256 challenger:
+  `experiments/torch_mlp_h256_e20_targeted_train_failures_production_20260614_model.pt`
+  from `experiments/runs/torch_mlp_h256_e20_targeted_train_failures_production_20260614.json`.
+  It reached best_epoch 15, best_val_accuracy 0.5965799716168556, and validation
+  solve sweep best beam32 1469/1500, below the champion's 1481/1500.
+
+Conclusion: the targeted train-only challenger recovered 5 champion validation
+misses but regressed on 17 champion-solved validation puzzles, so it is useful
+for Arena/debugging but not a replacement champion. No held-out test rerun should
+be performed for this model.
+
+The follow-up bottleneck investigation found that the next gain came from search
+policy rather than retraining. Solver ablations on the fixed champion model
+showed:
+
+- Immediate contradiction pruning: beam32 solved 1500/1500 validation puzzles
+  and reduced average validation model calls from about 277.09 to 98.08.
+- Wider unpruned beams helped monotonically but were less efficient: beam128
+  solved 1498/1500 validation puzzles with about 440.26 average model calls.
+- Naive cell selectors were not viable on full validation: `first` solved only
+  313/1500 at beam32 and `max_candidates` solved 10/1500.
+- `top_confidence` solved a limited 300-record validation slice but was too slow
+  for the full sweep as implemented.
+- Alternative score modes were worse than log-probability scoring. With pruning,
+  rank scoring solved 1499/1500 at beam32 and probability-sum scoring solved
+  1496/1500.
+
+The selected pruned beam32 policy was then evaluated once on the held-out test
+split and solved 1493/1500 puzzles, leaving 7 hard puzzles with
+`contradiction_pruned` status.
+
+Post-pruning challenger checks did not justify a cascade on the current
+validation split:
+
+- Champion pruned beam32: 1500/1500 validation solved.
+- Rank020 pruned beam32: 1499/1500 validation solved; missed
+  `wordoku-hard-000182`.
+- Rank005 pruned beam32: 1499/1500 validation solved; missed
+  `wordoku-hard-001431`.
+- Targeted-failure challenger pruned beam32: 1499/1500 validation solved;
+  missed `wordoku-hard-000050`.
+
+Diagnostic-only reruns on the 7 remaining held-out failures show the residual
+problem is still search-width/path-ordering related: the fixed champion with
+pruning solved 5/7 at beam64 and 7/7 at beam128 on those 7 failures. This is
+useful evidence, but it is not a new selected policy because it was measured on
+held-out failures after the official test run. The selector file is
+`data/processed/wordoku-production-15000-20260614_pruned_test_failures_ids.jsonl`.
+
+The next useful experiment is therefore not blind retraining. Use train-only or
+fresh generated hard puzzles to test an adaptive pruned beam policy, a smarter
+move-ordering heuristic, or a learned move scorer before touching held-out test
+again. Cascade/ensemble work should wait until there is validation/train evidence
+that a fallback improves over the already-perfect pruned validation result.
+
+Fresh hard-puzzle follow-up: generated `data/raw/wordoku-hard-fresh-20260617.jsonl`
+from the Wordoku app exporter, filtered to 1000 hard puzzles, and split it into
+800 train / 100 validation / 100 test records. On the fresh hard validation split,
+the current champion with pruned beam32 solved 100/100. Wider pruned beams also
+solved 100/100 but were slightly more expensive: beam32 averaged 205.06 model
+calls, beam64 averaged 216.37, and beam128 averaged 217.86. This fresh validation
+batch does not support implementing adaptive beam32->64->128 fallback yet; keep
+the fixed pruned beam32 champion policy and gather a larger/harder non-test set
+if more search-policy evidence is needed.
+
+Larger fresh hard-puzzle follow-up: generated
+`data/raw/wordoku-hard-fresh-5000-20260617.jsonl` from the Wordoku app exporter,
+filtered to 5000 hard puzzles, and split it into 4000 train / 500 validation /
+500 test records. On the 500-puzzle validation split, fixed pruned beam32 solved
+495/500 at 190.174 average model calls, fixed pruned beam64 solved 498/500 at
+204.41 average calls, and fixed pruned beam128 solved 500/500 at 213.372 average
+calls. The implemented adaptive sweep config
+`adaptive:32:8000,64:16000,128:32000` solved 500/500 at 206.144 average calls,
+using beam64 fallback on 5 records and beam128 fallback on 2 records. This
+supported adaptive fallback as a candidate solver policy for fresh hard generated
+data. The formal production held-out adaptive run then solved 1500/1500 at
+111.139 average model calls, so it is now the recorded production champion policy.

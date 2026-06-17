@@ -1,0 +1,85 @@
+{
+  "sweep_type": "solve_strategy_sweep",
+  "model_path": "experiments/torch_mlp_h256_e20_failure_augmented_production_20260614_model.pt",
+  "temperature": 1.0,
+  "prune_contradictions": true,
+  "cell_selector": "mrv",
+  "score_mode": "log_prob",
+  "output_path": "experiments/runs/wordoku-hard-fresh-5000-20260617_h256_val_prune_adaptive.json",
+  "markdown_path": "experiments/runs/wordoku-hard-fresh-5000-20260617_h256_val_prune_adaptive.md",
+  "reports_dir": "experiments/runs/wordoku-hard-fresh-5000-20260617_h256_val_prune_adaptive_reports",
+  "record_count": 500,
+  "configs": [
+    {
+      "name": "adaptive-32-64-128",
+      "strategy": "adaptive_beam",
+      "beam_width": 4,
+      "max_nodes": 1000,
+      "max_seconds": null,
+      "prune_contradictions": false,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob",
+      "adaptive_attempts": [
+        [
+          32,
+          8000,
+          null
+        ],
+        [
+          64,
+          16000,
+          null
+        ],
+        [
+          128,
+          32000,
+          null
+        ]
+      ]
+    }
+  ],
+  "results": [
+    {
+      "name": "adaptive-32-64-128",
+      "strategy": "adaptive_beam",
+      "beam_width": null,
+      "max_nodes": null,
+      "max_seconds": null,
+      "adaptive_attempts": [
+        [
+          32,
+          8000,
+          null
+        ],
+        [
+          64,
+          16000,
+          null
+        ],
+        [
+          128,
+          32000,
+          null
+        ]
+      ],
+      "prune_contradictions": true,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob",
+      "report_path": "experiments/runs/wordoku-hard-fresh-5000-20260617_h256_val_prune_adaptive_reports/adaptive-32-64-128.json",
+      "record_count": 500,
+      "solved_count": 500,
+      "solve_rate": 1.0,
+      "easy_solve_rate": null,
+      "medium_solve_rate": null,
+      "hard_solve_rate": 1.0,
+      "total_model_calls": 103072,
+      "average_model_calls": 206.144,
+      "average_nodes_expanded": 206.144,
+      "average_solve_seconds": 0.02752923810336506,
+      "median_solve_seconds": 0.018441791500663385,
+      "status_counts": {
+        "solved": 500
+      }
+    }
+  ]
+}

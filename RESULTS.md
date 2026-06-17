@@ -198,9 +198,27 @@ literal command to reproduce the held-out run. Regenerate every figure here with
 .venv/bin/python -m wordoku_ai.figures
 ```
 
-## 10. What's next
+Train the constraint-biased Transformer and the RL fine-tune used above:
 
-- RL fine-tuning of the policy on the downstream solve reward instead of per-cell
-  labels (in progress).
+```bash
+# Transformer (constraint-biased attention)
+.venv/bin/python -m wordoku_ai.train_transformer data/processed/generated_splits_20260613 \
+  --model-path experiments/torch_transformer_generated_20260613_model.pt \
+  --run-log-path experiments/runs/torch_transformer_generated_20260613.json \
+  --epochs 10 --hidden-size 64 --num-layers 2 --num-heads 4 --device cpu --seed 0
+
+# REINFORCE fine-tune of the supervised MLP on the solve reward
+.venv/bin/python -m wordoku_ai.train_rl data/raw/generated_levels_20260613.jsonl \
+  --base-checkpoint experiments/torch_mlp_generated_20260613_model.pt \
+  --splits-dir data/processed/generated_splits_20260613 \
+  --model-path experiments/torch_mlp_rl_generated_20260613_model.pt \
+  --run-log-path experiments/runs/torch_mlp_rl_generated_20260613.json \
+  --updates 400 --batch-puzzles 32 --learning-rate 1e-4 --device cpu --seed 0
+```
+
+## 11. What's next
+
 - Scale the constraint-biased Transformer to the full production split for a
   head-to-head against the champion MLP.
+- Reward shaping / actor-critic to give RL a denser signal than the sparse
+  terminal solve reward.

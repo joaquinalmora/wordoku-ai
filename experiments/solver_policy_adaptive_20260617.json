@@ -1,0 +1,121 @@
+{
+  "policy_type": "wordoku_solver_policy_candidate",
+  "generated_at": "2026-06-17T00:00:00Z",
+  "git_commit": "6090d3f043a0974e8b2bfc91a6681f77e9b33cee",
+  "status": "promoted_to_production_champion",
+  "promotion_note": "Recommended from fresh generated hard validation evidence, then formally evaluated on the production held-out test split and promoted in experiments/champion_20260617.json.",
+  "dataset": {
+    "raw_path": "data/raw/wordoku-hard-fresh-5000-20260617.jsonl",
+    "ids_from_examples": "data/processed/wordoku-hard-fresh-5000-20260617_splits/val.jsonl",
+    "record_count": 500,
+    "split": "validation",
+    "difficulty": "hard"
+  },
+  "model": {
+    "path": "experiments/torch_mlp_h256_e20_failure_augmented_production_20260614_model.pt",
+    "known_training_run": "experiments/runs/torch_mlp_h256_e20_failure_augmented_production_20260614.json"
+  },
+  "solver": {
+    "strategy": "adaptive_beam",
+    "adaptive_attempts": [
+      {
+        "beam_width": 32,
+        "max_nodes": 8000,
+        "max_seconds": null
+      },
+      {
+        "beam_width": 64,
+        "max_nodes": 16000,
+        "max_seconds": null
+      },
+      {
+        "beam_width": 128,
+        "max_nodes": 32000,
+        "max_seconds": null
+      }
+    ],
+    "temperature": 1.0,
+    "prune_contradictions": true,
+    "cell_selector": "mrv",
+    "score_mode": "log_prob"
+  },
+  "result": {
+    "solved_count": 500,
+    "record_count": 500,
+    "solve_rate": 1.0,
+    "hard_solve_rate": 1.0,
+    "average_model_calls": 206.144,
+    "average_nodes_expanded": 206.144,
+    "average_solve_seconds": 0.02752923810336506,
+    "status_counts": {
+      "solved": 500
+    },
+    "fallback_usage": {
+      "beam64_attempts": 5,
+      "beam128_attempts": 2
+    }
+  },
+  "comparison": {
+    "fixed_pruned_beam32": {
+      "solved_count": 495,
+      "record_count": 500,
+      "solve_rate": 0.99,
+      "average_model_calls": 190.174
+    },
+    "fixed_pruned_beam64": {
+      "solved_count": 498,
+      "record_count": 500,
+      "solve_rate": 0.996,
+      "average_model_calls": 204.41
+    },
+    "fixed_pruned_beam128": {
+      "solved_count": 500,
+      "record_count": 500,
+      "solve_rate": 1.0,
+      "average_model_calls": 213.372
+    }
+  },
+  "artifacts": {
+    "policy_report": "experiments/solver_policy_adaptive_20260617.json",
+    "adaptive_sweep_json": "experiments/runs/wordoku-hard-fresh-5000-20260617_h256_val_prune_adaptive.json",
+    "adaptive_sweep_markdown": "experiments/runs/wordoku-hard-fresh-5000-20260617_h256_val_prune_adaptive.md",
+    "adaptive_reports_dir": "experiments/runs/wordoku-hard-fresh-5000-20260617_h256_val_prune_adaptive_reports",
+    "wide_sweep_json": "experiments/runs/wordoku-hard-fresh-5000-20260617_h256_val_prune_wide.json",
+    "wide_sweep_markdown": "experiments/runs/wordoku-hard-fresh-5000-20260617_h256_val_prune_wide.md",
+    "wide_reports_dir": "experiments/runs/wordoku-hard-fresh-5000-20260617_h256_val_prune_wide_reports"
+  },
+  "reproduce": {
+    "command": [
+      ".venv/bin/python",
+      "-m",
+      "wordoku_ai.solve_sweep",
+      "data/raw/wordoku-hard-fresh-5000-20260617.jsonl",
+      "--ids-from-examples",
+      "data/processed/wordoku-hard-fresh-5000-20260617_splits/val.jsonl",
+      "--model-path",
+      "experiments/torch_mlp_h256_e20_failure_augmented_production_20260614_model.pt",
+      "--output-path",
+      "experiments/runs/wordoku-hard-fresh-5000-20260617_h256_val_prune_adaptive.json",
+      "--markdown-path",
+      "experiments/runs/wordoku-hard-fresh-5000-20260617_h256_val_prune_adaptive.md",
+      "--reports-dir",
+      "experiments/runs/wordoku-hard-fresh-5000-20260617_h256_val_prune_adaptive_reports",
+      "--config",
+      "adaptive:32:8000,64:16000,128:32000",
+      "--temperature",
+      "1.0",
+      "--device",
+      "cpu",
+      "--prune-contradictions",
+      "--no-progress"
+    ]
+  },
+  "selection": {
+    "evidence_sweep_json": "experiments/runs/wordoku-hard-fresh-5000-20260617_h256_val_prune_wide.json",
+    "production_champion_report": "experiments/champion_20260617.json",
+    "production_test_sweep_json": "experiments/runs/wordoku-production-15000-20260614_h256_test_adaptive_final_temp10.json",
+    "production_test_solved_count": 1500,
+    "production_test_record_count": 1500,
+    "note": "Selected as a recommended generated-hard-puzzle policy after a larger fresh validation batch showed adaptive beam32->64->128 recovered all fixed-beam32 failures while costing less than always running beam128. It was then formally evaluated once on the production held-out test split and promoted in experiments/champion_20260617.json."
+  }
+}

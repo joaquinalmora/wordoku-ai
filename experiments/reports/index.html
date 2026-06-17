@@ -68,12 +68,12 @@ section { margin-bottom: 28px; }
 <div>
 <p class="eyebrow">Wordoku AI</p>
 <h1>Experiment Dashboard</h1>
-<p>Generated 2026-06-14 04:20:09 UTC from <code>experiments/runs</code>.</p>
+<p>Generated 2026-06-17 18:39:24 UTC from <code>experiments/runs</code>.</p>
 </div>
 <div class="status-strip" aria-label="Top metrics">
-<div class="metric"><span>Training runs</span><strong>8</strong></div>
-<div class="metric"><span>Solve sweeps</span><strong>19</strong></div>
-<div class="metric"><span>Best test acc</span><strong>49.2%</strong></div>
+<div class="metric"><span>Training runs</span><strong>12</strong></div>
+<div class="metric"><span>Solve sweeps</span><strong>49</strong></div>
+<div class="metric"><span>Best test acc</span><strong>60.3%</strong></div>
 <div class="metric"><span>Best beam8 solve</span><strong>94.3%</strong></div>
 </div>
 </header>
@@ -102,16 +102,16 @@ section { margin-bottom: 28px; }
 <section class="live-panel champion-panel" aria-labelledby="champion-title">
 <div class="section-heading">
 <div><p class="eyebrow">Current best</p><h2 id="champion-title">Champion</h2></div>
-<span class="status-badge">beam32</span>
+<span class="status-badge">beam</span>
 </div>
-<p><code>experiments/torch_mlp_h256_e20_failure_augmented_model.pt</code></p>
+<p><code>experiments/torch_mlp_h256_e20_failure_augmented_production_20260614_model.pt</code></p>
 <div class="mini-metrics">
-<div class="metric"><span>Solved</span><strong>97/106</strong></div>
-<div class="metric"><span>Solve rate</span><strong>91.5%</strong></div>
-<div class="metric"><span>Hard</span><strong>75.0%</strong></div>
-<div class="metric"><span>Avg time</span><strong>0.0330s</strong></div>
+<div class="metric"><span>Solved</span><strong>1500/1500</strong></div>
+<div class="metric"><span>Solve rate</span><strong>100.0%</strong></div>
+<div class="metric"><span>Hard</span><strong>100.0%</strong></div>
+<div class="metric"><span>Avg time</span><strong>0.0133s</strong></div>
 </div>
-<p class="source">Temperature 1.5 · <code>experiments/champion_20260613.json</code></p>
+<p class="source">Temperature 1.0 · <code>experiments/champion_20260617.json</code></p>
 </section>
 <section aria-labelledby="training-title">
 <div class="section-heading"><div><p class="eyebrow">Models</p><h2 id="training-title">Training Progress</h2></div></div>
@@ -270,6 +270,98 @@ section { margin-bottom: 28px; }
 </article>
 <article class="run-panel">
 <div class="run-topline">
+<h3>torch_mlp_h256_e20_failure_augmented_production_20260614_model</h3>
+<span>complete</span>
+</div>
+<div class="mini-metrics">
+<div class="metric"><span>Epochs</span><strong>20/20</strong></div>
+<div class="metric"><span>Best val</span><strong>59.6%</strong></div>
+<div class="metric"><span>Test acc</span><strong>60.2%</strong></div>
+<div class="metric"><span>Examples/s</span><strong>17,573</strong></div>
+</div>
+<div class="bar-list" aria-label="Validation accuracy by epoch"><div class="bar-row"><span>e11</span><div class="bar-track"><span style="width: 59.6%"></span></div><strong>59.6%</strong></div>
+<div class="bar-row"><span>e12</span><div class="bar-track"><span style="width: 59.2%"></span></div><strong>59.2%</strong></div>
+<div class="bar-row"><span>e13</span><div class="bar-track"><span style="width: 59.2%"></span></div><strong>59.2%</strong></div>
+<div class="bar-row"><span>e14</span><div class="bar-track"><span style="width: 59.3%"></span></div><strong>59.3%</strong></div>
+<div class="bar-row"><span>e15</span><div class="bar-track"><span style="width: 59.6%"></span></div><strong>59.6%</strong></div>
+<div class="bar-row"><span>e16</span><div class="bar-track"><span style="width: 59.4%"></span></div><strong>59.4%</strong></div>
+<div class="bar-row"><span>e17</span><div class="bar-track"><span style="width: 59.4%"></span></div><strong>59.4%</strong></div>
+<div class="bar-row"><span>e18</span><div class="bar-track"><span style="width: 59.3%"></span></div><strong>59.3%</strong></div>
+<div class="bar-row"><span>e19</span><div class="bar-track"><span style="width: 59.1%"></span></div><strong>59.1%</strong></div>
+<div class="bar-row"><span>e20</span><div class="bar-track"><span style="width: 59.2%"></span></div><strong>59.2%</strong></div></div>
+<p class="source"><code>experiments/runs/torch_mlp_h256_e20_failure_augmented_production_20260614.json</code></p>
+</article>
+<article class="run-panel">
+<div class="run-topline">
+<h3>torch_mlp_h256_e20_rank005_production_20260614_model</h3>
+<span>complete</span>
+</div>
+<div class="mini-metrics">
+<div class="metric"><span>Epochs</span><strong>20/20</strong></div>
+<div class="metric"><span>Best val</span><strong>60.0%</strong></div>
+<div class="metric"><span>Test acc</span><strong>60.3%</strong></div>
+<div class="metric"><span>Examples/s</span><strong>12,155</strong></div>
+</div>
+<div class="bar-list" aria-label="Validation accuracy by epoch"><div class="bar-row"><span>e11</span><div class="bar-track"><span style="width: 60.0%"></span></div><strong>60.0%</strong></div>
+<div class="bar-row"><span>e12</span><div class="bar-track"><span style="width: 59.8%"></span></div><strong>59.8%</strong></div>
+<div class="bar-row"><span>e13</span><div class="bar-track"><span style="width: 59.9%"></span></div><strong>59.9%</strong></div>
+<div class="bar-row"><span>e14</span><div class="bar-track"><span style="width: 59.8%"></span></div><strong>59.8%</strong></div>
+<div class="bar-row"><span>e15</span><div class="bar-track"><span style="width: 59.7%"></span></div><strong>59.7%</strong></div>
+<div class="bar-row"><span>e16</span><div class="bar-track"><span style="width: 59.6%"></span></div><strong>59.6%</strong></div>
+<div class="bar-row"><span>e17</span><div class="bar-track"><span style="width: 59.5%"></span></div><strong>59.5%</strong></div>
+<div class="bar-row"><span>e18</span><div class="bar-track"><span style="width: 59.4%"></span></div><strong>59.4%</strong></div>
+<div class="bar-row"><span>e19</span><div class="bar-track"><span style="width: 59.5%"></span></div><strong>59.5%</strong></div>
+<div class="bar-row"><span>e20</span><div class="bar-track"><span style="width: 59.2%"></span></div><strong>59.2%</strong></div></div>
+<p class="source"><code>experiments/runs/torch_mlp_h256_e20_rank005_production_20260614.json</code></p>
+</article>
+<article class="run-panel">
+<div class="run-topline">
+<h3>torch_mlp_h256_e20_rank_production_20260614_model</h3>
+<span>complete</span>
+</div>
+<div class="mini-metrics">
+<div class="metric"><span>Epochs</span><strong>20/20</strong></div>
+<div class="metric"><span>Best val</span><strong>59.9%</strong></div>
+<div class="metric"><span>Test acc</span><strong>60.2%</strong></div>
+<div class="metric"><span>Examples/s</span><strong>12,276</strong></div>
+</div>
+<div class="bar-list" aria-label="Validation accuracy by epoch"><div class="bar-row"><span>e11</span><div class="bar-track"><span style="width: 59.9%"></span></div><strong>59.9%</strong></div>
+<div class="bar-row"><span>e12</span><div class="bar-track"><span style="width: 59.8%"></span></div><strong>59.8%</strong></div>
+<div class="bar-row"><span>e13</span><div class="bar-track"><span style="width: 59.9%"></span></div><strong>59.9%</strong></div>
+<div class="bar-row"><span>e14</span><div class="bar-track"><span style="width: 59.7%"></span></div><strong>59.7%</strong></div>
+<div class="bar-row"><span>e15</span><div class="bar-track"><span style="width: 59.6%"></span></div><strong>59.6%</strong></div>
+<div class="bar-row"><span>e16</span><div class="bar-track"><span style="width: 59.5%"></span></div><strong>59.5%</strong></div>
+<div class="bar-row"><span>e17</span><div class="bar-track"><span style="width: 59.3%"></span></div><strong>59.3%</strong></div>
+<div class="bar-row"><span>e18</span><div class="bar-track"><span style="width: 59.3%"></span></div><strong>59.3%</strong></div>
+<div class="bar-row"><span>e19</span><div class="bar-track"><span style="width: 59.4%"></span></div><strong>59.4%</strong></div>
+<div class="bar-row"><span>e20</span><div class="bar-track"><span style="width: 59.2%"></span></div><strong>59.2%</strong></div></div>
+<p class="source"><code>experiments/runs/torch_mlp_h256_e20_rank_production_20260614.json</code></p>
+</article>
+<article class="run-panel">
+<div class="run-topline">
+<h3>torch_mlp_h256_e20_targeted_train_failures_production_20260614_model</h3>
+<span>complete</span>
+</div>
+<div class="mini-metrics">
+<div class="metric"><span>Epochs</span><strong>20/20</strong></div>
+<div class="metric"><span>Best val</span><strong>59.7%</strong></div>
+<div class="metric"><span>Test acc</span><strong>60.1%</strong></div>
+<div class="metric"><span>Examples/s</span><strong>11,589</strong></div>
+</div>
+<div class="bar-list" aria-label="Validation accuracy by epoch"><div class="bar-row"><span>e11</span><div class="bar-track"><span style="width: 59.4%"></span></div><strong>59.4%</strong></div>
+<div class="bar-row"><span>e12</span><div class="bar-track"><span style="width: 59.6%"></span></div><strong>59.6%</strong></div>
+<div class="bar-row"><span>e13</span><div class="bar-track"><span style="width: 59.5%"></span></div><strong>59.5%</strong></div>
+<div class="bar-row"><span>e14</span><div class="bar-track"><span style="width: 59.7%"></span></div><strong>59.7%</strong></div>
+<div class="bar-row"><span>e15</span><div class="bar-track"><span style="width: 59.7%"></span></div><strong>59.7%</strong></div>
+<div class="bar-row"><span>e16</span><div class="bar-track"><span style="width: 59.5%"></span></div><strong>59.5%</strong></div>
+<div class="bar-row"><span>e17</span><div class="bar-track"><span style="width: 59.6%"></span></div><strong>59.6%</strong></div>
+<div class="bar-row"><span>e18</span><div class="bar-track"><span style="width: 59.3%"></span></div><strong>59.3%</strong></div>
+<div class="bar-row"><span>e19</span><div class="bar-track"><span style="width: 59.3%"></span></div><strong>59.3%</strong></div>
+<div class="bar-row"><span>e20</span><div class="bar-track"><span style="width: 59.2%"></span></div><strong>59.2%</strong></div></div>
+<p class="source"><code>experiments/runs/torch_mlp_h256_e20_targeted_train_failures_production_20260614.json</code></p>
+</article>
+<article class="run-panel">
+<div class="run-topline">
 <h3>torch_mlp_h512_e25_failure_augmented_model</h3>
 <span>complete</span>
 </div>
@@ -306,6 +398,28 @@ section { margin-bottom: 28px; }
 </tbody>
 </table>
 <p class="source"><code>experiments/runs/champion_20260613_solve_sweep.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_failure_augmented_production_20260614_model</h3>
+<p>15 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>beam8</td><td>14/15</td><td>93.3%</td><td>80.0%</td><td>144.1333</td><td>0.0162s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/lab/20260616-165923-0d2163/model_a_torch_mlp_h256_e20_failure_augmented_production_20260614_model_solve_sweep.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_failure_augmented_model</h3>
+<p>15 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>beam8</td><td>14/15</td><td>93.3%</td><td>80.0%</td><td>144.6667</td><td>0.0161s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/lab/20260616-165923-0d2163/model_b_torch_mlp_h256_e20_failure_augmented_model_solve_sweep.json</code></p>
 </article>
 <article class="sweep-panel">
 <h3>torch_board_cnn_generated_20260613_model</h3>
@@ -513,6 +627,380 @@ section { margin-bottom: 28px; }
 </table>
 <p class="source"><code>experiments/runs/torch_mlp_h512_e25_failure_augmented_val_temp15_solve_sweep.json</code></p>
 </article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_failure_augmented_production_20260614_model</h3>
+<p>100 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>beam32</td><td>100/100</td><td>100.0%</td><td>100.0%</td><td>205.0600</td><td>0.0259s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-hard-fresh-20260617_h256_val_prune_beam32.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_failure_augmented_production_20260614_model</h3>
+<p>100 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>beam32</td><td>100/100</td><td>100.0%</td><td>100.0%</td><td>205.0600</td><td>0.0256s</td></tr>
+<tr><td>beam64</td><td>100/100</td><td>100.0%</td><td>100.0%</td><td>216.3700</td><td>0.0273s</td></tr>
+<tr><td>beam128</td><td>100/100</td><td>100.0%</td><td>100.0%</td><td>217.8600</td><td>0.0288s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-hard-fresh-20260617_h256_val_prune_wide.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_failure_augmented_production_20260614_model</h3>
+<p>500 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>adaptive-32-64-128</td><td>500/500</td><td>100.0%</td><td>100.0%</td><td>206.1440</td><td>0.0275s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-hard-fresh-5000-20260617_h256_val_prune_adaptive.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_failure_augmented_production_20260614_model</h3>
+<p>500 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>beam32</td><td>495/500</td><td>99.0%</td><td>99.0%</td><td>190.1740</td><td>0.0249s</td></tr>
+<tr><td>beam64</td><td>498/500</td><td>99.6%</td><td>99.6%</td><td>204.4100</td><td>0.0269s</td></tr>
+<tr><td>beam128</td><td>500/500</td><td>100.0%</td><td>100.0%</td><td>213.3720</td><td>0.0291s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-hard-fresh-5000-20260617_h256_val_prune_wide.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_rank005_production_20260614_model</h3>
+<p>7 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>beam32</td><td>2/7</td><td>28.6%</td><td>28.6%</td><td>654.2857</td><td>0.0842s</td></tr>
+<tr><td>beam64</td><td>5/7</td><td>71.4%</td><td>71.4%</td><td>994.2857</td><td>0.1250s</td></tr>
+<tr><td>beam128</td><td>7/7</td><td>100.0%</td><td>100.0%</td><td>1309.0000</td><td>0.1628s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-production-15000-20260614_h256_rank005_test_prune_failures_diagnostic.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_rank005_production_20260614_model</h3>
+<p>1500 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>beam12</td><td>1491/1500</td><td>99.4%</td><td>98.1%</td><td>86.0820</td><td>0.0101s</td></tr>
+<tr><td>beam16</td><td>1495/1500</td><td>99.7%</td><td>99.0%</td><td>90.9133</td><td>0.0107s</td></tr>
+<tr><td>beam24</td><td>1497/1500</td><td>99.8%</td><td>99.4%</td><td>95.7060</td><td>0.0113s</td></tr>
+<tr><td>beam32</td><td>1499/1500</td><td>99.9%</td><td>99.8%</td><td>98.1793</td><td>0.0116s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-production-15000-20260614_h256_rank005_val_prune_sweep_temp10.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_rank005_production_20260614_model</h3>
+<p>1500 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>greedy</td><td>1018/1500</td><td>67.9%</td><td>31.3%</td><td>33.7913</td><td>0.0037s</td></tr>
+<tr><td>beam12</td><td>1431/1500</td><td>95.4%</td><td>86.8%</td><td>173.1680</td><td>0.0188s</td></tr>
+<tr><td>beam16</td><td>1452/1500</td><td>96.8%</td><td>90.7%</td><td>200.6247</td><td>0.0216s</td></tr>
+<tr><td>beam24</td><td>1466/1500</td><td>97.7%</td><td>93.4%</td><td>243.9700</td><td>0.0261s</td></tr>
+<tr><td>beam32</td><td>1477/1500</td><td>98.5%</td><td>95.5%</td><td>277.4960</td><td>0.0295s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-production-15000-20260614_h256_rank005_val_sweep_temp10.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_rank_production_20260614_model</h3>
+<p>7 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>beam32</td><td>4/7</td><td>57.1%</td><td>57.1%</td><td>642.7143</td><td>0.0850s</td></tr>
+<tr><td>beam64</td><td>5/7</td><td>71.4%</td><td>71.4%</td><td>980.2857</td><td>0.1274s</td></tr>
+<tr><td>beam128</td><td>7/7</td><td>100.0%</td><td>100.0%</td><td>1311.2857</td><td>0.1677s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-production-15000-20260614_h256_rank020_test_prune_failures_diagnostic.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_rank_production_20260614_model</h3>
+<p>1500 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>beam12</td><td>1489/1500</td><td>99.3%</td><td>97.7%</td><td>86.3893</td><td>0.0103s</td></tr>
+<tr><td>beam16</td><td>1492/1500</td><td>99.5%</td><td>98.4%</td><td>90.8353</td><td>0.0108s</td></tr>
+<tr><td>beam24</td><td>1498/1500</td><td>99.9%</td><td>99.6%</td><td>95.6793</td><td>0.0114s</td></tr>
+<tr><td>beam32</td><td>1499/1500</td><td>99.9%</td><td>99.8%</td><td>98.1093</td><td>0.0117s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-production-15000-20260614_h256_rank020_val_prune_sweep_temp10.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_rank_production_20260614_model</h3>
+<p>1500 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>greedy</td><td>1034/1500</td><td>68.9%</td><td>33.5%</td><td>34.1993</td><td>0.0037s</td></tr>
+<tr><td>beam12</td><td>1415/1500</td><td>94.3%</td><td>84.0%</td><td>173.0680</td><td>0.0186s</td></tr>
+<tr><td>beam16</td><td>1437/1500</td><td>95.8%</td><td>88.1%</td><td>200.5087</td><td>0.0215s</td></tr>
+<tr><td>beam24</td><td>1466/1500</td><td>97.7%</td><td>93.6%</td><td>243.8513</td><td>0.0259s</td></tr>
+<tr><td>beam32</td><td>1478/1500</td><td>98.5%</td><td>95.7%</td><td>277.3353</td><td>0.0293s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-production-15000-20260614_h256_rank_val_sweep_temp10.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_targeted_train_failures_production_20260614_model</h3>
+<p>7 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>beam32</td><td>1/7</td><td>14.3%</td><td>14.3%</td><td>648.7143</td><td>0.0830s</td></tr>
+<tr><td>beam64</td><td>5/7</td><td>71.4%</td><td>71.4%</td><td>987.8571</td><td>0.1252s</td></tr>
+<tr><td>beam128</td><td>7/7</td><td>100.0%</td><td>100.0%</td><td>1309.7143</td><td>0.1643s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-production-15000-20260614_h256_targeted_test_prune_failures_diagnostic.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_targeted_train_failures_production_20260614_model</h3>
+<p>1500 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>beam12</td><td>1477/1500</td><td>98.5%</td><td>95.3%</td><td>85.8533</td><td>0.0101s</td></tr>
+<tr><td>beam16</td><td>1491/1500</td><td>99.4%</td><td>98.1%</td><td>90.5687</td><td>0.0106s</td></tr>
+<tr><td>beam24</td><td>1497/1500</td><td>99.8%</td><td>99.4%</td><td>95.6833</td><td>0.0113s</td></tr>
+<tr><td>beam32</td><td>1499/1500</td><td>99.9%</td><td>99.8%</td><td>98.0553</td><td>0.0116s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-production-15000-20260614_h256_targeted_train_failures_val_prune_sweep_temp10.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_targeted_train_failures_production_20260614_model</h3>
+<p>1500 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>greedy</td><td>1020/1500</td><td>68.0%</td><td>31.3%</td><td>33.7440</td><td>0.0037s</td></tr>
+<tr><td>beam12</td><td>1413/1500</td><td>94.2%</td><td>83.1%</td><td>173.0973</td><td>0.0190s</td></tr>
+<tr><td>beam16</td><td>1429/1500</td><td>95.3%</td><td>86.0%</td><td>200.4287</td><td>0.0222s</td></tr>
+<tr><td>beam24</td><td>1453/1500</td><td>96.9%</td><td>90.7%</td><td>243.6593</td><td>0.0264s</td></tr>
+<tr><td>beam32</td><td>1469/1500</td><td>97.9%</td><td>93.8%</td><td>277.1187</td><td>0.0296s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-production-15000-20260614_h256_targeted_train_failures_val_sweep_temp10.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_failure_augmented_production_20260614_model</h3>
+<p>1500 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>adaptive-32-64-128</td><td>1500/1500</td><td>100.0%</td><td>100.0%</td><td>111.1393</td><td>0.0133s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-production-15000-20260614_h256_test_adaptive_final_temp10.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_failure_augmented_production_20260614_model</h3>
+<p>1500 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>beam32</td><td>1453/1500</td><td>96.9%</td><td>90.5%</td><td>282.1813</td><td>0.0299s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-production-15000-20260614_h256_test_final_beam32_temp10.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_failure_augmented_production_20260614_model</h3>
+<p>7 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>beam32</td><td>0/7</td><td>0.0%</td><td>0.0%</td><td>627.2857</td><td>0.0816s</td></tr>
+<tr><td>beam64</td><td>5/7</td><td>71.4%</td><td>71.4%</td><td>992.5714</td><td>0.1271s</td></tr>
+<tr><td>beam128</td><td>7/7</td><td>100.0%</td><td>100.0%</td><td>1309.7143</td><td>0.1661s</td></tr>
+<tr><td>beam256</td><td>7/7</td><td>100.0%</td><td>100.0%</td><td>1327.7143</td><td>0.1675s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-production-15000-20260614_h256_test_prune_failures_wide_diagnostic.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_failure_augmented_production_20260614_model</h3>
+<p>1500 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>beam32</td><td>1493/1500</td><td>99.5%</td><td>98.6%</td><td>104.3040</td><td>0.0124s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-production-15000-20260614_h256_test_prune_final_beam32_temp10.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_failure_augmented_production_20260614_model</h3>
+<p>1500 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>beam12</td><td>1480/1500</td><td>98.7%</td><td>95.9%</td><td>86.1740</td><td>0.0101s</td></tr>
+<tr><td>beam16</td><td>1488/1500</td><td>99.2%</td><td>97.5%</td><td>90.8480</td><td>0.0106s</td></tr>
+<tr><td>beam24</td><td>1495/1500</td><td>99.7%</td><td>99.0%</td><td>95.7753</td><td>0.0113s</td></tr>
+<tr><td>beam32</td><td>1496/1500</td><td>99.7%</td><td>99.2%</td><td>98.1840</td><td>0.0115s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-production-15000-20260614_h256_val_prune_score_prob_sweep_temp10.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_failure_augmented_production_20260614_model</h3>
+<p>1500 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>beam12</td><td>1482/1500</td><td>98.8%</td><td>96.3%</td><td>86.1893</td><td>0.0101s</td></tr>
+<tr><td>beam16</td><td>1491/1500</td><td>99.4%</td><td>98.1%</td><td>91.0013</td><td>0.0107s</td></tr>
+<tr><td>beam24</td><td>1498/1500</td><td>99.9%</td><td>99.6%</td><td>95.7213</td><td>0.0113s</td></tr>
+<tr><td>beam32</td><td>1499/1500</td><td>99.9%</td><td>99.8%</td><td>98.1707</td><td>0.0117s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-production-15000-20260614_h256_val_prune_score_rank_sweep_temp10.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_failure_augmented_production_20260614_model</h3>
+<p>1500 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>beam12</td><td>1406/1500</td><td>93.7%</td><td>82.1%</td><td>173.4140</td><td>0.0186s</td></tr>
+<tr><td>beam16</td><td>1427/1500</td><td>95.1%</td><td>85.6%</td><td>201.0127</td><td>0.0215s</td></tr>
+<tr><td>beam24</td><td>1455/1500</td><td>97.0%</td><td>91.2%</td><td>244.7007</td><td>0.0259s</td></tr>
+<tr><td>beam32</td><td>1472/1500</td><td>98.1%</td><td>94.7%</td><td>278.4167</td><td>0.0293s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-production-15000-20260614_h256_val_score_prob_sweep_temp10.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_failure_augmented_production_20260614_model</h3>
+<p>1500 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>beam12</td><td>1337/1500</td><td>89.1%</td><td>69.8%</td><td>172.1933</td><td>0.0185s</td></tr>
+<tr><td>beam16</td><td>1369/1500</td><td>91.3%</td><td>74.5%</td><td>199.4693</td><td>0.0214s</td></tr>
+<tr><td>beam24</td><td>1422/1500</td><td>94.8%</td><td>84.6%</td><td>242.8973</td><td>0.0258s</td></tr>
+<tr><td>beam32</td><td>1439/1500</td><td>95.9%</td><td>87.9%</td><td>276.3780</td><td>0.0292s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-production-15000-20260614_h256_val_score_rank_sweep_temp10.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_failure_augmented_production_20260614_model</h3>
+<p>1500 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>beam12</td><td>1486/1500</td><td>99.1%</td><td>97.1%</td><td>86.2487</td><td>0.0102s</td></tr>
+<tr><td>beam16</td><td>1492/1500</td><td>99.5%</td><td>98.4%</td><td>90.8067</td><td>0.0107s</td></tr>
+<tr><td>beam24</td><td>1497/1500</td><td>99.8%</td><td>99.4%</td><td>95.6860</td><td>0.0114s</td></tr>
+<tr><td>beam32</td><td>1500/1500</td><td>100.0%</td><td>100.0%</td><td>98.0840</td><td>0.0117s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-production-15000-20260614_h256_val_search_prune_sweep_temp10.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_failure_augmented_production_20260614_model</h3>
+<p>1500 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>beam12</td><td>197/1500</td><td>13.1%</td><td>1.2%</td><td>453.2913</td><td>0.0504s</td></tr>
+<tr><td>beam16</td><td>231/1500</td><td>15.4%</td><td>1.2%</td><td>596.0813</td><td>0.0659s</td></tr>
+<tr><td>beam24</td><td>271/1500</td><td>18.1%</td><td>1.4%</td><td>875.1780</td><td>0.0963s</td></tr>
+<tr><td>beam32</td><td>313/1500</td><td>20.9%</td><td>2.9%</td><td>1147.2580</td><td>0.1258s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-production-15000-20260614_h256_val_selector_first_sweep_temp10.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_failure_augmented_production_20260614_model</h3>
+<p>1500 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>beam12</td><td>5/1500</td><td>0.3%</td><td>0.0%</td><td>414.9947</td><td>0.0496s</td></tr>
+<tr><td>beam16</td><td>7/1500</td><td>0.5%</td><td>0.0%</td><td>550.7107</td><td>0.0657s</td></tr>
+<tr><td>beam24</td><td>7/1500</td><td>0.5%</td><td>0.0%</td><td>819.7507</td><td>0.0978s</td></tr>
+<tr><td>beam32</td><td>10/1500</td><td>0.7%</td><td>0.0%</td><td>1085.5613</td><td>0.1294s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-production-15000-20260614_h256_val_selector_max_candidates_sweep_temp10.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_failure_augmented_production_20260614_model</h3>
+<p>300 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>beam32</td><td>300/300</td><td>100.0%</td><td>n/a</td><td>297.4900</td><td>0.6686s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-production-15000-20260614_h256_val_selector_top_confidence_beam32_limited_temp10.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_failure_augmented_production_20260614_model</h3>
+<p>1500 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>greedy</td><td>1011/1500</td><td>67.4%</td><td>31.9%</td><td>33.6073</td><td>0.0037s</td></tr>
+<tr><td>beam12</td><td>1410/1500</td><td>94.0%</td><td>82.9%</td><td>173.1413</td><td>0.0188s</td></tr>
+<tr><td>beam16</td><td>1434/1500</td><td>95.6%</td><td>87.0%</td><td>200.6200</td><td>0.0216s</td></tr>
+<tr><td>beam24</td><td>1465/1500</td><td>97.7%</td><td>93.2%</td><td>243.9687</td><td>0.0262s</td></tr>
+<tr><td>beam32</td><td>1480/1500</td><td>98.7%</td><td>96.1%</td><td>277.4727</td><td>0.0299s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-production-15000-20260614_h256_val_sweep.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_failure_augmented_production_20260614_model</h3>
+<p>1500 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>greedy</td><td>1011/1500</td><td>67.4%</td><td>31.9%</td><td>33.6073</td><td>0.0036s</td></tr>
+<tr><td>beam12</td><td>1412/1500</td><td>94.1%</td><td>83.5%</td><td>173.0840</td><td>0.0185s</td></tr>
+<tr><td>beam16</td><td>1436/1500</td><td>95.7%</td><td>87.7%</td><td>200.4653</td><td>0.0213s</td></tr>
+<tr><td>beam24</td><td>1465/1500</td><td>97.7%</td><td>93.2%</td><td>243.7700</td><td>0.0256s</td></tr>
+<tr><td>beam32</td><td>1481/1500</td><td>98.7%</td><td>96.3%</td><td>277.0933</td><td>0.0290s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-production-15000-20260614_h256_val_sweep_temp10.json</code></p>
+</article>
+<article class="sweep-panel">
+<h3>torch_mlp_h256_e20_failure_augmented_production_20260614_model</h3>
+<p>1500 held-out puzzles</p>
+<table class="metric-table">
+<thead><tr><th>Strategy</th><th>Solved</th><th>Rate</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>beam48</td><td>1489/1500</td><td>99.3%</td><td>97.7%</td><td>325.5267</td><td>0.0347s</td></tr>
+<tr><td>beam64</td><td>1492/1500</td><td>99.5%</td><td>98.4%</td><td>360.5093</td><td>0.0380s</td></tr>
+<tr><td>beam96</td><td>1496/1500</td><td>99.7%</td><td>99.2%</td><td>407.8153</td><td>0.0428s</td></tr>
+<tr><td>beam128</td><td>1498/1500</td><td>99.9%</td><td>99.6%</td><td>440.2640</td><td>0.0460s</td></tr>
+</tbody>
+</table>
+<p class="source"><code>experiments/runs/wordoku-production-15000-20260614_h256_val_wide_beam_sweep_temp10.json</code></p>
+</article>
 </div>
 </section>
 <section aria-labelledby="speed-title">
@@ -521,6 +1009,8 @@ section { margin-bottom: 28px; }
 <thead><tr><th>Model</th><th>Strategy</th><th>Temp</th><th>Solve</th><th>Hard</th><th>Calls</th><th>Time</th></tr></thead>
 <tbody>
 <tr><td>torch_mlp_h256_e20_failure_augmented_model</td><td>beam32</td><td>1.5000</td><td>91.5%</td><td>75.0%</td><td>287.6792</td><td>0.0330s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam8</td><td>1.1100</td><td>93.3%</td><td>80.0%</td><td>144.1333</td><td>0.0162s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_model</td><td>beam8</td><td>1.1100</td><td>93.3%</td><td>80.0%</td><td>144.6667</td><td>0.0161s</td></tr>
 <tr><td>torch_board_cnn_generated_20260613_model</td><td>greedy</td><td>1.0000</td><td>57.5%</td><td>18.8%</td><td>29.5472</td><td>0.0106s</td></tr>
 <tr><td>torch_board_cnn_generated_20260613_model</td><td>beam4</td><td>1.0000</td><td>76.4%</td><td>43.8%</td><td>99.0472</td><td>0.0344s</td></tr>
 <tr><td>torch_board_cnn_generated_20260613_model</td><td>beam8</td><td>1.0000</td><td>81.1%</td><td>50.0%</td><td>147.1509</td><td>0.0510s</td></tr>
@@ -547,6 +1037,100 @@ section { margin-bottom: 28px; }
 <tr><td>torch_mlp_h256_e20_failure_augmented_model</td><td>beam8</td><td>1.5000</td><td>94.3%</td><td>82.9%</td><td>137.5377</td><td>0.0164s</td></tr>
 <tr><td>torch_mlp_h512_e25_failure_augmented_model</td><td>beam32</td><td>1.5000</td><td>99.1%</td><td>97.1%</td><td>277.1887</td><td>0.0312s</td></tr>
 <tr><td>torch_mlp_h512_e25_failure_augmented_model</td><td>beam8</td><td>1.5000</td><td>94.3%</td><td>85.7%</td><td>137.3302</td><td>0.0158s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam32</td><td>1.0000</td><td>100.0%</td><td>100.0%</td><td>205.0600</td><td>0.0259s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam32</td><td>1.0000</td><td>100.0%</td><td>100.0%</td><td>205.0600</td><td>0.0256s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam64</td><td>1.0000</td><td>100.0%</td><td>100.0%</td><td>216.3700</td><td>0.0273s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam128</td><td>1.0000</td><td>100.0%</td><td>100.0%</td><td>217.8600</td><td>0.0288s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>adaptive-32-64-128</td><td>1.0000</td><td>100.0%</td><td>100.0%</td><td>206.1440</td><td>0.0275s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam32</td><td>1.0000</td><td>99.0%</td><td>99.0%</td><td>190.1740</td><td>0.0249s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam64</td><td>1.0000</td><td>99.6%</td><td>99.6%</td><td>204.4100</td><td>0.0269s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam128</td><td>1.0000</td><td>100.0%</td><td>100.0%</td><td>213.3720</td><td>0.0291s</td></tr>
+<tr><td>torch_mlp_h256_e20_rank005_production_20260614_model</td><td>beam32</td><td>1.0000</td><td>28.6%</td><td>28.6%</td><td>654.2857</td><td>0.0842s</td></tr>
+<tr><td>torch_mlp_h256_e20_rank005_production_20260614_model</td><td>beam64</td><td>1.0000</td><td>71.4%</td><td>71.4%</td><td>994.2857</td><td>0.1250s</td></tr>
+<tr><td>torch_mlp_h256_e20_rank005_production_20260614_model</td><td>beam128</td><td>1.0000</td><td>100.0%</td><td>100.0%</td><td>1309.0000</td><td>0.1628s</td></tr>
+<tr><td>torch_mlp_h256_e20_rank005_production_20260614_model</td><td>beam12</td><td>1.0000</td><td>99.4%</td><td>98.1%</td><td>86.0820</td><td>0.0101s</td></tr>
+<tr><td>torch_mlp_h256_e20_rank005_production_20260614_model</td><td>beam16</td><td>1.0000</td><td>99.7%</td><td>99.0%</td><td>90.9133</td><td>0.0107s</td></tr>
+<tr><td>torch_mlp_h256_e20_rank005_production_20260614_model</td><td>beam24</td><td>1.0000</td><td>99.8%</td><td>99.4%</td><td>95.7060</td><td>0.0113s</td></tr>
+<tr><td>torch_mlp_h256_e20_rank005_production_20260614_model</td><td>beam32</td><td>1.0000</td><td>99.9%</td><td>99.8%</td><td>98.1793</td><td>0.0116s</td></tr>
+<tr><td>torch_mlp_h256_e20_rank005_production_20260614_model</td><td>greedy</td><td>1.0000</td><td>67.9%</td><td>31.3%</td><td>33.7913</td><td>0.0037s</td></tr>
+<tr><td>torch_mlp_h256_e20_rank005_production_20260614_model</td><td>beam12</td><td>1.0000</td><td>95.4%</td><td>86.8%</td><td>173.1680</td><td>0.0188s</td></tr>
+<tr><td>torch_mlp_h256_e20_rank005_production_20260614_model</td><td>beam16</td><td>1.0000</td><td>96.8%</td><td>90.7%</td><td>200.6247</td><td>0.0216s</td></tr>
+<tr><td>torch_mlp_h256_e20_rank005_production_20260614_model</td><td>beam24</td><td>1.0000</td><td>97.7%</td><td>93.4%</td><td>243.9700</td><td>0.0261s</td></tr>
+<tr><td>torch_mlp_h256_e20_rank005_production_20260614_model</td><td>beam32</td><td>1.0000</td><td>98.5%</td><td>95.5%</td><td>277.4960</td><td>0.0295s</td></tr>
+<tr><td>torch_mlp_h256_e20_rank_production_20260614_model</td><td>beam32</td><td>1.0000</td><td>57.1%</td><td>57.1%</td><td>642.7143</td><td>0.0850s</td></tr>
+<tr><td>torch_mlp_h256_e20_rank_production_20260614_model</td><td>beam64</td><td>1.0000</td><td>71.4%</td><td>71.4%</td><td>980.2857</td><td>0.1274s</td></tr>
+<tr><td>torch_mlp_h256_e20_rank_production_20260614_model</td><td>beam128</td><td>1.0000</td><td>100.0%</td><td>100.0%</td><td>1311.2857</td><td>0.1677s</td></tr>
+<tr><td>torch_mlp_h256_e20_rank_production_20260614_model</td><td>beam12</td><td>1.0000</td><td>99.3%</td><td>97.7%</td><td>86.3893</td><td>0.0103s</td></tr>
+<tr><td>torch_mlp_h256_e20_rank_production_20260614_model</td><td>beam16</td><td>1.0000</td><td>99.5%</td><td>98.4%</td><td>90.8353</td><td>0.0108s</td></tr>
+<tr><td>torch_mlp_h256_e20_rank_production_20260614_model</td><td>beam24</td><td>1.0000</td><td>99.9%</td><td>99.6%</td><td>95.6793</td><td>0.0114s</td></tr>
+<tr><td>torch_mlp_h256_e20_rank_production_20260614_model</td><td>beam32</td><td>1.0000</td><td>99.9%</td><td>99.8%</td><td>98.1093</td><td>0.0117s</td></tr>
+<tr><td>torch_mlp_h256_e20_rank_production_20260614_model</td><td>greedy</td><td>1.0000</td><td>68.9%</td><td>33.5%</td><td>34.1993</td><td>0.0037s</td></tr>
+<tr><td>torch_mlp_h256_e20_rank_production_20260614_model</td><td>beam12</td><td>1.0000</td><td>94.3%</td><td>84.0%</td><td>173.0680</td><td>0.0186s</td></tr>
+<tr><td>torch_mlp_h256_e20_rank_production_20260614_model</td><td>beam16</td><td>1.0000</td><td>95.8%</td><td>88.1%</td><td>200.5087</td><td>0.0215s</td></tr>
+<tr><td>torch_mlp_h256_e20_rank_production_20260614_model</td><td>beam24</td><td>1.0000</td><td>97.7%</td><td>93.6%</td><td>243.8513</td><td>0.0259s</td></tr>
+<tr><td>torch_mlp_h256_e20_rank_production_20260614_model</td><td>beam32</td><td>1.0000</td><td>98.5%</td><td>95.7%</td><td>277.3353</td><td>0.0293s</td></tr>
+<tr><td>torch_mlp_h256_e20_targeted_train_failures_production_20260614_model</td><td>beam32</td><td>1.0000</td><td>14.3%</td><td>14.3%</td><td>648.7143</td><td>0.0830s</td></tr>
+<tr><td>torch_mlp_h256_e20_targeted_train_failures_production_20260614_model</td><td>beam64</td><td>1.0000</td><td>71.4%</td><td>71.4%</td><td>987.8571</td><td>0.1252s</td></tr>
+<tr><td>torch_mlp_h256_e20_targeted_train_failures_production_20260614_model</td><td>beam128</td><td>1.0000</td><td>100.0%</td><td>100.0%</td><td>1309.7143</td><td>0.1643s</td></tr>
+<tr><td>torch_mlp_h256_e20_targeted_train_failures_production_20260614_model</td><td>beam12</td><td>1.0000</td><td>98.5%</td><td>95.3%</td><td>85.8533</td><td>0.0101s</td></tr>
+<tr><td>torch_mlp_h256_e20_targeted_train_failures_production_20260614_model</td><td>beam16</td><td>1.0000</td><td>99.4%</td><td>98.1%</td><td>90.5687</td><td>0.0106s</td></tr>
+<tr><td>torch_mlp_h256_e20_targeted_train_failures_production_20260614_model</td><td>beam24</td><td>1.0000</td><td>99.8%</td><td>99.4%</td><td>95.6833</td><td>0.0113s</td></tr>
+<tr><td>torch_mlp_h256_e20_targeted_train_failures_production_20260614_model</td><td>beam32</td><td>1.0000</td><td>99.9%</td><td>99.8%</td><td>98.0553</td><td>0.0116s</td></tr>
+<tr><td>torch_mlp_h256_e20_targeted_train_failures_production_20260614_model</td><td>greedy</td><td>1.0000</td><td>68.0%</td><td>31.3%</td><td>33.7440</td><td>0.0037s</td></tr>
+<tr><td>torch_mlp_h256_e20_targeted_train_failures_production_20260614_model</td><td>beam12</td><td>1.0000</td><td>94.2%</td><td>83.1%</td><td>173.0973</td><td>0.0190s</td></tr>
+<tr><td>torch_mlp_h256_e20_targeted_train_failures_production_20260614_model</td><td>beam16</td><td>1.0000</td><td>95.3%</td><td>86.0%</td><td>200.4287</td><td>0.0222s</td></tr>
+<tr><td>torch_mlp_h256_e20_targeted_train_failures_production_20260614_model</td><td>beam24</td><td>1.0000</td><td>96.9%</td><td>90.7%</td><td>243.6593</td><td>0.0264s</td></tr>
+<tr><td>torch_mlp_h256_e20_targeted_train_failures_production_20260614_model</td><td>beam32</td><td>1.0000</td><td>97.9%</td><td>93.8%</td><td>277.1187</td><td>0.0296s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>adaptive-32-64-128</td><td>1.0000</td><td>100.0%</td><td>100.0%</td><td>111.1393</td><td>0.0133s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam32</td><td>1.0000</td><td>96.9%</td><td>90.5%</td><td>282.1813</td><td>0.0299s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam32</td><td>1.0000</td><td>0.0%</td><td>0.0%</td><td>627.2857</td><td>0.0816s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam64</td><td>1.0000</td><td>71.4%</td><td>71.4%</td><td>992.5714</td><td>0.1271s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam128</td><td>1.0000</td><td>100.0%</td><td>100.0%</td><td>1309.7143</td><td>0.1661s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam256</td><td>1.0000</td><td>100.0%</td><td>100.0%</td><td>1327.7143</td><td>0.1675s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam32</td><td>1.0000</td><td>99.5%</td><td>98.6%</td><td>104.3040</td><td>0.0124s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam12</td><td>1.0000</td><td>98.7%</td><td>95.9%</td><td>86.1740</td><td>0.0101s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam16</td><td>1.0000</td><td>99.2%</td><td>97.5%</td><td>90.8480</td><td>0.0106s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam24</td><td>1.0000</td><td>99.7%</td><td>99.0%</td><td>95.7753</td><td>0.0113s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam32</td><td>1.0000</td><td>99.7%</td><td>99.2%</td><td>98.1840</td><td>0.0115s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam12</td><td>1.0000</td><td>98.8%</td><td>96.3%</td><td>86.1893</td><td>0.0101s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam16</td><td>1.0000</td><td>99.4%</td><td>98.1%</td><td>91.0013</td><td>0.0107s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam24</td><td>1.0000</td><td>99.9%</td><td>99.6%</td><td>95.7213</td><td>0.0113s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam32</td><td>1.0000</td><td>99.9%</td><td>99.8%</td><td>98.1707</td><td>0.0117s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam12</td><td>1.0000</td><td>93.7%</td><td>82.1%</td><td>173.4140</td><td>0.0186s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam16</td><td>1.0000</td><td>95.1%</td><td>85.6%</td><td>201.0127</td><td>0.0215s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam24</td><td>1.0000</td><td>97.0%</td><td>91.2%</td><td>244.7007</td><td>0.0259s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam32</td><td>1.0000</td><td>98.1%</td><td>94.7%</td><td>278.4167</td><td>0.0293s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam12</td><td>1.0000</td><td>89.1%</td><td>69.8%</td><td>172.1933</td><td>0.0185s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam16</td><td>1.0000</td><td>91.3%</td><td>74.5%</td><td>199.4693</td><td>0.0214s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam24</td><td>1.0000</td><td>94.8%</td><td>84.6%</td><td>242.8973</td><td>0.0258s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam32</td><td>1.0000</td><td>95.9%</td><td>87.9%</td><td>276.3780</td><td>0.0292s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam12</td><td>1.0000</td><td>99.1%</td><td>97.1%</td><td>86.2487</td><td>0.0102s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam16</td><td>1.0000</td><td>99.5%</td><td>98.4%</td><td>90.8067</td><td>0.0107s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam24</td><td>1.0000</td><td>99.8%</td><td>99.4%</td><td>95.6860</td><td>0.0114s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam32</td><td>1.0000</td><td>100.0%</td><td>100.0%</td><td>98.0840</td><td>0.0117s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam12</td><td>1.0000</td><td>13.1%</td><td>1.2%</td><td>453.2913</td><td>0.0504s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam16</td><td>1.0000</td><td>15.4%</td><td>1.2%</td><td>596.0813</td><td>0.0659s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam24</td><td>1.0000</td><td>18.1%</td><td>1.4%</td><td>875.1780</td><td>0.0963s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam32</td><td>1.0000</td><td>20.9%</td><td>2.9%</td><td>1147.2580</td><td>0.1258s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam12</td><td>1.0000</td><td>0.3%</td><td>0.0%</td><td>414.9947</td><td>0.0496s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam16</td><td>1.0000</td><td>0.5%</td><td>0.0%</td><td>550.7107</td><td>0.0657s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam24</td><td>1.0000</td><td>0.5%</td><td>0.0%</td><td>819.7507</td><td>0.0978s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam32</td><td>1.0000</td><td>0.7%</td><td>0.0%</td><td>1085.5613</td><td>0.1294s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam32</td><td>1.0000</td><td>100.0%</td><td>n/a</td><td>297.4900</td><td>0.6686s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>greedy</td><td>1.5000</td><td>67.4%</td><td>31.9%</td><td>33.6073</td><td>0.0037s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam12</td><td>1.5000</td><td>94.0%</td><td>82.9%</td><td>173.1413</td><td>0.0188s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam16</td><td>1.5000</td><td>95.6%</td><td>87.0%</td><td>200.6200</td><td>0.0216s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam24</td><td>1.5000</td><td>97.7%</td><td>93.2%</td><td>243.9687</td><td>0.0262s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam32</td><td>1.5000</td><td>98.7%</td><td>96.1%</td><td>277.4727</td><td>0.0299s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>greedy</td><td>1.0000</td><td>67.4%</td><td>31.9%</td><td>33.6073</td><td>0.0036s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam12</td><td>1.0000</td><td>94.1%</td><td>83.5%</td><td>173.0840</td><td>0.0185s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam16</td><td>1.0000</td><td>95.7%</td><td>87.7%</td><td>200.4653</td><td>0.0213s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam24</td><td>1.0000</td><td>97.7%</td><td>93.2%</td><td>243.7700</td><td>0.0256s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam32</td><td>1.0000</td><td>98.7%</td><td>96.3%</td><td>277.0933</td><td>0.0290s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam48</td><td>1.0000</td><td>99.3%</td><td>97.7%</td><td>325.5267</td><td>0.0347s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam64</td><td>1.0000</td><td>99.5%</td><td>98.4%</td><td>360.5093</td><td>0.0380s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam96</td><td>1.0000</td><td>99.7%</td><td>99.2%</td><td>407.8153</td><td>0.0428s</td></tr>
+<tr><td>torch_mlp_h256_e20_failure_augmented_production_20260614_model</td><td>beam128</td><td>1.0000</td><td>99.9%</td><td>99.6%</td><td>440.2640</td><td>0.0460s</td></tr>
 </tbody>
 </table>
 </section>

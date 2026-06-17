@@ -1,0 +1,51 @@
+{
+  "sweep_type": "solve_strategy_sweep",
+  "model_path": "experiments/torch_mlp_h256_e20_failure_augmented_production_20260614_model.pt",
+  "temperature": 1.0,
+  "prune_contradictions": false,
+  "cell_selector": "top_confidence",
+  "score_mode": "log_prob",
+  "output_path": "experiments/runs/wordoku-production-15000-20260614_h256_val_selector_top_confidence_beam32_limited_temp10.json",
+  "markdown_path": "experiments/runs/wordoku-production-15000-20260614_h256_val_selector_top_confidence_beam32_limited_temp10.md",
+  "reports_dir": "experiments/runs/wordoku-production-15000-20260614_h256_val_selector_top_confidence_beam32_limited_temp10_reports",
+  "record_count": 300,
+  "configs": [
+    {
+      "name": "beam32",
+      "strategy": "beam",
+      "beam_width": 32,
+      "max_nodes": 8000,
+      "max_seconds": null,
+      "prune_contradictions": false,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob"
+    }
+  ],
+  "results": [
+    {
+      "name": "beam32",
+      "strategy": "beam",
+      "beam_width": 32,
+      "max_nodes": 8000,
+      "max_seconds": null,
+      "prune_contradictions": false,
+      "cell_selector": "top_confidence",
+      "score_mode": "log_prob",
+      "report_path": "experiments/runs/wordoku-production-15000-20260614_h256_val_selector_top_confidence_beam32_limited_temp10_reports/beam32.json",
+      "record_count": 300,
+      "solved_count": 300,
+      "solve_rate": 1.0,
+      "easy_solve_rate": 1.0,
+      "medium_solve_rate": null,
+      "hard_solve_rate": null,
+      "total_model_calls": 89247,
+      "average_model_calls": 297.49,
+      "average_nodes_expanded": 297.49,
+      "average_solve_seconds": 0.6685875591565855,
+      "median_solve_seconds": 0.21472370850096922,
+      "status_counts": {
+        "solved": 300
+      }
+    }
+  ]
+}
