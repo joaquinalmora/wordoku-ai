@@ -14,6 +14,9 @@ torch = [
     "numpy",
     "torch>=2.0",
 ]
+viz = [
+    "matplotlib>=3.7",
+]
 
 [project.scripts]
 wordoku-data = "wordoku_ai.data:main"
@@ -24,12 +27,17 @@ wordoku-train = "wordoku_ai.train:main"
 wordoku-train-torch = "wordoku_ai.train_torch:main"
 wordoku-train-board = "wordoku_ai.train_board:main"
 wordoku-train-graph = "wordoku_ai.train_graph:main"
+wordoku-train-transformer = "wordoku_ai.train_transformer:main"
+wordoku-train-rl = "wordoku_ai.train_rl:main"
 wordoku-solve-eval = "wordoku_ai.solve_eval:main"
 wordoku-solve-sweep = "wordoku_ai.solve_sweep:main"
 wordoku-mine-failures = "wordoku_ai.mine_failures:main"
+wordoku-targeted-failures = "wordoku_ai.targeted_failures:main"
 wordoku-report = "wordoku_ai.report:main"
+wordoku-figures = "wordoku_ai.figures:main"
 wordoku-champion = "wordoku_ai.champion:main"
 wordoku-simulator = "wordoku_ai.simulator:main"
+wordoku-lab = "wordoku_ai.lab:main"
 
 [build-system]
 requires = ["hatchling"]
