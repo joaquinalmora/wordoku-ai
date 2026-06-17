@@ -1362,11 +1362,11 @@ INDEX_HTML = """<!doctype html>
               <button class="secondary" id="arena-random" type="button">Random</button>
             </div>
             <form id="arena-form" class="lab-form">
-              <label>Raw dataset<select name="raw_path" required><option value="">Loading datasets...</option></select></label>
+              <label title="Which file of puzzles to pull from">Puzzle dataset<select name="raw_path" required><option value="">Loading datasets...</option></select></label>
               <div class="form-row two-tight">
                 <label>Difficulty<select name="difficulty"><option value="">Any</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label>
-                <label>Puzzle set<select name="mode"><option value="all">All puzzles</option><option value="disagreements">Model disagreements</option><option value="baseline_misses_helped">Champion misses solved by challenger</option><option value="none_solved">Unsolved by all</option></select></label>
-                <label>Seed<input name="seed" placeholder="optional"></label>
+                <label title="Filter to puzzles where the tracked models behave differently (based on validation results)">Puzzle set<select name="mode"><option value="all">All puzzles</option><option value="disagreements">Where the models disagree</option><option value="baseline_misses_helped">Champion missed, challenger solved</option><option value="none_solved">Solved by none</option></select></label>
+                <label title="Fix the random pick so it's repeatable">Seed<input name="seed" placeholder="optional"></label>
               </div>
               <label>Puzzle<select name="puzzle_index" id="arena-puzzle-select" disabled><option value="">Choose a dataset first</option></select></label>
               <div class="model-pair">
@@ -1374,14 +1374,14 @@ INDEX_HTML = """<!doctype html>
                 <label>Model B<select name="model_b_path" required></select></label>
               </div>
               <div class="form-row three">
-                <label>Strategy<select name="strategy"><option value="greedy">Greedy</option><option value="beam" selected>Beam</option></select></label>
-                <label>Beam<input name="beam_width" type="number" min="1" max="64" value="8"></label>
-                <label>Nodes<input name="max_nodes" type="number" min="1" max="20000" value="2000"></label>
+                <label title="Greedy = always take the top guess. Beam = keep several candidate boards and explore them in parallel (more thorough).">Strategy<select name="strategy"><option value="greedy">Greedy</option><option value="beam" selected>Beam</option></select></label>
+                <label title="How many candidate boards beam search keeps at once. Higher = more thorough but slower.">Beam width<input name="beam_width" type="number" min="1" max="64" value="8"></label>
+                <label title="Safety cap on how many board states the search may explore before giving up.">Max nodes<input name="max_nodes" type="number" min="1" max="20000" value="2000"></label>
               </div>
               <div class="form-row three">
-                <label>Temp<input name="temperature" type="number" min="0.01" max="10" step="0.05" value="1.0"></label>
-                <label>Steps<input name="max_steps" type="number" min="1" max="200" value="81"></label>
-                <label>Device<input name="device" value="cpu"></label>
+                <label title="Higher temperature spreads out the model's guesses (more exploratory); lower makes it more confident in its top pick.">Temperature<input name="temperature" type="number" min="0.01" max="10" step="0.05" value="1.0"></label>
+                <label title="Maximum number of cells to fill before stopping">Steps<input name="max_steps" type="number" min="1" max="200" value="81"></label>
+                <label title="cpu, or cuda if a GPU is available">Device<input name="device" value="cpu"></label>
               </div>
               <div class="action-row">
                 <button class="secondary" id="arena-load" type="button">Load puzzles</button>
@@ -1580,8 +1580,8 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px c
 .run-panel h3 { margin: 0; color: var(--ink); text-transform: none; letter-spacing: -0.02em; font-size: 1.05rem; }
 .board { display: grid; grid-template-columns: repeat(9, minmax(22px, 1fr)); margin: 12px; border: 3px solid var(--surface-ink); background: var(--surface-ink); gap: 1px; }
 .cell { position: relative; aspect-ratio: 1; display: grid; place-items: center; background: #fffdf8; color: #958a7a; font: 800 clamp(0.78rem, 1.9vw, 1.15rem)/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
-.cell.given { color: var(--ink); background: #e9dfce; }
-.cell.filled { color: var(--accent); background: #f9f6ef; }
+.cell.given { color: var(--ink); }
+.cell.filled { color: var(--accent); }
 .cell.changed { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
 .cell.diverge::after { content: ""; position: absolute; inset: 2px; border: 2px dashed color-mix(in srgb, var(--warn) 70%, transparent); border-radius: 4px; pointer-events: none; }
 .cell:nth-child(3n) { border-right: 2px solid var(--surface-ink); }
@@ -1689,12 +1689,9 @@ function renderModels(models) {
   $('model-list').innerHTML = models.map((m) => `<details class="model-card">
     <summary><strong>${esc(m.label)}</strong><span class="tag">${esc(modelStatus(m))}</span></summary>
     <div class="meta">
-      <span>val acc ${fmtPct(m.best_val_accuracy)}</span>
-      <span>val mrr ${m.best_val_mrr == null ? '-' : Number(m.best_val_mrr).toFixed(3)}</span>
-      <span>test acc ${fmtPct(m.test_accuracy)}</span>
-      <span>solve ${fmtPct(m.test_solve_rate || m.champion_solve_rate)}</span>
-      <span>${m.completed_epochs || '-'} epochs</span>
-      <span>rank weight ${m.ranking_weight ?? '-'}</span>
+      <span title="How often it predicts the right letter for a single cell, on the validation split">validation accuracy ${fmtPct(m.best_val_accuracy)}</span>
+      <span title="Same, on the held-out test split">test accuracy ${fmtPct(m.test_accuracy)}</span>
+      <span title="Number of training passes over the data">${m.completed_epochs || '-'} epochs</span>
     </div>
     <code class="path">${esc(m.model_path)}</code>
   </details>`).join('');
