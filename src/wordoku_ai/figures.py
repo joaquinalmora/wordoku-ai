@@ -115,7 +115,6 @@ class FigureBuilder:
         self.fig_design_choices()
         self.fig_training_curve()
         self.fig_seven_failures()
-        self.fig_difficulty()
         self.fig_architecture_bakeoff()
         self.fig_rl_finetuning()
         manifest = {
@@ -146,7 +145,11 @@ class FigureBuilder:
         solve_rate = float(champion.get("result", {}).get("solve_rate", 0.0))
 
         fig, ax = plt.subplots(figsize=(6.6, 4.4))
-        labels = ["Random\nlegal guess", "Model\nper-cell", "Solver\nfull-puzzle"]
+        labels = [
+            "Random guess\n(per-cell acc.)",
+            "Model\n(per-cell acc.)",
+            "Solver\n(full-puzzle\nsolve rate)",
+        ]
         values = [random_acc, cell_acc, solve_rate]
         colors = [MUTED, ACCENT_SOFT, ACCENT]
         bars = ax.bar(labels, values, color=colors, edgecolor=INK, linewidth=0.8, width=0.6)
@@ -159,9 +162,12 @@ class FigureBuilder:
                 va="bottom",
                 fontweight="bold",
             )
-        ax.set_ylim(0, 1.08)
-        ax.set_ylabel("Accuracy")
-        ax.set_title("Search closes the gap a weak per-cell model leaves open")
+        # The first two bars are a per-cell metric; the third is a different metric
+        # (full-puzzle solve rate). Separate them so the axis is not read as one scale.
+        ax.axvline(1.5, color=LINE, linewidth=1.0, zorder=0)
+        ax.set_ylim(0, 1.12)
+        ax.set_ylabel("Score (higher is better)")
+        ax.set_title("Search closes the gap that a weak per-cell model leaves open")
         ax.margins(x=0.05)
         ax.set_axisbelow(True)
         self._save(
@@ -186,16 +192,22 @@ class FigureBuilder:
         ):
             if not results:
                 continue
-            items = sorted(results.values(), key=lambda r: _beam_x(r["name"]))
+            # Greedy (beam=1) is a different regime and far below the beam range; it
+            # is shown in the accuracy/compute frontier figure instead of clipping
+            # this one's y-axis. Keep only true beam-search widths here.
+            items = sorted(
+                (r for r in results.values() if r["name"] != "greedy"),
+                key=lambda r: _beam_x(r["name"]),
+            )
             xs = [_beam_x(r["name"]) for r in items]
             ys = [float(r["solve_rate"]) for r in items]
             ax.plot(xs, ys, marker=marker, color=color, linewidth=2, label=label, markersize=7)
         ax.set_xscale("log", base=2)
-        ax.set_xlabel("Beam width (log scale; greedy plotted at 1)")
+        ax.set_xlabel("Beam width (log scale)")
         ax.set_ylabel("Validation solve rate")
         ax.set_title("Constraint pruning dominates raw beam width")
         ax.legend(frameon=False)
-        ax.set_ylim(0.9, 1.005)
+        ax.set_ylim(0.93, 1.005)
         self._save(
             fig,
             "beam_width_curve",
@@ -242,26 +254,27 @@ class FigureBuilder:
     def fig_cell_selector_ablation(self) -> None:
         """The decisive ablation: cell-selection heuristic."""
         variants = [
-            ("MRV\n(most constrained)", f"{PRODUCTION_PREFIX}_val_sweep_temp10.json", OK),
-            ("first empty", f"{PRODUCTION_PREFIX}_val_selector_first_sweep_temp10.json", WARN),
+            ("MRV\n(most constrained)", f"{PRODUCTION_PREFIX}_val_sweep_temp10.json"),
+            ("first empty", f"{PRODUCTION_PREFIX}_val_selector_first_sweep_temp10.json"),
             (
                 "max candidates",
                 f"{PRODUCTION_PREFIX}_val_selector_max_candidates_sweep_temp10.json",
-                BAD,
             ),
         ]
         rows = []
-        for label, fn, color in variants:
+        for label, fn in variants:
             results = _results_by_name(_load(self.runs_dir, fn))
             if "beam32" in results:
-                rows.append((label, float(results["beam32"]["solve_rate"]), color))
+                rows.append((label, float(results["beam32"]["solve_rate"])))
         if not rows:
             self._skip("cell_selector_ablation", "no selector sweeps found")
             return
         fig, ax = plt.subplots(figsize=(6.4, 4.4))
         labels = [r[0] for r in rows]
         values = [r[1] for r in rows]
-        colors = [r[2] for r in rows]
+        best = max(values)
+        # Winner-vs-rest only; no colour key needed.
+        colors = [OK if v == best else MUTED for v in values]
         bars = ax.bar(labels, values, color=colors, edgecolor=INK, linewidth=0.8, width=0.6)
         for bar, value in zip(bars, values):
             ax.text(
@@ -290,30 +303,32 @@ class FigureBuilder:
         )
         rank = _results_by_name(_load(self.runs_dir, f"{PRODUCTION_PREFIX}_val_score_rank_sweep_temp10.json"))
         temp15 = _results_by_name(_load(self.runs_dir, f"{PRODUCTION_PREFIX}_val_sweep.json"))
-        rows: list[tuple[str, float, str]] = []
+        rows: list[tuple[str, float]] = []
         if "beam32" in prune:
-            rows.append(("+ contradiction\npruning", float(prune["beam32"]["solve_rate"]), OK))
+            rows.append(("+ contradiction\npruning", float(prune["beam32"]["solve_rate"])))
         if "beam32" in base:
-            rows.append(("baseline\n(log-prob, T=1.0)", float(base["beam32"]["solve_rate"]), ACCENT))
+            rows.append(("baseline\n(log-prob, T=1.0)", float(base["beam32"]["solve_rate"])))
         if "beam32" in temp15:
-            rows.append(("temperature 1.5", float(temp15["beam32"]["solve_rate"]), ACCENT_SOFT))
+            rows.append(("temperature 1.5", float(temp15["beam32"]["solve_rate"])))
         if "beam32" in rank:
-            rows.append(("score = rank", float(rank["beam32"]["solve_rate"]), WARN))
+            rows.append(("score = rank", float(rank["beam32"]["solve_rate"])))
         if not rows:
             self._skip("design_choices", "no design-choice sweeps found")
             return
+        rows.sort(key=lambda r: r[1], reverse=True)
         fig, ax = plt.subplots(figsize=(6.8, 4.2))
         labels = [r[0] for r in rows]
         values = [r[1] for r in rows]
-        colors = [r[2] for r in rows]
+        best = max(values)
+        # Winner-vs-rest, not one colour per bar: colour carries one bit of meaning.
+        colors = [OK if v == best else ACCENT for v in values]
         bars = ax.barh(labels, values, color=colors, edgecolor=INK, linewidth=0.8, height=0.62)
-        for bar, value, color in zip(bars, values, colors):
-            text_color = INK if color == ACCENT_SOFT else "white"
-            ax.text(value - 0.002, bar.get_y() + bar.get_height() / 2, f"{value * 100:.2f}%",
-                    ha="right", va="center", color=text_color, fontweight="bold", fontsize=9)
-        ax.set_xlim(0.94, 1.005)
+        for bar, value in zip(bars, values):
+            ax.text(value + 0.008, bar.get_y() + bar.get_height() / 2, f"{value * 100:.2f}%",
+                    ha="left", va="center", color=INK, fontweight="bold", fontsize=9)
+        ax.set_xlim(0, 1.08)
         ax.invert_yaxis()
-        ax.set_xlabel("Validation solve rate (beam 32)")
+        ax.set_xlabel("Validation solve rate (beam 32) — full 0–100% scale")
         ax.set_title("Effect of each solver design choice")
         ax.set_axisbelow(True)
         self._save(
@@ -339,28 +354,43 @@ class FigureBuilder:
         best_epoch = int(training.get("best_epoch", 0))
         epochs = list(range(1, len(loss) + 1))
 
-        fig, ax1 = plt.subplots(figsize=(6.8, 4.4))
-        ax1.plot(epochs, loss, color=WARN, marker="o", markersize=4, linewidth=1.8, label="train loss")
-        ax1.set_xlabel("Epoch")
-        ax1.set_ylabel("Train loss", color=WARN)
-        ax1.tick_params(axis="y", labelcolor=WARN)
+        # Two stacked panels with a shared x-axis: loss and accuracy are different
+        # units, so they do not share a y-axis. All reference markers go into the
+        # legends rather than as floating text over the data.
+        fig, (ax_loss, ax_acc) = plt.subplots(
+            2, 1, sharex=True, figsize=(6.8, 5.8), gridspec_kw={"height_ratios": [1, 1]}
+        )
 
-        ax2 = ax1.twinx()
-        ax2.grid(False)
-        ax2.plot(epochs[: len(val_acc)], val_acc, color=ACCENT, marker="s", markersize=4, linewidth=1.8, label="val accuracy")
+        ax_loss.plot(epochs, loss, color=WARN, marker="o", markersize=4, linewidth=1.8, label="train loss")
+        ax_loss.set_ylabel("Train loss")
+        ax_loss.legend(frameon=False, loc="upper right")
+        ax_loss.set_axisbelow(True)
+
+        acc_epochs = epochs[: len(val_acc)]
+        ax_acc.plot(acc_epochs, val_acc, color=ACCENT, marker="s", markersize=4, linewidth=1.8, label="validation accuracy")
         if random_acc:
-            ax2.axhline(random_acc, color=MUTED, linestyle="--", linewidth=1.2)
-            ax2.text(epochs[-1], random_acc + 0.004, "random legal guess", ha="right", va="bottom", color=MUTED, fontsize=8)
+            ax_acc.axhline(
+                random_acc, color=MUTED, linestyle="--", linewidth=1.2,
+                label=f"random legal guess ({random_acc * 100:.1f}%)",
+            )
         if best_epoch:
-            ax2.axvline(best_epoch, color=OK, linestyle=":", linewidth=1.4)
-            ax2.text(best_epoch + 0.2, max(val_acc), f"best epoch {best_epoch}", color=OK, fontsize=8, va="top")
-        ax2.set_ylabel("Validation accuracy", color=ACCENT)
-        ax2.tick_params(axis="y", labelcolor=ACCENT)
-        ax1.set_title("Training dynamics (h256 failure-augmented MLP)")
+            ax_acc.axvline(
+                best_epoch, color=OK, linestyle=":", linewidth=1.6,
+                label=f"best checkpoint (epoch {best_epoch})",
+            )
+        ax_acc.set_xlabel("Epoch")
+        ax_acc.set_ylabel("Validation accuracy")
+        ax_acc.legend(frameon=False, loc="lower right")
+        ax_acc.set_axisbelow(True)
+
+        fig.suptitle("Training dynamics (h256 failure-augmented MLP)", fontweight="bold")
+        fig.tight_layout()
         self._save(
             fig,
             "training_curve",
-            "Train loss and validation accuracy per epoch for the champion MLP.",
+            "Top: training loss falls each epoch. Bottom: validation per-cell accuracy "
+            "plateaus near 59–60% (well above the random legal-guess baseline); the dotted "
+            "line marks the early-stopped best checkpoint.",
         )
 
     def fig_seven_failures(self) -> None:
@@ -389,31 +419,6 @@ class FigureBuilder:
             fig,
             "seven_failures",
             "Recovery of the residual hard test failures as beam width widens.",
-        )
-
-    def fig_difficulty(self) -> None:
-        champion = self._champion()
-        result = (champion or {}).get("result", {})
-        keys = [("easy_solve_rate", "easy", OK), ("medium_solve_rate", "medium", ACCENT), ("hard_solve_rate", "hard", WARN)]
-        rows = [(label, float(result[key]), color) for key, label, color in keys if key in result]
-        if not rows:
-            self._skip("difficulty", "champion result lacks per-difficulty rates")
-            return
-        fig, ax = plt.subplots(figsize=(6.0, 4.2))
-        labels = [r[0] for r in rows]
-        values = [r[1] for r in rows]
-        colors = [r[2] for r in rows]
-        bars = ax.bar(labels, values, color=colors, edgecolor=INK, linewidth=0.8, width=0.6)
-        for bar, value in zip(bars, values):
-            ax.text(bar.get_x() + bar.get_width() / 2, value + 0.005, f"{value * 100:.2f}%", ha="center", va="bottom", fontweight="bold")
-        ax.set_ylim(0.9, 1.01)
-        ax.set_ylabel("Held-out test solve rate")
-        ax.set_title("Champion solve rate by difficulty")
-        ax.set_axisbelow(True)
-        self._save(
-            fig,
-            "difficulty",
-            "Champion held-out test solve rate by puzzle difficulty.",
         )
 
     def fig_architecture_bakeoff(self) -> None:
@@ -482,8 +487,8 @@ class FigureBuilder:
         ]
 
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.2, 4.2), gridspec_kw={"width_ratios": [2.1, 1]})
-        ax1.plot(updates, rewards, color=ACCENT_SOFT, linewidth=1, alpha=0.7, label="batch mean reward")
-        ax1.plot(updates, smoothed, color=ACCENT, linewidth=2, label=f"rolling mean ({window})")
+        ax1.plot(updates, rewards, color=ACCENT_SOFT, linewidth=0.8, alpha=0.35, label="batch mean reward (noisy)")
+        ax1.plot(updates, smoothed, color=ACCENT, linewidth=2.4, label=f"rolling mean ({window})")
         ax1.set_xlabel("REINFORCE update")
         ax1.set_ylabel("Episode solve reward")
         ax1.set_title("Policy-gradient reward")

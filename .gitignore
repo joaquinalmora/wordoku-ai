@@ -19,6 +19,10 @@ venv/
 !/data/processed/.gitkeep
 /experiments/**/artifacts/
 /experiments/**/checkpoints/
+/experiments/reports/*_live.html
+/experiments/runs/lab/
+/experiments/runs/*_reports/
+/experiments/runs/*_train_*_report.json
 /experiments/*_model.json
 *.ckpt
 *.pt
