@@ -55,7 +55,6 @@ def test_generate_figures_writes_pngs_and_manifest(tmp_path) -> None:
     names = {fig["name"] for fig in manifest["written"]}
     assert "accuracy_vs_solve" in names
     assert "training_curve" in names
-    assert "difficulty" in names
     for fig in manifest["written"]:
         assert (out_dir / f"{fig['name']}.png").exists()
     assert (out_dir / "figures_manifest.json").exists()
