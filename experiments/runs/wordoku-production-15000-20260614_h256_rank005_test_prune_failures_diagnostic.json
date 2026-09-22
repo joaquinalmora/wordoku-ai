@@ -1,0 +1,123 @@
+{
+  "sweep_type": "solve_strategy_sweep",
+  "model_path": "experiments/torch_mlp_h256_e20_rank005_production_20260614_model.pt",
+  "temperature": 1.0,
+  "prune_contradictions": true,
+  "cell_selector": "mrv",
+  "score_mode": "log_prob",
+  "output_path": "experiments/runs/wordoku-production-15000-20260614_h256_rank005_test_prune_failures_diagnostic.json",
+  "markdown_path": "experiments/runs/wordoku-production-15000-20260614_h256_rank005_test_prune_failures_diagnostic.md",
+  "reports_dir": "experiments/runs/wordoku-production-15000-20260614_h256_rank005_test_prune_failures_diagnostic_reports",
+  "record_count": 7,
+  "configs": [
+    {
+      "name": "beam32",
+      "strategy": "beam",
+      "beam_width": 32,
+      "max_nodes": 8000,
+      "max_seconds": null,
+      "prune_contradictions": false,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob"
+    },
+    {
+      "name": "beam64",
+      "strategy": "beam",
+      "beam_width": 64,
+      "max_nodes": 16000,
+      "max_seconds": null,
+      "prune_contradictions": false,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob"
+    },
+    {
+      "name": "beam128",
+      "strategy": "beam",
+      "beam_width": 128,
+      "max_nodes": 32000,
+      "max_seconds": null,
+      "prune_contradictions": false,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob"
+    }
+  ],
+  "results": [
+    {
+      "name": "beam32",
+      "strategy": "beam",
+      "beam_width": 32,
+      "max_nodes": 8000,
+      "max_seconds": null,
+      "prune_contradictions": true,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob",
+      "report_path": "experiments/runs/wordoku-production-15000-20260614_h256_rank005_test_prune_failures_diagnostic_reports/beam32.json",
+      "record_count": 7,
+      "solved_count": 2,
+      "solve_rate": 0.2857142857142857,
+      "easy_solve_rate": null,
+      "medium_solve_rate": null,
+      "hard_solve_rate": 0.2857142857142857,
+      "total_model_calls": 4580,
+      "average_model_calls": 654.2857142857143,
+      "average_nodes_expanded": 654.2857142857143,
+      "average_solve_seconds": 0.08421374985482544,
+      "median_solve_seconds": 0.08362491699517705,
+      "status_counts": {
+        "contradiction_pruned": 5,
+        "solved": 2
+      }
+    },
+    {
+      "name": "beam64",
+      "strategy": "beam",
+      "beam_width": 64,
+      "max_nodes": 16000,
+      "max_seconds": null,
+      "prune_contradictions": true,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob",
+      "report_path": "experiments/runs/wordoku-production-15000-20260614_h256_rank005_test_prune_failures_diagnostic_reports/beam64.json",
+      "record_count": 7,
+      "solved_count": 5,
+      "solve_rate": 0.7142857142857143,
+      "easy_solve_rate": null,
+      "medium_solve_rate": null,
+      "hard_solve_rate": 0.7142857142857143,
+      "total_model_calls": 6960,
+      "average_model_calls": 994.2857142857143,
+      "average_nodes_expanded": 994.2857142857143,
+      "average_solve_seconds": 0.12496104771603964,
+      "median_solve_seconds": 0.11639295902568847,
+      "status_counts": {
+        "solved": 5,
+        "contradiction_pruned": 2
+      }
+    },
+    {
+      "name": "beam128",
+      "strategy": "beam",
+      "beam_width": 128,
+      "max_nodes": 32000,
+      "max_seconds": null,
+      "prune_contradictions": true,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob",
+      "report_path": "experiments/runs/wordoku-production-15000-20260614_h256_rank005_test_prune_failures_diagnostic_reports/beam128.json",
+      "record_count": 7,
+      "solved_count": 7,
+      "solve_rate": 1.0,
+      "easy_solve_rate": null,
+      "medium_solve_rate": null,
+      "hard_solve_rate": 1.0,
+      "total_model_calls": 9163,
+      "average_model_calls": 1309.0,
+      "average_nodes_expanded": 1309.0,
+      "average_solve_seconds": 0.16276662486156315,
+      "median_solve_seconds": 0.144635291013401,
+      "status_counts": {
+        "solved": 7
+      }
+    }
+  ]
+}

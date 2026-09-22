@@ -39,3 +39,11 @@ venv/
 
 # Local Claude Code preview/config
 .claude/
+
+# Bulky per-puzzle solve reports for production/hard-fresh runs (summary
+# .json/.md files next to them are committed; these are regenerable detail)
+/experiments/runs/wordoku-*_reports/
+/experiments/runs/wordoku-*_report.json
+
+# Local Lab UI job output (logs, machine-specific absolute paths)
+/experiments/runs/lab/

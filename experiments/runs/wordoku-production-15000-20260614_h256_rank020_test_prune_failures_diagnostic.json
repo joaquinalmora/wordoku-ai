@@ -1,0 +1,123 @@
+{
+  "sweep_type": "solve_strategy_sweep",
+  "model_path": "experiments/torch_mlp_h256_e20_rank_production_20260614_model.pt",
+  "temperature": 1.0,
+  "prune_contradictions": true,
+  "cell_selector": "mrv",
+  "score_mode": "log_prob",
+  "output_path": "experiments/runs/wordoku-production-15000-20260614_h256_rank020_test_prune_failures_diagnostic.json",
+  "markdown_path": "experiments/runs/wordoku-production-15000-20260614_h256_rank020_test_prune_failures_diagnostic.md",
+  "reports_dir": "experiments/runs/wordoku-production-15000-20260614_h256_rank020_test_prune_failures_diagnostic_reports",
+  "record_count": 7,
+  "configs": [
+    {
+      "name": "beam32",
+      "strategy": "beam",
+      "beam_width": 32,
+      "max_nodes": 8000,
+      "max_seconds": null,
+      "prune_contradictions": false,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob"
+    },
+    {
+      "name": "beam64",
+      "strategy": "beam",
+      "beam_width": 64,
+      "max_nodes": 16000,
+      "max_seconds": null,
+      "prune_contradictions": false,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob"
+    },
+    {
+      "name": "beam128",
+      "strategy": "beam",
+      "beam_width": 128,
+      "max_nodes": 32000,
+      "max_seconds": null,
+      "prune_contradictions": false,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob"
+    }
+  ],
+  "results": [
+    {
+      "name": "beam32",
+      "strategy": "beam",
+      "beam_width": 32,
+      "max_nodes": 8000,
+      "max_seconds": null,
+      "prune_contradictions": true,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob",
+      "report_path": "experiments/runs/wordoku-production-15000-20260614_h256_rank020_test_prune_failures_diagnostic_reports/beam32.json",
+      "record_count": 7,
+      "solved_count": 4,
+      "solve_rate": 0.5714285714285714,
+      "easy_solve_rate": null,
+      "medium_solve_rate": null,
+      "hard_solve_rate": 0.5714285714285714,
+      "total_model_calls": 4499,
+      "average_model_calls": 642.7142857142857,
+      "average_nodes_expanded": 642.7142857142857,
+      "average_solve_seconds": 0.08496261314472317,
+      "median_solve_seconds": 0.08519695801078342,
+      "status_counts": {
+        "solved": 4,
+        "contradiction_pruned": 3
+      }
+    },
+    {
+      "name": "beam64",
+      "strategy": "beam",
+      "beam_width": 64,
+      "max_nodes": 16000,
+      "max_seconds": null,
+      "prune_contradictions": true,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob",
+      "report_path": "experiments/runs/wordoku-production-15000-20260614_h256_rank020_test_prune_failures_diagnostic_reports/beam64.json",
+      "record_count": 7,
+      "solved_count": 5,
+      "solve_rate": 0.7142857142857143,
+      "easy_solve_rate": null,
+      "medium_solve_rate": null,
+      "hard_solve_rate": 0.7142857142857143,
+      "total_model_calls": 6862,
+      "average_model_calls": 980.2857142857143,
+      "average_nodes_expanded": 980.2857142857143,
+      "average_solve_seconds": 0.12744072043070837,
+      "median_solve_seconds": 0.1182612499978859,
+      "status_counts": {
+        "solved": 5,
+        "contradiction_pruned": 2
+      }
+    },
+    {
+      "name": "beam128",
+      "strategy": "beam",
+      "beam_width": 128,
+      "max_nodes": 32000,
+      "max_seconds": null,
+      "prune_contradictions": true,
+      "cell_selector": "mrv",
+      "score_mode": "log_prob",
+      "report_path": "experiments/runs/wordoku-production-15000-20260614_h256_rank020_test_prune_failures_diagnostic_reports/beam128.json",
+      "record_count": 7,
+      "solved_count": 7,
+      "solve_rate": 1.0,
+      "easy_solve_rate": null,
+      "medium_solve_rate": null,
+      "hard_solve_rate": 1.0,
+      "total_model_calls": 9179,
+      "average_model_calls": 1311.2857142857142,
+      "average_nodes_expanded": 1311.2857142857142,
+      "average_solve_seconds": 0.1676522084328878,
+      "median_solve_seconds": 0.1450611669861246,
+      "status_counts": {
+        "solved": 7
+      }
+    }
+  ]
+}
