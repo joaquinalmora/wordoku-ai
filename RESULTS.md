@@ -100,6 +100,47 @@ After selection, the [generator](src/wordoku_ai/generate.py) created [1,500 new 
 
 One invocation evaluated the 23 frozen configurations. The [receipt](experiments/pruned/receipt.json) binds the final log to its manifest. Each configuration links to compressed per-puzzle records for recomputing the latency percentile, branch counts and solve totals. This is one training seed and one generator. Both published test sets are now consumed.
 
+## Released Sudoku solvers
+
+**Backtracking solved all 1,500 puzzles and was about five times faster than adaptive neural search** by mean solve time (0.685 vs 3.399 ms). On paired boards, adaptive neural search solved three puzzles that LCV missed and missed four that LCV solved. That gives little evidence of a benefit from learned ranking on this benchmark.
+
+The 89.44% forced share counts expansions. The [per-puzzle records](experiments/pruned/records/test/mlp-adaptive.jsonl.gz) show that 1,221 puzzles still used the network, including all 11 misses, which took 523–1,003 predictor calls each. The forced share alone cannot explain the small difference in solves.
+
+| Solver | Solved / 1,500 | Rate | Mean ms | p95 ms |
+|---|---:|---:|---:|---:|
+| tdoku (Rosetta) | 1,500 | 100% | 0.0028 | 0.0045 |
+| fast_solv_9r2 (Algorithm X with dancing links) | 1,500 | 100% | 0.0085 | 0.0120 |
+| Norvig (Python propagation and search) | 1,500 | 100% | 1.291 | 2.761 |
+| [OR-Tools CP-SAT](https://github.com/google/or-tools/blob/v9.14/examples/python/sudoku_sat.py) | 1,500 | 100% | 1.528 | 2.621 |
+| [SudokuDiT](https://github.com/tchauffi/nonet/blob/bd7b66ab150674565c7deff8d3ae32d588b9bfb8/web/lib/solver.ts) (pretrained, no search) | 1,280 | 85.33% | 20.572 | 43.424 |
+| [TRM-MLP](https://huggingface.co/jgalego/trm-sudoku-extreme/tree/30156fa12589440ab3c89ac2de1472e49335a8aa) (pretrained, no search) | 1,497 | 99.80% | 800.252 | 878.599 |
+| Wordoku backtracking, cap 8,000 (recorded) | 1,500 | 100% | 0.685 | 2.211 |
+| Wordoku adaptive uniform (recorded) | 1,488 | 99.20% | 1.184 | 4.140 |
+| Wordoku adaptive LCV (recorded) | 1,490 | 99.33% | 1.370 | 4.324 |
+| Wordoku adaptive neural (recorded) | 1,489 | 99.27% | 3.399 | 12.487 |
+
+The [script and setup](experiments/pruned/compare_solvers.py) map indices 0–8 to digits 1–9 and check all 81 digits against each unique key. External solvers get one board at a time on one Mac CPU thread, with no search cap. SudokuDiT iteratively fills confident cells at threshold 0.999 without retries. Times include failures, decoding and CP model construction, excluding startup, I/O and checking. The [results file](experiments/pruned/comparison.json) includes medians and imports Wordoku search times from the [original run](experiments/pruned/test.json). Separate runs, languages and x86 translation limit speed comparisons.
+
+**Published results use different puzzles and protocols.** [Norvig](https://norvig.com/sudoku.html) solved 95/95 top95 puzzles in 40 ms each on average. [Dillon’s benchmarks](https://github.com/t-dillon/tdoku/tree/af426180dc53aef89b82868e7b3fdfcf42165654) report 2.7 µs for tdoku and 26.8 µs for fast_solv on 17-clue puzzles, rising to 41.7 and 443.2 µs on forum puzzles rated 11+.
+
+Learned guidance has sped up some classical solvers. On 1,500 forum-hard puzzles, [DiBS, Table 1](https://arxiv.org/pdf/2606.06518#page=5) reports that GPU-assisted guidance cut total time by 15.79% for JaCoP and 7.99% for Gecode. CP-SAT explored 7.3% fewer branches with almost no time savings (23.75 to 23.72 seconds).
+
+| Learned solver | Published whole-board result | Training scale |
+|---|---|---|
+| [Recurrent Relational Network](https://arxiv.org/pdf/1711.08028) | 96.6% at 64 steps on the 1,000 test cases with 17 givens | 300,000 updates × 256 boards |
+| [SATNet](https://proceedings.mlr.press/v97/wang19e/wang19e.pdf) | 98.3% on 1,000 symbolic puzzles after training on 9,000 | 172 minutes on a GTX 1080 Ti |
+| [HRM and TRM-MLP](https://arxiv.org/pdf/2510.04871#page=8) | 55.0% and 87.4% on Sudoku-Extreme (1,000 training puzzles before augmentation, ~423,000 test) | [HRM demo](https://github.com/sapientinc/HRM) ~10 hours on a laptop RTX 4070, [TRM](https://github.com/SamsungSAILMontreal/TinyRecursiveModels) ~18 L40S hours |
+| [Causal Transformer](https://arxiv.org/pdf/2409.10502) | 87.18% greedy, 94.21% at beam 5 on 100,000 puzzles filtered for seven solving techniques | 4 million updates × 64 puzzles |
+| [SudokuDiT](https://huggingface.co/tchauffi/sudoku-dit) | 94.3% exact, 99.8% valid on held-out Ritvik19 puzzles, some with multiple solutions | ~50,000 updates × 256 puzzles |
+
+The independent 5M-parameter [jgalego TRM-MLP checkpoint](https://huggingface.co/jgalego/trm-sudoku-extreme/blob/30156fa12589440ab3c89ac2de1472e49335a8aa/README.md) reports 86.8% exact accuracy on 422,786 Sudoku-Extreme puzzles. On the full Wordoku set it solved eight more puzzles than adaptive neural search, averaging 0.80 seconds per puzzle. Its standalone loader ran in CPU float32 for all 16 steps without early stopping, search or retries.
+
+The [RRN](https://github.com/rasmusbergpalm/recurrent-relational-networks), [SATNet](https://github.com/locuslab/SATNet) and [causal model](https://github.com/kulinshah98/llm-reasoning-logic-puzzles) instructions describe training without linking ready Sudoku weights. The [HRM evaluation script](https://github.com/sapientinc/HRM/blob/main/evaluate.py) uses CUDA.
+
+**Next experiment.** Keep backtracking for completion. Spend one or two engineering days comparing hint accuracy and coverage against LCV and forced singles on identical partial boards. Freeze the confidence threshold on validation and use fresh test seeds. This costs no GPU credit.
+
+A search-free model pilot could take a week of engineering. At [RunPod’s quoted $1.09/hour](https://www.runpod.io/gpu-models/l40s), $9 buys about 8.3 L40S hours before storage. The full TRM recipe would cost about $19.62. To fit the credit, RRN would need to average under 99 ms per update and the causal model under 7.4 ms, even before evaluation. Neither throughput was measured here.
+
 ## Earlier production experiments
 
 The production test recorded 1,453/1,500 for neural beam 32, 1,493 with pruning and 1,500 with adaptive search. These results are retrospective.

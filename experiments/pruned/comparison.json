@@ -1,0 +1,100 @@
+{
+  "puzzles": 1500,
+  "benchmark": {
+    "path": "experiments/pruned/data/benchmark.jsonl",
+    "sha256": "12a3315cd0db09d5799231538d4759f73c9bcb91c305a46c6738acbefb6d8d53"
+  },
+  "recorded_source": {
+    "path": "experiments/pruned/test.json",
+    "sha256": "7301efd42efe123c1426c82ffb90cccc7aa9caea7758553828af40eba84f1158"
+  },
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "python": "3.13.5",
+  "versions": {
+    "tdoku_and_dlx": "af426180dc53aef89b82868e7b3fdfcf42165654",
+    "norvig_sha256": "baab9e806753818e47d7f50b5dedd4a6417276ffab9d104531a403a27c1c4cd5",
+    "nonet": "bd7b66ab150674565c7deff8d3ae32d588b9bfb8",
+    "ortools": "9.14.6206",
+    "clang": "Apple clang version 21.0.0 (clang-2100.3.34.2)",
+    "onnxruntime": "1.23.2",
+    "numpy": "2.5.5",
+    "trm": "30156fa12589440ab3c89ac2de1472e49335a8aa",
+    "torch": "2.15.0"
+  },
+  "protocol": "CPU, single worker, one board per call, exact reference match, all attempts timed, nearest-rank p95",
+  "tdoku_arch": "x86_64 SSE4.2",
+  "local": {
+    "fast_solv_9r2": {
+      "solved": 1500,
+      "rate": 1.0,
+      "mean_ms": 0.008452150666666667,
+      "median_ms": 0.0077295,
+      "p95_ms": 0.012
+    },
+    "tdoku": {
+      "solved": 1500,
+      "rate": 1.0,
+      "mean_ms": 0.002795464666666667,
+      "median_ms": 0.002625,
+      "p95_ms": 0.004458
+    },
+    "norvig": {
+      "solved": 1500,
+      "rate": 1.0,
+      "mean_ms": 1.290654984,
+      "median_ms": 0.9358124999999999,
+      "p95_ms": 2.761042
+    },
+    "cp_sat": {
+      "solved": 1500,
+      "rate": 1.0,
+      "mean_ms": 1.5281113386666667,
+      "median_ms": 1.2549375,
+      "p95_ms": 2.620875
+    },
+    "sudoku_dit": {
+      "solved": 1280,
+      "rate": 0.8533333333333334,
+      "mean_ms": 20.572237552666667,
+      "median_ms": 18.464167,
+      "p95_ms": 43.423916
+    },
+    "trm": {
+      "solved": 1497,
+      "rate": 0.998,
+      "mean_ms": 800.2519151366666,
+      "median_ms": 753.086854,
+      "p95_ms": 878.59875
+    }
+  },
+  "recorded": {
+    "uniform-adaptive": {
+      "solved": 1488,
+      "rate": 0.992,
+      "mean_ms": 1.184087700540355,
+      "median_ms": 0.48100050480570644,
+      "p95_ms": 4.139875003602356
+    },
+    "mlp-adaptive": {
+      "solved": 1489,
+      "rate": 0.9926666666666667,
+      "mean_ms": 3.3990135770873167,
+      "median_ms": 0.9708124998724088,
+      "p95_ms": 12.486666993936524
+    },
+    "lcv-adaptive": {
+      "solved": 1490,
+      "rate": 0.9933333333333333,
+      "mean_ms": 1.3699379330112909,
+      "median_ms": 0.5444795096991584,
+      "p95_ms": 4.324292007368058
+    },
+    "uniform-dfs8000": {
+      "solved": 1500,
+      "rate": 1.0,
+      "mean_ms": 0.6854534079126704,
+      "median_ms": 0.30264600354712456,
+      "p95_ms": 2.2109579876996577
+    }
+  }
+}
