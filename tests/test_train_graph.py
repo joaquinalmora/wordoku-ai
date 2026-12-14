@@ -72,7 +72,7 @@ def test_train_graph_from_splits_writes_checkpoint_and_summary(tmp_path) -> None
     assert model_path.exists()
     assert summary["model_type"] == "torch_constraint_graph"
     assert summary["message_steps"] == 1
-    assert summary["counts"] == {"train": 90, "val": 48, "test": 42}
+    assert summary["counts"] == {"train": 90, "val": 48}
     assert run_log == summary
 
 

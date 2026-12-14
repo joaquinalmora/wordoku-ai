@@ -1,82 +1,55 @@
-import json
-
-from wordoku_ai.champion import main, write_champion_report
-from wordoku_ai.data import load_jsonl
-from wordoku_ai.solve_eval import legal_candidates_for_puzzle
+import pytest
+from wordoku_ai.champion import main
+from wordoku_ai.benchmark import MANIFEST, read
 
 
-class OraclePredictor:
-    def predict_values(self, record: dict, puzzle: list[int], cell_indices: list[int]) -> dict[int, int]:
-        return {
-            cell_index: record["solution"]["cells"][cell_index]
-            for cell_index in cell_indices
-        }
-
-    def rank_values(self, record: dict, puzzle: list[int], cell_index: int) -> list[tuple[int, float]]:
-        solution_value = record["solution"]["cells"][cell_index]
-        candidates = sorted(legal_candidates_for_puzzle(puzzle, cell_index))
-        ranked = [(solution_value, 1.0)]
-        ranked.extend((candidate, 0.1) for candidate in candidates if candidate != solution_value)
-        return ranked
-
-
-def test_write_champion_report_records_config_result_and_sweep(tmp_path) -> None:
-    records = list(load_jsonl("data/raw/sample_levels.jsonl"))[:2]
-    output_path = tmp_path / "champion.json"
-    sweep_path = tmp_path / "runs" / "champion_sweep.json"
-    markdown_path = tmp_path / "runs" / "champion_sweep.md"
-    reports_dir = tmp_path / "runs" / "reports"
-
-    champion = write_champion_report(
-        records,
-        OraclePredictor(),
-        output_path=output_path,
-        sweep_output_path=sweep_path,
-        markdown_path=markdown_path,
-        reports_dir=reports_dir,
-        model_path="model.pt",
-        raw_path="raw.jsonl",
-        ids_from_examples="test.jsonl",
-        training_run_path="runs/model.json",
-        temperature=1.5,
-        beam_width=2,
-        max_nodes=500,
-        git_commit="abc123",
+def test_demo_uses_pinned_model_and_known_records(tmp_path):
+    pytest.importorskip("torch")
+    path = tmp_path / "demo.json"
+    assert main(["--manifest", str(MANIFEST), "--output-path", str(path)]) == 0
+    saved = read(path)
+    manifest = read(MANIFEST)
+    assert saved["checkpoint"] == manifest["checkpoint"]
+    assert saved["result"]["record_count"] == 8
+    assert saved["result"]["total_model_calls"] < saved["result"]["total_nodes_expanded"]
+    assert saved["result"]["adaptive_attempts"] == next(
+        c["settings"]["adaptive_attempts"]
+        for c in manifest["configs"]
+        if c["name"] == "mlp-adaptive"
     )
 
-    saved = json.loads(output_path.read_text(encoding="utf-8"))
-    assert saved == champion
-    assert champion["champion_type"] == "wordoku_solver_champion"
-    assert champion["git_commit"] == "abc123"
-    assert champion["dataset"]["record_count"] == 2
-    assert champion["model"]["known_training_run"] == "runs/model.json"
-    assert champion["solver"]["temperature"] == 1.5
-    assert "--beam-width" in champion["reproduce"]["command"]
-    assert "2" in champion["reproduce"]["command"]
-    assert "--max-nodes" in champion["reproduce"]["command"]
-    assert "500" in champion["reproduce"]["command"]
-    assert "--training-run-path" in champion["reproduce"]["command"]
-    assert "runs/model.json" in champion["reproduce"]["command"]
-    assert champion["result"]["solved_count"] == 2
-    assert champion["result"]["solve_rate"] == 1.0
-    assert sweep_path.exists()
-    assert markdown_path.exists()
-    assert (reports_dir / "beam2.json").exists()
+
+def test_missing_manifest_fails(tmp_path):
+    assert main(["--manifest", str(tmp_path / "missing.json")]) == 1
 
 
-def test_main_reports_missing_torch_for_default_checkpoint(tmp_path, capsys) -> None:
-    exit_code = main(
-        [
-            "data/raw/sample_levels.jsonl",
-            "--model-path",
-            str(tmp_path / "missing.pt"),
-            "--ids-from-examples",
-            "data/raw/sample_levels.jsonl",
-            "--output-path",
-            str(tmp_path / "champion.json"),
-        ]
-    )
+@pytest.mark.parametrize("module", ["champion", "simulator"])
+def test_historical_search_refused_before_replay(module, tmp_path, capsys):
+    from wordoku_ai import champion, simulator
 
-    captured = capsys.readouterr()
-    assert exit_code == 1
-    assert "error:" in captured.err
+    runner = champion.main if module == "champion" else simulator.main
+    out = "--output-path" if module == "champion" else "--output-dir"
+    path = tmp_path / "replay"
+    assert runner(["--manifest", "experiments/clean/manifest.json", out, str(path)]) == 1
+    assert "search" in capsys.readouterr().err.lower()
+    assert not path.exists()
+
+
+def test_changed_training_sources_are_disclosed_during_demo(capsys, monkeypatch):
+    pytest.importorskip("torch")
+    from wordoku_ai import benchmark
+
+    actual = benchmark.sources()
+    monkeypatch.setattr(benchmark, "sources", lambda: dict(actual, train_torch="changed"))
+    assert main(["--manifest", str(MANIFEST)]) == 0
+    warning = capsys.readouterr().err
+    assert "train_torch" in warning and "source" in warning.lower()
+
+
+def test_demo_discloses_legacy_training_inputs(tmp_path, capsys):
+    pytest.importorskip("torch")
+    path = tmp_path / "demo.json"
+    assert main(["--output-path", str(path)]) == 0
+    assert read(path)["checkpoint_provenance"] == "legacy_unhashed"
+    warning = capsys.readouterr().err.lower()
+    assert "legacy" in warning and "training input" in warning

@@ -85,7 +85,7 @@ def test_train_board_from_splits_writes_checkpoint_and_summary(tmp_path) -> None
     assert summary["run_log_path"] == str(run_log_path)
     assert summary["status"] == "complete"
     assert summary["completed_epochs"] == 1
-    assert summary["counts"] == {"train": 90, "val": 48, "test": 42}
+    assert summary["counts"] == {"train": 90, "val": 48}
     assert run_log == summary
 
 

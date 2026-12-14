@@ -28,17 +28,7 @@ class SolveConfig:
     beam_width: int = 4
     max_nodes: int = 1000
     max_seconds: float | None = None
-    prune_contradictions: bool = False
-    cell_selector: str = "mrv"
-    score_mode: str = "log_prob"
     adaptive_attempts: tuple[tuple[int, int, float | None], ...] | None = None
-
-
-DEFAULT_CONFIGS = (
-    SolveConfig(name="greedy", strategy="greedy"),
-    SolveConfig(name="beam4", strategy="beam", beam_width=4, max_nodes=1000),
-    SolveConfig(name="beam8", strategy="beam", beam_width=8, max_nodes=2000),
-)
 
 
 class TemperatureScaledPredictor:
@@ -49,14 +39,6 @@ class TemperatureScaledPredictor:
             raise ValueError("temperature must be positive")
         self.predictor = predictor
         self.temperature = temperature
-
-    def predict_values(
-        self,
-        record: dict[str, Any],
-        puzzle: list[int],
-        cell_indices: list[int],
-    ) -> dict[int, int]:
-        return self.predictor.predict_values(record, puzzle, cell_indices)
 
     def rank_values(
         self,
@@ -79,17 +61,27 @@ class TemperatureScaledPredictor:
 
 def parse_config(value: str) -> SolveConfig:
     """Parse config strings like ``greedy``, ``beam:8:2000``, or ``adaptive:32:8000,64:16000``."""
+    if value.startswith("backtrack:"):
+        budget = int(value.split(":")[1])
+        if budget < 1:
+            raise ValueError("backtracking budget must be positive")
+        return SolveConfig(name=f"backtrack{budget}", strategy="backtrack", max_nodes=budget)
     if value == "greedy":
         return SolveConfig(name="greedy", strategy="greedy")
 
     if value.startswith("adaptive:"):
         attempts = _parse_adaptive_attempts(value)
-        name = "adaptive-" + "-".join(str(beam_width) for beam_width, _, _ in attempts)
+        name = "adaptive-" + "-".join(
+            f"{width}-cap{nodes}" + (f"-{seconds}s" if seconds is not None else "")
+            for width, nodes, seconds in attempts
+        )
         return SolveConfig(name=name, strategy="adaptive_beam", adaptive_attempts=tuple(attempts))
 
     parts = value.split(":")
     if len(parts) not in {2, 3, 4} or parts[0] != "beam":
-        raise ValueError("config must be `greedy`, `beam:<width>[:max_nodes[:max_seconds]]`, or `adaptive:<width:max_nodes[:max_seconds],...>`")
+        raise ValueError(
+            "config must be `greedy`, `beam:<width>[:max_nodes[:max_seconds]]`, or `adaptive:<width:max_nodes[:max_seconds],...>`"
+        )
 
     beam_width = int(parts[1])
     max_nodes = int(parts[2]) if len(parts) >= 3 else 1000
@@ -102,7 +94,8 @@ def parse_config(value: str) -> SolveConfig:
         raise ValueError("max seconds must be positive")
 
     return SolveConfig(
-        name=f"beam{beam_width}",
+        name=f"beam{beam_width}-cap{max_nodes}"
+        + (f"-{max_seconds}s" if max_seconds is not None else ""),
         strategy="beam",
         beam_width=beam_width,
         max_nodes=max_nodes,
@@ -116,16 +109,23 @@ def _parse_adaptive_attempts(value: str) -> list[tuple[int, int, float | None]]:
     for attempt_spec in attempts_spec.split(","):
         parts = attempt_spec.split(":")
         if len(parts) not in {2, 3}:
-            raise ValueError("adaptive config attempts must be `beam:max_nodes[:max_seconds]` entries")
+            raise ValueError(
+                "adaptive config attempts must be `beam:max_nodes[:max_seconds]` entries"
+            )
         beam_width = int(parts[0])
         max_nodes = int(parts[1])
         max_seconds = float(parts[2]) if len(parts) == 3 else None
         if beam_width < 1 or max_nodes < 1 or (max_seconds is not None and max_seconds <= 0):
-            raise ValueError("adaptive config attempts must use positive beam widths, max nodes, and max seconds")
+            raise ValueError(
+                "adaptive config attempts must use positive beam widths, max nodes, and max seconds"
+            )
         attempts.append((beam_width, max_nodes, max_seconds))
     if not attempts:
         raise ValueError("adaptive config must include at least one attempt")
     return attempts
+
+
+DEFAULT_CONFIGS = tuple(parse_config(value) for value in ("greedy", "beam:4:1000", "beam:8:2000"))
 
 
 def write_solve_sweep(
@@ -149,6 +149,12 @@ def write_solve_sweep(
     reports_dir = Path(reports_dir)
     reports_dir.mkdir(parents=True, exist_ok=True)
 
+    if len({c.name for c in configs}) != len(configs):
+        raise ValueError("duplicate sweep names would overwrite reports")
+    if temperature != 1.0:
+        if isinstance(predictor, str):
+            raise ValueError("temperature scaling requires a model")
+        predictor = TemperatureScaledPredictor(predictor, temperature=temperature)
     rows = []
     progress_bar = ProgressBar(len(configs), "solve-sweep", enabled=progress_enabled(progress))
     for config_index, config in enumerate(configs, start=1):
@@ -161,7 +167,9 @@ def write_solve_sweep(
             beam_width=config.beam_width,
             max_nodes=config.max_nodes,
             max_seconds=config.max_seconds,
-            adaptive_attempts=list(config.adaptive_attempts) if config.adaptive_attempts is not None else None,
+            adaptive_attempts=list(config.adaptive_attempts)
+            if config.adaptive_attempts is not None
+            else None,
             prune_contradictions=prune_contradictions,
             cell_selector=cell_selector,
             score_mode=score_mode,
@@ -174,7 +182,8 @@ def write_solve_sweep(
 
     sweep = {
         "sweep_type": "solve_strategy_sweep",
-        "model_path": str(model_path),
+        "model_path": str(model_path) if model_path else None,
+        "policy": predictor if isinstance(predictor, str) else "model",
         "temperature": temperature,
         "prune_contradictions": prune_contradictions,
         "cell_selector": cell_selector,
@@ -183,7 +192,23 @@ def write_solve_sweep(
         "markdown_path": str(markdown_path),
         "reports_dir": str(reports_dir),
         "record_count": len(records),
-        "configs": [config.__dict__ for config in configs],
+        "configs": [
+            {
+                key: row[key]
+                for key in (
+                    "name",
+                    "strategy",
+                    "beam_width",
+                    "max_nodes",
+                    "max_seconds",
+                    "adaptive_attempts",
+                    "prune_contradictions",
+                    "cell_selector",
+                    "score_mode",
+                )
+            }
+            for row in rows
+        ],
         "results": rows,
     }
 
@@ -218,7 +243,19 @@ def _row_from_report(config: SolveConfig, report: dict[str, Any]) -> dict[str, A
         "average_nodes_expanded": report["average_nodes_expanded"],
         "average_solve_seconds": report["average_solve_seconds"],
         "median_solve_seconds": report["median_solve_seconds"],
-        "status_counts": report["status_counts"],
+        **{
+            key: report[key]
+            for key in (
+                "status_counts",
+                "wall_seconds",
+                "p95_solve_seconds",
+                "forced_moves",
+                "total_nodes_expanded",
+                "branch_accuracy",
+                "branch_correct",
+                "branch_decisions",
+            )
+        },
     }
 
 
@@ -230,8 +267,8 @@ def _markdown_table(sweep: dict[str, Any]) -> str:
         f"- Records: {sweep['record_count']}",
         f"- Aggregate JSON: `{sweep['output_path']}`",
         "",
-        "| Strategy | Solved | Solve rate | Easy | Medium | Hard | Avg calls | Avg seconds | Report |",
-        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+        "| Strategy | Solved | Solve rate | Easy | Medium | Hard | Avg calls | Avg nodes | Wall s | p95 s | Branch top-1 | Report |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
     ]
     for row in sweep["results"]:
         lines.append(
@@ -245,7 +282,10 @@ def _markdown_table(sweep: dict[str, Any]) -> str:
                     _format_optional_float(row["medium_solve_rate"]),
                     _format_optional_float(row["hard_solve_rate"]),
                     _format_float(row["average_model_calls"]),
-                    _format_float(row["average_solve_seconds"]),
+                    _format_float(row["average_nodes_expanded"]),
+                    _format_float(row["wall_seconds"]),
+                    _format_float(row["p95_solve_seconds"]),
+                    _format_optional_float(row["branch_accuracy"]),
                     f"`{row['report_path']}`",
                 ]
             )
@@ -263,11 +303,18 @@ def _format_optional_float(value: float | None) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if not argv or "--manifest" in argv:
+        from wordoku_ai.champion import main as replay
+
+        return replay(argv, sweep=True)
     parser = argparse.ArgumentParser(
         description="Run a comparable sweep of Wordoku solve strategies."
     )
     parser.add_argument("raw_path", help="Path to raw Wordoku JSONL records")
-    parser.add_argument("--model-path", required=True, help="Path to a supported torch checkpoint")
+    policy = parser.add_mutually_exclusive_group(required=True)
+    policy.add_argument("--baseline", choices=["uniform", "lcv"])
+    policy.add_argument("--model-path", help="Path to a supported torch checkpoint")
     parser.add_argument(
         "--ids-from-examples",
         default=None,
@@ -305,13 +352,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--prune-contradictions", action="store_true")
     parser.add_argument("--cell-selector", default="mrv")
     parser.add_argument("--score-mode", default="log_prob")
-    parser.add_argument("--progress", dest="progress", action="store_true", help="Force progress output")
-    parser.add_argument("--no-progress", dest="progress", action="store_false", help="Disable progress output")
+    parser.add_argument(
+        "--progress", dest="progress", action="store_true", help="Force progress output"
+    )
+    parser.add_argument(
+        "--no-progress", dest="progress", action="store_false", help="Disable progress output"
+    )
     parser.set_defaults(progress=None)
     args = parser.parse_args(argv)
 
     try:
-        if importlib.util.find_spec("torch") is None:
+        if not args.baseline and importlib.util.find_spec("torch") is None:
             raise ModuleNotFoundError(
                 "PyTorch is not installed. Install with `python3 -m pip install -e '.[torch]'`."
             )
@@ -323,12 +374,12 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError("limit must be at least 1")
             records = records[: args.limit]
 
-        configs = [parse_config(value) for value in args.config] if args.config else list(DEFAULT_CONFIGS)
-        predictor = load_torch_predictor(args.model_path, device_name=args.device)
+        configs = (
+            [parse_config(value) for value in args.config] if args.config else list(DEFAULT_CONFIGS)
+        )
+        predictor = args.baseline or load_torch_predictor(args.model_path, device_name=args.device)
         if args.temperature <= 0:
             raise ValueError("temperature must be positive")
-        if args.temperature != 1.0:
-            predictor = TemperatureScaledPredictor(predictor, temperature=args.temperature)
         sweep = write_solve_sweep(
             records,
             predictor,

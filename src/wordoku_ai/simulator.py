@@ -3,17 +3,20 @@
 from __future__ import annotations
 
 import argparse
+from collections import deque
+import gzip
 from datetime import datetime, timezone
 import json
-import math
 from pathlib import Path
 import shutil
 import sys
-import time
-from typing import Any, cast
+from typing import Any
 
-from wordoku_ai.data import VALID_VALUES, load_jsonl, validate_record
-from wordoku_ai.solve_eval import ValuePredictor, legal_candidates_for_puzzle, load_torch_predictor
+from wordoku_ai.data import load_jsonl
+from wordoku_ai.benchmark import MANIFEST, check_replay_sources, load_manifest, read, verified
+from wordoku_ai.champion import demo_configs
+from wordoku_ai.solve_eval import evaluate_record
+from wordoku_ai.solve_eval import ValuePredictor, load_torch_predictor
 from wordoku_ai.solve_sweep import TemperatureScaledPredictor
 from wordoku_ai.train import (
     TinySoftmaxClassifier,
@@ -22,33 +25,8 @@ from wordoku_ai.train import (
 )
 
 
-DEFAULT_RAW_PATH = "data/raw/generated_levels_20260613.jsonl"
 DEFAULT_OUTPUT_DIR = "experiments/simulator"
 DEFAULT_STATIC_SRC = Path(__file__).resolve().parents[2] / "simulator_static"
-
-
-class OraclePredictor:
-    """Debug predictor that ranks the known solution first."""
-
-    def predict_values(
-        self,
-        record: dict[str, Any],
-        puzzle: list[int],
-        cell_indices: list[int],
-    ) -> dict[int, int]:
-        return {cell_index: record["solution"]["cells"][cell_index] for cell_index in cell_indices}
-
-    def rank_values(
-        self,
-        record: dict[str, Any],
-        puzzle: list[int],
-        cell_index: int,
-    ) -> list[tuple[int, float]]:
-        solution_value = record["solution"]["cells"][cell_index]
-        candidates = sorted(legal_candidates_for_puzzle(puzzle, cell_index))
-        ranked = [(solution_value, 1.0)]
-        ranked.extend((candidate, 0.05) for candidate in candidates if candidate != solution_value)
-        return ranked
 
 
 class TinySoftmaxPredictor:
@@ -57,18 +35,6 @@ class TinySoftmaxPredictor:
     def __init__(self, model_path: str | Path) -> None:
         payload = json.loads(Path(model_path).read_text(encoding="utf-8"))
         self.model = TinySoftmaxClassifier.from_dict(payload)
-
-    def predict_values(
-        self,
-        record: dict[str, Any],
-        puzzle: list[int],
-        cell_indices: list[int],
-    ) -> dict[int, int]:
-        return {
-            cell_index: self.rank_values(record, puzzle, cell_index)[0][0]
-            for cell_index in cell_indices
-            if self.rank_values(record, puzzle, cell_index)
-        }
 
     def rank_values(
         self,
@@ -80,87 +46,170 @@ class TinySoftmaxPredictor:
         candidates = legal_candidates_from_example(example)
         if not candidates:
             return []
-        probabilities = self.model.predict_proba_from_indices(active_feature_indices_from_example(example))
+        probabilities = self.model.predict_proba_from_indices(
+            active_feature_indices_from_example(example)
+        )
+        total = sum(probabilities[c] for c in candidates)
         return sorted(
-            ((candidate, float(probabilities[candidate])) for candidate in candidates),
+            ((candidate, float(probabilities[candidate]) / total) for candidate in candidates),
             key=lambda item: (-item[1], item[0]),
         )
 
 
 def trace_record(
-    record: dict[str, Any],
-    predictor: ValuePredictor,
+    record,
+    predictor,
     *,
-    model_label: str,
-    strategy: str = "greedy",
-    temperature: float = 1.0,
-    beam_width: int = 4,
-    max_nodes: int = 1000,
-    max_steps: int = 81,
-    max_events: int = 120,
-    include_search: bool = False,
-    max_search_events: int = 80,
-) -> dict[str, Any]:
-    """Trace a single model-solver attempt into a replayable JSON structure."""
-    errors = validate_record(record)
-    if errors:
-        raise ValueError("Invalid record: " + "; ".join(errors))
-    if strategy not in {"greedy", "beam"}:
-        raise ValueError("strategy must be greedy or beam")
-    if temperature <= 0:
-        raise ValueError("temperature must be positive")
-    if beam_width < 1:
-        raise ValueError("beam_width must be at least 1")
-    if max_nodes < 1:
-        raise ValueError("max_nodes must be at least 1")
-    if max_steps < 1:
-        raise ValueError("max_steps must be at least 1")
-    if max_events < 1:
-        raise ValueError("max_events must be at least 1")
-    if max_search_events < 1:
-        raise ValueError("max_search_events must be at least 1")
+    model_label,
+    strategy="greedy",
+    temperature=1.0,
+    beam_width=4,
+    max_nodes=1000,
+    max_steps=81,
+    max_events=120,
+    include_search=False,
+    max_search_events=500,
+    sample_each_attempt=False,
+    prune_contradictions=True,
+    adaptive_attempts=None,
+    cell_selector="mrv",
+    score_mode="log_prob",
+):
+    """Replay the evaluator's actual decisions. Annotate correctness after termination."""
+    if min(max_events, max_search_events) < 1:
+        raise ValueError("trace limits must be positive")
+    if temperature != 1.0:
+        if isinstance(predictor, str):
+            raise ValueError("temperature requires a model")
+        predictor = TemperatureScaledPredictor(predictor, temperature=temperature)
+    frames = []
+    parents = {}
+    layer = []
+    seen = 0
+    attempt = sequence = 0
+    tail = deque(maxlen=max_search_events // 2)
+    current = None
 
-    started_at = time.perf_counter()
-    effective_predictor: ValuePredictor = (
-        TemperatureScaledPredictor(predictor, temperature=temperature)
-        if temperature != 1.0
-        else predictor
+    def capture(event):
+        nonlocal attempt, current, seen, sequence
+        kind = event["type"]
+        if kind == "attempt":
+            parents.clear()
+            layer.clear()
+            frames.extend(tail)
+            tail.clear()
+            sequence = 0
+            attempt = event["attempt"]
+        elif kind in ("expand", "prune"):
+            frame = dict(event, attempt=attempt, children=[], rejected=[])
+            if kind == "expand":
+                current = frame
+            elif event["node_id"]:
+                current["rejected"].append(event["node_id"])
+            if include_search:
+                seen += 1
+                sequence += 1
+                if sample_each_attempt:
+                    frame["sequence"] = sequence
+                    if sequence <= max_search_events - tail.maxlen:
+                        frames.append(frame)
+                    else:
+                        tail.append(frame)
+                elif len(frames) < max_search_events:
+                    frames.append(frame)
+                else:
+                    return
+                if kind == "expand":
+                    layer.append(frame)
+        elif kind == "child":
+            parents[event["node_id"]] = current, event
+            current["children"].append(event["node_id"])
+        elif kind == "retain":
+            kept = set(event["ids"])
+            for frame in layer:
+                frame["kept"] = [i for i in frame["children"] if i in kept]
+                frame["dropped"] = (
+                    len(frame["children"]) - len(frame["kept"]) - len(frame["rejected"])
+                )
+            layer.clear()
+
+    result = evaluate_record(
+        record,
+        predictor,
+        strategy=strategy,
+        beam_width=beam_width,
+        max_nodes=max_nodes,
+        max_steps=max_steps,
+        prune_contradictions=prune_contradictions,
+        adaptive_attempts=adaptive_attempts,
+        cell_selector=cell_selector,
+        score_mode=score_mode,
+        on_event=capture,
     )
-    if strategy == "beam":
-        events, summary = _trace_beam(
-            record,
-            effective_predictor,
-            beam_width=beam_width,
-            max_nodes=max_nodes,
-            max_events=max_events,
-            include_search=include_search,
-            max_search_events=max_search_events,
+
+    def annotate(frame):
+        index = frame["cell_index"]
+        answer = record["solution"]["cells"][index]
+        return [
+            dict(
+                rank=i + 1,
+                value=v,
+                letter=_value_letter(record, v),
+                probability=p,
+                is_correct=v == answer,
+            )
+            for i, (v, p) in enumerate(frame.get("ranking", []))
+        ]
+
+    events = []
+    node = result.pop("node_id")
+    while node:
+        frame, child = parents[node]
+        ranks = annotate(frame)
+        events.append(
+            _event_payload(
+                record,
+                step=frame["step"],
+                node_id=node,
+                parent_id=child["parent_id"],
+                cell_index=frame["cell_index"],
+                board_before=frame["board"],
+                board_after=child["board"],
+                rankings=ranks,
+                chosen=ranks[child["rank"]],
+                score=child["score"],
+            )
         )
-    else:
-        events, summary = _trace_greedy(
-            record,
-            effective_predictor,
-            max_steps=max_steps,
-            max_events=max_events,
-        )
+        node = child["parent_id"]
+    events.reverse()
+    frames.extend(tail)
+    for frame in frames:
+        frame["row"], frame["col"] = divmod(frame["cell_index"], 9)
+        frame["top_candidates"] = annotate(frame)
+        frame.pop("ranking", None)
+    result.update(
+        final_board=result.pop("board"),
+        search_event_count=len(frames),
+        search_events_truncated=seen > len(frames),
+        path_truncated=len(events) > max_events,
+    )
+    return dict(
+        trace_type="wordoku_solver_trace",
+        model_label=model_label,
+        strategy=strategy,
+        temperature=temperature,
+        beam_width=result["beam_width"],
+        max_nodes=result["max_nodes"],
+        puzzle=_puzzle_payload(record),
+        summary=result,
+        events=events[:max_events],
+        **({"search_events": frames} if include_search else {}),
+    )
 
-    summary["solve_seconds"] = time.perf_counter() - started_at
-    puzzle = _puzzle_payload(record)
-    return {
-        "trace_type": "wordoku_solver_trace",
-        "model_label": model_label,
-        "strategy": strategy,
-        "temperature": temperature,
-        "beam_width": beam_width if strategy == "beam" else None,
-        "max_nodes": max_nodes if strategy == "beam" else None,
-        "puzzle": puzzle,
-        "summary": summary,
-        "events": events,
-        **({"search_events": summary.pop("search_events", [])} if include_search and strategy == "beam" else {}),
-    }
 
-
-def build_simulator_payload(records: list[dict[str, Any]], model_configs: list[dict[str, Any]]) -> dict[str, Any]:
+def build_simulator_payload(
+    records: list[dict[str, Any]], model_configs: list[dict[str, Any]]
+) -> dict[str, Any]:
     """Build a full simulator payload for many puzzle/model traces."""
     puzzles = [_puzzle_payload(record) for record in records]
     runs = []
@@ -175,6 +224,13 @@ def build_simulator_payload(records: list[dict[str, Any]], model_configs: list[d
                 beam_width=config.get("beam_width", 4),
                 max_nodes=config.get("max_nodes", 1000),
                 max_events=config.get("max_events", 120),
+                include_search=True,
+                max_search_events=config.get("max_search_events", 500),
+                max_steps=config.get("max_steps", 81),
+                adaptive_attempts=config.get("adaptive_attempts"),
+                cell_selector=config.get("cell_selector", "mrv"),
+                score_mode=config.get("score_mode", "log_prob"),
+                prune_contradictions=config.get("prune_contradictions", True),
             )
             runs.append(
                 {
@@ -228,317 +284,6 @@ def write_simulator(
     }
 
 
-def _trace_greedy(
-    record: dict[str, Any],
-    predictor: ValuePredictor,
-    *,
-    max_steps: int,
-    max_events: int,
-) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    puzzle = [-1 if value is None else value for value in record["puzzle"]["cells"]]
-    solution = record["solution"]["cells"]
-    events = []
-    model_calls = 0
-    nodes_expanded = 0
-    status = "max_steps"
-    incorrect_predictions = 0
-    illegal_predictions = 0
-
-    for step in range(max_steps):
-        blank_indices = [index for index, value in enumerate(puzzle) if value == -1]
-        if not blank_indices:
-            status = "solved"
-            break
-        selectable = _selectable_cells(puzzle, blank_indices)
-        if not selectable:
-            status = "stuck_no_candidates"
-            break
-
-        cell_index = min(selectable, key=lambda index: (len(selectable[index]), index))
-        rankings = _rank_with_metadata(predictor, record, puzzle, cell_index)
-        model_calls += 1
-        nodes_expanded += 1
-        if not rankings:
-            status = "stuck_no_candidates"
-            break
-
-        chosen = rankings[0]
-        before = puzzle.copy()
-        puzzle[cell_index] = chosen["value"]
-        event = _event_payload(
-            record,
-            step=step + 1,
-            node_id=step + 1,
-            parent_id=step,
-            cell_index=cell_index,
-            board_before=before,
-            board_after=puzzle,
-            rankings=rankings,
-            chosen=chosen,
-            score=chosen["probability"],
-        )
-        events.append(event)
-
-        if chosen["value"] not in selectable[cell_index]:
-            illegal_predictions += 1
-            status = "illegal_prediction"
-            break
-        if chosen["value"] != solution[cell_index]:
-            incorrect_predictions += 1
-            status = "wrong_prediction"
-            break
-        if len(events) >= max_events:
-            status = "event_limit"
-            break
-    else:
-        if all(value != -1 for value in puzzle):
-            status = "solved"
-
-    solved = status == "solved"
-    return events, {
-        "solved": solved,
-        "status": status,
-        "filled_count": sum(1 for event in events if event["chosen"]["is_correct"]),
-        "model_calls": model_calls,
-        "nodes_expanded": nodes_expanded,
-        "incorrect_predictions": incorrect_predictions,
-        "illegal_predictions": illegal_predictions,
-        "final_board": puzzle,
-    }
-
-
-def _trace_beam(
-    record: dict[str, Any],
-    predictor: ValuePredictor,
-    *,
-    beam_width: int,
-    max_nodes: int,
-    max_events: int,
-    include_search: bool,
-    max_search_events: int,
-) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    initial = [-1 if value is None else value for value in record["puzzle"]["cells"]]
-    solution = record["solution"]["cells"]
-    nodes: dict[int, dict[str, Any]] = {
-        0: {
-            "id": 0,
-            "parent_id": None,
-            "board": initial,
-            "event": None,
-            "score": 0.0,
-            "filled_count": 0,
-        }
-    }
-    frontier: list[tuple[float, int]] = [(0.0, 0)]
-    model_calls = 0
-    nodes_expanded = 0
-    illegal_predictions = 0
-    next_node_id = 1
-    best_node_id = 0
-    status = "exhausted"
-    search_events: list[dict[str, Any]] = []
-    search_truncated = False
-
-    while frontier and nodes_expanded < max_nodes:
-        next_frontier: list[tuple[float, int]] = []
-        for score, node_id in frontier:
-            if nodes_expanded >= max_nodes:
-                status = "max_nodes"
-                break
-            node = nodes[node_id]
-            puzzle = node["board"]
-            blank_indices = [index for index, value in enumerate(puzzle) if value == -1]
-            if not blank_indices:
-                if puzzle == solution:
-                    status = "solved"
-                    best_node_id = node_id
-                    break
-                status = "completed_wrong"
-                continue
-
-            selectable = _selectable_cells(puzzle, blank_indices)
-            if not selectable:
-                status = "stuck_no_candidates"
-                if include_search and len(search_events) < max_search_events:
-                    search_events.append({
-                        "type": "expand",
-                        "node_id": node_id,
-                        "parent_id": node["parent_id"],
-                        "depth": node["filled_count"],
-                        "filled_count": node["filled_count"],
-                        "score": score,
-                        "status": "stuck_no_candidates",
-                        "cell_index": None,
-                        "row": None,
-                        "col": None,
-                        "candidate_count": 0,
-                        "legal_count": 0,
-                        "top_candidates": [],
-                        "children": [],
-                    })
-                elif include_search:
-                    search_truncated = True
-                continue
-
-            cell_index = min(selectable, key=lambda index: (len(selectable[index]), index))
-            rankings = _rank_with_metadata(predictor, record, puzzle, cell_index)
-            model_calls += 1
-            nodes_expanded += 1
-            current_search_event: dict[str, Any] | None = None
-            if include_search and len(search_events) < max_search_events:
-                top_candidates = [
-                    {
-                        "rank": row["rank"],
-                        "value": row["value"],
-                        "letter": row["letter"],
-                        "probability": row["probability"],
-                        "is_correct": row["is_correct"],
-                        "is_legal": True,
-                    }
-                    for row in rankings[:5]
-                ]
-                current_search_event = {
-                    "type": "expand",
-                    "node_id": node_id,
-                    "parent_id": node["parent_id"],
-                    "depth": node["filled_count"],
-                    "filled_count": node["filled_count"],
-                    "score": score,
-                    "cell_index": cell_index,
-                    "row": cell_index // 9,
-                    "col": cell_index % 9,
-                    "candidate_count": len(rankings),
-                    "legal_count": len(selectable[cell_index]),
-                    "top_candidates": top_candidates,
-                    "children": [],
-                }
-                search_events.append(current_search_event)
-            elif include_search:
-                search_truncated = True
-            for ranking in rankings:
-                value = ranking["value"]
-                if value not in selectable[cell_index]:
-                    illegal_predictions += 1
-                    continue
-                next_board = puzzle.copy()
-                next_board[cell_index] = value
-                next_score = score + math.log(max(ranking["probability"], 1e-12))
-                child_id = next_node_id
-                next_node_id += 1
-                event = _event_payload(
-                    record,
-                    step=0,
-                    node_id=child_id,
-                    parent_id=node_id,
-                    cell_index=cell_index,
-                    board_before=puzzle,
-                    board_after=next_board,
-                    rankings=rankings,
-                    chosen=ranking,
-                    score=next_score,
-                )
-                nodes[child_id] = {
-                    "id": child_id,
-                    "parent_id": node_id,
-                    "board": next_board,
-                    "event": event,
-                    "score": next_score,
-                    "filled_count": node["filled_count"] + 1,
-                }
-                if current_search_event is not None:
-                    current_search_event["children"].append(
-                        {
-                            "child_id": child_id,
-                            "value": value,
-                            "letter": ranking["letter"],
-                            "probability": ranking["probability"],
-                            "is_correct": ranking["is_correct"],
-                            "score": next_score,
-                        }
-                    )
-                if (
-                    nodes[child_id]["filled_count"] > nodes[best_node_id]["filled_count"]
-                    or (
-                        nodes[child_id]["filled_count"] == nodes[best_node_id]["filled_count"]
-                        and next_score > nodes[best_node_id]["score"]
-                    )
-                ):
-                    best_node_id = child_id
-                if next_board == solution:
-                    status = "solved"
-                    best_node_id = child_id
-                    break
-                next_frontier.append((next_score, child_id))
-            if status == "solved":
-                break
-        if status == "solved":
-            break
-        if status == "max_nodes":
-            break
-        frontier = sorted(next_frontier, key=lambda item: item[0], reverse=True)[:beam_width]
-
-    if nodes_expanded >= max_nodes and status != "solved":
-        status = "max_nodes"
-
-    events = _events_for_node(nodes, best_node_id)
-    if len(events) > max_events:
-        status = "event_limit"
-        events = events[:max_events]
-    for index, event in enumerate(events, start=1):
-        event["step"] = index
-
-    return events, {
-        "solved": status == "solved",
-        "status": status,
-        "filled_count": len(events),
-        "model_calls": model_calls,
-        "nodes_expanded": nodes_expanded,
-        "incorrect_predictions": sum(1 for event in events if not event["chosen"]["is_correct"]),
-        "illegal_predictions": illegal_predictions,
-        "final_board": events[-1]["board_after"] if events else initial,
-        **({"search_events": search_events, "search_event_count": len(search_events), "search_events_truncated": search_truncated} if include_search else {}),
-    }
-
-
-def _selectable_cells(puzzle: list[int], blank_indices: list[int]) -> dict[int, set[int]]:
-    return {
-        index: candidates
-        for index in blank_indices
-        if (candidates := legal_candidates_for_puzzle(puzzle, index))
-    }
-
-
-def _rank_with_metadata(
-    predictor: ValuePredictor,
-    record: dict[str, Any],
-    puzzle: list[int],
-    cell_index: int,
-) -> list[dict[str, Any]]:
-    ranker = getattr(predictor, "rank_values", None)
-    if callable(ranker):
-        ranking = list(cast(Any, ranker)(record, puzzle, cell_index))
-    else:
-        predictions = predictor.predict_values(record, puzzle, [cell_index])
-        predicted = predictions.get(cell_index)
-        ranking = [(predicted, 1.0)] if predicted in VALID_VALUES else []
-
-    solution_value = record["solution"]["cells"][cell_index]
-    rows = []
-    for rank, (value, probability) in enumerate(ranking, start=1):
-        if value not in VALID_VALUES:
-            continue
-        rows.append(
-            {
-                "rank": rank,
-                "value": int(value),
-                "letter": _value_letter(record, int(value)),
-                "probability": float(probability),
-                "is_correct": int(value) == solution_value,
-            }
-        )
-    return rows
-
-
 def _event_payload(
     record: dict[str, Any],
     *,
@@ -571,17 +316,6 @@ def _event_payload(
     }
 
 
-def _events_for_node(nodes: dict[int, dict[str, Any]], node_id: int) -> list[dict[str, Any]]:
-    events = []
-    current_id: int | None = node_id
-    while current_id is not None:
-        node = nodes[current_id]
-        if node["event"] is not None:
-            events.append(node["event"])
-        current_id = node["parent_id"]
-    return list(reversed(events))
-
-
 def _puzzle_payload(record: dict[str, Any]) -> dict[str, Any]:
     puzzle_cells = [-1 if value is None else value for value in record["puzzle"]["cells"]]
     solution = record["solution"]["cells"]
@@ -612,10 +346,6 @@ def _value_letter(record: dict[str, Any], value: int) -> str:
     return str(value + 1)
 
 
-def _load_tiny_predictor(model_path: str | Path) -> TinySoftmaxPredictor:
-    return TinySoftmaxPredictor(model_path)
-
-
 def _model_config_from_arg(value: str, *, device_name: str) -> dict[str, Any]:
     parts = value.split("=", 1)
     if len(parts) != 2 or not parts[0].strip() or not parts[1].strip():
@@ -634,77 +364,50 @@ def _model_config_from_arg(value: str, *, device_name: str) -> dict[str, Any]:
 
 def _predictor_for_path(model_path: Path, *, device_name: str) -> ValuePredictor:
     if model_path.suffix == ".json":
-        return _load_tiny_predictor(model_path)
+        return TinySoftmaxPredictor(model_path)
     if model_path.suffix == ".pt":
         return load_torch_predictor(model_path, device_name=device_name)
     raise ValueError(f"unsupported model path extension: {model_path}")
 
 
-def _default_model_configs(*, device_name: str) -> list[dict[str, Any]]:
-    candidates = [
-        (
-            "tiny-softmax",
-            "Tiny softmax",
-            "experiments/tiny_softmax_generated_20260613_model.json",
-            "tiny-softmax",
-            "Dependency-free baseline.",
-        ),
-        (
-            "mlp-original",
-            "MLP original",
-            "experiments/torch_mlp_generated_20260613_model.pt",
-            "torch-mlp",
-            "First PyTorch MLP.",
-        ),
-        (
-            "mlp-failure",
-            "MLP + failures",
-            "experiments/torch_mlp_generated_20260613_failure_augmented_model.pt",
-            "torch-mlp",
-            "Validation-failure augmented MLP.",
-        ),
-        (
-            "h256-champion",
-            "h256 champion",
-            "experiments/torch_mlp_h256_e20_failure_augmented_model.pt",
-            "torch-mlp",
-            "Current historical champion model.",
-        ),
+def frozen_models(manifest):
+    names = ["uniform-adaptive", "mlp-adaptive", "lcv-adaptive", "uniform-dfs8000"]
+    labels = ["Uniform legal", "Neural policy", "Least constraining", "Backtracking"]
+    model = load_torch_predictor(verified(manifest["checkpoint"]), device_name="cpu")
+    return [
+        dict(
+            id=spec["name"],
+            label=label,
+            max_search_events=16000,
+            temperature=manifest["temperature"],
+            predictor=model if spec["policy"] == "mlp" else spec["policy"],
+            **spec["settings"],
+        )
+        for spec, label in zip(demo_configs(manifest, names), labels)
     ]
-    configs: list[dict[str, Any]] = []
-    for model_id, label, path, family, notes in candidates:
-        model_path = Path(path)
-        if model_path.exists():
-            configs.append(
-                {
-                    "id": model_id,
-                    "label": label,
-                    "path": str(model_path),
-                    "family": family,
-                    "notes": notes,
-                    "predictor": _predictor_for_path(model_path, device_name=device_name),
-                    "strategy": "beam",
-                    "temperature": 1.5 if model_id in {"mlp-failure", "h256-champion"} else 1.0,
-                    "beam_width": 32 if model_id == "h256-champion" else 8,
-                    "max_nodes": 8000 if model_id == "h256-champion" else 2000,
-                    "max_events": 120,
-                }
+
+
+def replay_examples(manifest):
+    """Lead with short, successful retries from validation, then the demo boards."""
+    validation = read(verified(manifest["validation"]))
+    puzzles = {r["id"]: r for r in load_jsonl(verified(manifest["validation_data"]))}
+    examples = {}
+    for policy in ("uniform", manifest["selected"]):
+        result = validation["results"][policy + "-adaptive"]
+        # Archived runs contain aggregate results only.
+        if "records_file" not in result:
+            continue
+        with gzip.open(verified(result["records_file"]), "rt") as rows:
+            retries = (
+                r for r in map(json.loads, rows) if r["solved"] and len(r["adaptive_attempts"]) > 1
             )
-    configs.append(
-        {
-            "id": "oracle-debug",
-            "label": "Oracle debug",
-            "family": "debug",
-            "notes": "Shows the known solution path; not a trained model.",
-            "predictor": OraclePredictor(),
-            "strategy": "greedy",
-            "temperature": 1.0,
-            "beam_width": 4,
-            "max_nodes": 1000,
-            "max_events": 120,
-        }
-    )
-    return configs
+            shortest = min(retries, key=lambda r: r["nodes_expanded"], default=None)
+        if shortest:
+            key = shortest["id"]
+            examples[key] = puzzles[key]
+    for record in load_jsonl(verified(manifest["demo"])):
+        examples[record["id"]] = record
+    return list(examples.values())
 
 
 def _select_demo_records(
@@ -744,57 +447,65 @@ def _copy_static_assets(static_src: Path, output_dir: Path) -> None:
 
 
 def _slug(value: str) -> str:
-    return "".join(character.lower() if character.isalnum() else "-" for character in value).strip("-")
+    return "".join(character.lower() if character.isalnum() else "-" for character in value).strip(
+        "-"
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Generate a static side-by-side Wordoku simulator.")
-    parser.add_argument("raw_path", nargs="?", default=DEFAULT_RAW_PATH)
+    parser = argparse.ArgumentParser(
+        description="Generate a static side-by-side Wordoku simulator."
+    )
+    parser.add_argument("raw_path", nargs="?")
+    parser.add_argument("--manifest", default=MANIFEST)
+    parser.add_argument("--baseline", choices=["uniform", "lcv"], action="append", default=[])
     parser.add_argument("--output-dir", default=DEFAULT_OUTPUT_DIR)
     parser.add_argument("--limit", type=int, default=3)
-    parser.add_argument("--puzzle-id", action="append", default=[], help="Specific puzzle id to include")
+    parser.add_argument(
+        "--puzzle-id", action="append", default=[], help="Specific puzzle id to include"
+    )
     parser.add_argument("--model", action="append", default=[], help="Model as LABEL=PATH")
-    parser.add_argument("--strategy", choices=["greedy", "beam"], default=None)
+    parser.add_argument("--strategy", choices=["greedy", "beam", "backtrack"], default=None)
     parser.add_argument("--temperature", type=float, default=None)
     parser.add_argument("--beam-width", type=int, default=None)
     parser.add_argument("--max-nodes", type=int, default=None)
     parser.add_argument("--device", default="auto", help="auto, cpu, cuda, or mps")
-    parser.add_argument("--include-oracle", action="store_true", help="Add oracle/debug trace lane")
-    parser.add_argument("--oracle-only", action="store_true", help="Generate only the oracle/debug trace lane")
     args = parser.parse_args(argv)
 
     try:
         if args.limit < 1:
             raise ValueError("limit must be at least 1")
+        manifest = (
+            load_manifest(args.manifest)
+            if not args.raw_path or not (args.model or args.baseline)
+            else None
+        )
+        if manifest is not None:
+            check_replay_sources(manifest)
+        if args.raw_path:
+            available = list(load_jsonl(args.raw_path))
+        elif args.puzzle_id:
+            available = list(load_jsonl(verified(manifest["validation_data"])))
+        elif args.model or args.baseline:
+            available = list(load_jsonl(verified(manifest["demo"])))
+        else:
+            available = replay_examples(manifest)
         records = _select_demo_records(
-            list(load_jsonl(args.raw_path)),
+            available,
             limit=args.limit,
             puzzle_ids=args.puzzle_id,
         )
-        if args.oracle_only:
-            configs = [
-                {
-                    "id": "oracle-debug",
-                    "label": "Oracle debug",
-                    "family": "debug",
-                    "notes": "Known solution path.",
-                    "predictor": OraclePredictor(),
-                }
-            ]
-        elif args.model:
-            configs = [_model_config_from_arg(value, device_name=args.device) for value in args.model]
-            if args.include_oracle:
-                configs.append(
-                    {
-                        "id": "oracle-debug",
-                        "label": "Oracle debug",
-                        "family": "debug",
-                        "notes": "Known solution path.",
-                        "predictor": OraclePredictor(),
-                    }
-                )
-        else:
-            configs = _default_model_configs(device_name=args.device)
+        configs = [_model_config_from_arg(value, device_name=args.device) for value in args.model]
+        configs.extend(
+            dict(id=name, label=name, predictor=name, strategy="beam") for name in args.baseline
+        )
+        if not configs:
+            if any(
+                v is not None
+                for v in (args.strategy, args.temperature, args.beam_width, args.max_nodes)
+            ):
+                raise ValueError("override search settings only for explicit models or baselines")
+            configs = frozen_models(manifest)
         for config in configs:
             if args.strategy is not None:
                 config["strategy"] = args.strategy

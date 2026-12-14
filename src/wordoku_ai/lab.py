@@ -20,6 +20,8 @@ from typing import Any, Callable
 from urllib.parse import parse_qs, urlparse
 import uuid
 
+from wordoku_ai.benchmark import MANIFEST, check_replay_sources, load_manifest, read, verified
+from wordoku_ai.champion import demo_configs, frozen_result
 from wordoku_ai.data import load_jsonl
 from wordoku_ai.simulator import trace_record
 
@@ -95,6 +97,21 @@ def discover_model_registry(runs_dir: str | Path, experiments_dir: str | Path) -
             },
         )
 
+    frozen = experiments_dir / MANIFEST.relative_to("experiments")
+    if frozen.exists():
+        manifest = load_manifest(frozen)
+        validation = read(verified(manifest["validation"]))
+        for name, checkpoint in validation["checkpoints"].items():
+            path = verified(checkpoint)
+            log = read(verified(manifest["logs"][name]))
+            entry = _entry_for_model(registry, str(path), root_dir=root_dir)
+            entry.update(
+                label="H256 · train-only mining" if name == "augmented" else "H256 · base",
+                status="selected" if name == manifest["selected"] else "complete",
+                completed_epochs=log["completed_epochs"],
+                best_val_accuracy=log["best_val_accuracy"],
+            )
+
     for path in sorted(experiments_dir.rglob("*.pt")) if experiments_dir.exists() else []:
         key = str(path)
         matching_key = _matching_model_key(registry, path, root_dir)
@@ -115,6 +132,7 @@ def discover_model_registry(runs_dir: str | Path, experiments_dir: str | Path) -
     models = sorted(
         registry.values(),
         key=lambda item: (
+            item.get("status") != "selected",
             item.get("champion_solve_rate") is None,
             -(item.get("champion_solve_rate") or item.get("test_solve_rate") or 0),
             -(item.get("best_val_mrr") or item.get("best_val_accuracy") or 0),
@@ -161,6 +179,27 @@ def discover_model_differences(
     runs_dir = Path(runs_dir)
     experiments_dir = Path(experiments_dir)
     root = Path(project_root).resolve() if project_root is not None else experiments_dir.parent.resolve()
+    frozen = experiments_dir / MANIFEST.relative_to("experiments")
+    if frozen.exists():
+        manifest = load_manifest(frozen)
+        validation = read(verified(manifest["validation"]))
+        models = validation["checkpoints"]
+        name = validation["selected"]
+        other = next(k for k in models if k != name)
+        results = validation["results"]
+        selected, challenger = (results[f"{k}-adaptive"] for k in (name,other))
+        misses, others = set(selected["misses"]), set(challenger["misses"])
+        return dict(
+            validation_path=manifest["validation_data"]["path"],
+            baseline=dict(label=f"H256 {name}", model_path=models[name]["path"],
+                          solve_count=selected["solved_count"],record_count=selected["record_count"]),
+            challengers=[dict(label=f"H256 {other}",model_path=models[other]["path"],
+                              helps_baseline_count=len(misses-others), hurts_baseline_count=len(others-misses))],
+            interesting_puzzles=dict(disagreements=sorted(misses^others),
+                                     baseline_misses_helped=sorted(misses-others),none_solved=sorted(misses&others)),
+            union_gain_over_baseline=len(misses-others),
+            union_solved_count=selected["record_count"]-len(misses&others),
+            all_solved_count=selected["record_count"]-len(misses|others),none_solved_count=len(misses&others))
     baseline = latest_champion(experiments_dir)
     sweeps = discover_sweeps(runs_dir)
     reports = [_load_sweep_report(sweep, runs_dir, root) for sweep in sweeps]
@@ -300,18 +339,25 @@ def _load_sweep_report(sweep: JSON, runs_dir: Path, project_root: Path) -> JSON 
 
 
 def discover_paths(root_dir: str | Path | None = None) -> JSON:
-    """Find convenient raw JSONL files and train/val/test split directories."""
+    """Find convenient raw JSONL files and train/val split directories."""
     root = Path(root_dir or Path.cwd())
     raw_dir = root / "data" / "raw"
     processed_dir = root / "data" / "processed"
     raw_paths = [_display_path(path) for path in sorted(raw_dir.glob("*.jsonl"))] if raw_dir.exists() else []
+    if (root / MANIFEST).exists():
+        manifest = load_manifest(root / MANIFEST)
+        for key in ("demo", "validation_data"):
+            raw_paths.append(_display_path(verified(manifest[key])))
     split_dirs: list[str] = []
     if processed_dir.exists():
         for train_path in sorted(processed_dir.rglob("train.jsonl")):
             split_dir = train_path.parent
-            if (split_dir / "val.jsonl").exists() and (split_dir / "test.jsonl").exists():
+            if (split_dir / "val.jsonl").exists():
                 split_dirs.append(_display_path(split_dir))
     return {"raw_paths": raw_paths, "split_dirs": split_dirs}
+
+
+ARENA_DIFFICULTIES = {"easy", "medium", "hard", "target-23", "target-27", "target-32"}
 
 
 def discover_arena_puzzles(
@@ -320,13 +366,14 @@ def discover_arena_puzzles(
     project_root: str | Path,
     limit: int = 100,
     difficulty: str | None = None,
+    allowed_ids: set[str] | None = None,
 ) -> list[JSON]:
     """Return lightweight puzzle choices from a raw JSONL dataset."""
     limit = _positive_int(limit, "limit")
     if limit > 500:
         raise ValueError("limit must be at most 500")
-    if difficulty is not None and difficulty not in {"easy", "medium", "hard"}:
-        raise ValueError("difficulty must be easy, medium, or hard")
+    if difficulty is not None and difficulty not in ARENA_DIFFICULTIES:
+        raise ValueError("unknown puzzle difficulty")
     resolved = _resolve_project_file(raw_path, project_root, "raw_path")
     choices: list[JSON] = []
     scanned = 0
@@ -337,6 +384,8 @@ def discover_arena_puzzles(
         if not isinstance(record, dict):
             continue
         if difficulty and record.get("difficulty") != difficulty:
+            continue
+        if allowed_ids is not None and record["id"] not in allowed_ids:
             continue
         choices.append(_arena_puzzle_choice(record, index))
         if len(choices) >= limit:
@@ -356,8 +405,8 @@ def compare_arena(params: JSON, *, project_root: str | Path) -> JSON:
     model_a_label = _optional_text(params, "model_a_label") or _model_display_label(model_a_path)
     model_b_label = _optional_text(params, "model_b_label") or _model_display_label(model_b_path)
     strategy = _optional_text(params, "strategy") or "greedy"
-    if strategy not in {"greedy", "beam"}:
-        raise ValueError("strategy must be greedy or beam")
+    if strategy not in {"greedy", "beam", "adaptive_beam"}:
+        raise ValueError("strategy must be greedy, beam or adaptive_beam")
     beam_width = _positive_int(params.get("beam_width", 8), "beam_width")
     if beam_width > 64:
         raise ValueError("beam_width must be at most 64")
@@ -374,6 +423,16 @@ def compare_arena(params: JSON, *, project_root: str | Path) -> JSON:
     if max_events > 300:
         raise ValueError("max_events must be at most 300")
     device = _optional_text(params, "device") or "cpu"
+
+    adaptive = {}
+    source_warning = None
+    if strategy == "adaptive_beam":
+        manifest = load_manifest(project_root / MANIFEST)
+        source_warning = check_replay_sources(manifest)
+        adaptive = demo_configs(manifest, ["mlp-adaptive"])[0]["settings"]
+        max_steps = adaptive["max_steps"]
+        temperature = manifest["temperature"]
+        device = manifest["environment"]["device"]
 
     record, source_index = _select_arena_record(
         resolved_raw,
@@ -393,19 +452,11 @@ def compare_arena(params: JSON, *, project_root: str | Path) -> JSON:
             "max_events": max_events,
             "include_search": True,
             "max_search_events": 80,
+            "sample_each_attempt": True,
+            **adaptive,
         }
-        try:
-            trace_a = trace_record(record, predictor_a, **trace_kwargs)  # type: ignore[arg-type]
-            trace_b = trace_record(record, predictor_b, **trace_kwargs)  # type: ignore[arg-type]
-        except TypeError:
-            trace_kwargs.pop("include_search", None)
-            trace_kwargs.pop("max_search_events", None)
-            trace_a = trace_record(record, predictor_a, **trace_kwargs)  # type: ignore[arg-type]
-            trace_b = trace_record(record, predictor_b, **trace_kwargs)  # type: ignore[arg-type]
-        for trace in (trace_a, trace_b):
-            if "search_events" in trace and isinstance(trace.get("summary"), dict):
-                trace["summary"].setdefault("search_event_count", len(trace.get("search_events") or []))
-                trace["summary"].setdefault("search_events_truncated", False)
+        trace_a = trace_record(record, predictor_a, **trace_kwargs)
+        trace_b = trace_record(record, predictor_b, **{**trace_kwargs,"model_label":model_b_label})
     except ModuleNotFoundError as error:
         raise ValueError(f"Could not load model: {error}") from error
     except (OSError, ValueError) as error:
@@ -415,6 +466,7 @@ def compare_arena(params: JSON, *, project_root: str | Path) -> JSON:
     puzzle["source_index"] = source_index
     return {
         "payload_type": "wordoku_arena_compare",
+        "source_warning": source_warning,
         "generated_at": _now_iso(),
         "raw_path": raw_path,
         "puzzle": puzzle,
@@ -426,6 +478,7 @@ def compare_arena(params: JSON, *, project_root: str | Path) -> JSON:
             "max_steps": max_steps,
             "max_events": max_events,
             "device": device,
+            **adaptive,
         },
         "runs": [
             {
@@ -444,6 +497,18 @@ def compare_arena(params: JSON, *, project_root: str | Path) -> JSON:
 
 def latest_champion(experiments_dir: str | Path) -> JSON | None:
     experiments_dir = Path(experiments_dir)
+    frozen = experiments_dir / MANIFEST.relative_to("experiments")
+    if frozen.exists():
+        selected = frozen_result(frozen)
+        score = selected["result"]
+        return dict(
+            result_label="Frozen benchmark",
+            checkpoint_provenance=selected["checkpoint_provenance"],
+            source_path=str(frozen), model_path=selected["model"]["path"],
+            model_label="Neural policy", solver_summary=selected["summary"],
+            solved_count=score["solved_count"], record_count=score["record_count"],
+            solve_rate=score["solve_rate"], temperature=selected["solver"]["temperature"],
+        )
     champions = []
     for path in sorted(experiments_dir.glob("champion*.json")) if experiments_dir.exists() else []:
         data = _read_json(path)
@@ -479,6 +544,7 @@ def latest_champion(experiments_dir: str | Path) -> JSON | None:
     else:
         solver_summary = str(solver_strategy or "strategy")
     return {
+        "result_label": "Archived champion",
         "source_path": _display_path(path),
         "model_path": _nested_get(data, "model", "path"),
         "model_label": _champion_model_label(_nested_get(data, "model", "path") or "", _nested_get(data, "solver", "beam_width")),
@@ -535,6 +601,7 @@ def build_head_to_head_commands(params: JSON, runs_dir: str | Path, job_id: str)
             str(reports_dir),
             "--config",
             f"beam:{beam_width}:{max_nodes}",
+            "--prune-contradictions",
             "--temperature",
             str(temperature),
             "--device",
@@ -808,6 +875,17 @@ def make_handler(
             if route == "/":
                 self._send_text(INDEX_HTML.replace("__WORDOKU_LAB_TOKEN__", lab_token), "text/html; charset=utf-8")
                 return
+            assets = {"/replay/index.html":"text/html","/replay/styles.css":"text/css",
+                      "/replay/app.js":"application/javascript","/replay/simulator-data.js":"application/javascript"}
+            if route in assets:
+                name = Path(route).name
+                folder = "experiments/simulator" if name=="simulator-data.js" else "simulator_static"
+                path = effective_root / folder / name
+                if not path.is_file():
+                    self.send_error(HTTPStatus.NOT_FOUND, "Replay missing")
+                    return
+                self._send_text(path.read_text(),assets[route]+"; charset=utf-8")
+                return
             if route == "/styles.css":
                 self._send_text(STYLES_CSS, "text/css; charset=utf-8")
                 return
@@ -838,16 +916,17 @@ def make_handler(
                     difficulty = _query_optional(query, "difficulty") or None
                     if mode not in {"all", "disagreements", "baseline_misses_helped", "none_solved"}:
                         raise ValueError("mode must be all, disagreements, baseline_misses_helped, or none_solved")
-                    differences = discover_model_differences(runs_dir, experiments_dir, manager.project_root)
+                    allowed = None
+                    if mode != "all":
+                        differences = discover_model_differences(runs_dir, experiments_dir, manager.project_root)
+                        allowed = set(differences["interesting_puzzles"][mode])
                     puzzles = discover_arena_puzzles(
                         raw_path,
                         project_root=manager.project_root,
                         limit=limit,
                         difficulty=difficulty,
+                        allowed_ids=allowed,
                     )
-                    if mode != "all":
-                        allowed = set((differences.get("interesting_puzzles") or {}).get(mode) or [])
-                        puzzles = [puzzle for puzzle in puzzles if str(puzzle.get("id")) in allowed]
                 except (OSError, ValueError) as error:
                     self._send_json({"error": str(error)}, status=HTTPStatus.BAD_REQUEST)
                     return
@@ -961,8 +1040,6 @@ def serve(
     server = ThreadingHTTPServer((host, port), handler)
     url = f"http://{host}:{server.server_port}/"
     print(f"Wordoku Lab running at {url}")
-    print(f"X-Wordoku-Lab-Token: {lab_token}")
-    print("Use the token in the X-Wordoku-Lab-Token header for protected API requests.")
     print("Press Ctrl+C to stop.")
     try:
         server.serve_forever()
@@ -1031,8 +1108,8 @@ def _arena_puzzle_choice(record: JSON, source_index: int) -> JSON:
 
 
 def _select_arena_record(raw_path: Path, params: JSON, *, difficulty: str | None = None) -> tuple[JSON, int]:
-    if difficulty is not None and difficulty not in {"easy", "medium", "hard"}:
-        raise ValueError("difficulty must be easy, medium, or hard")
+    if difficulty is not None and difficulty not in ARENA_DIFFICULTIES:
+        raise ValueError("unknown puzzle difficulty")
     puzzle_id = _optional_text(params, "puzzle_id")
     puzzle_index_value = params.get("puzzle_index")
     random_requested = _parse_bool(params.get("random", False), "random")
@@ -1363,7 +1440,7 @@ INDEX_HTML = """<!doctype html>
         <h1>Wordoku Lab</h1>
       </div>
       <aside class="champion-strip" aria-live="polite">
-        <span class="panel-label">Current champion</span>
+        <span class="panel-label" id="champion-label">Solver result</span>
         <strong id="champion-rate">Loading</strong>
         <span id="champion-detail">Reading local experiments</span>
         <small id="champion-meta">No champion loaded yet.</small>
@@ -1371,7 +1448,8 @@ INDEX_HTML = """<!doctype html>
     </header>
 
     <nav class="tabs" aria-label="Lab sections">
-      <button class="tab-button active" type="button" data-tab="arena">Arena</button>
+      <button class="tab-button active" type="button" data-tab="replay">Search replay</button>
+      <button class="tab-button" type="button" data-tab="arena">Arena</button>
       <button class="tab-button" type="button" data-tab="models">Models</button>
       <button class="tab-button" type="button" data-tab="experiments">Experiments</button>
       <button class="tab-button" type="button" data-tab="activity">Sweeps & jobs</button>
@@ -1379,7 +1457,10 @@ INDEX_HTML = """<!doctype html>
     </nav>
 
     <main id="main">
-      <section class="tab-panel active" id="panel-arena" data-panel="arena" aria-labelledby="arena-title">
+      <section class="tab-panel active" id="panel-replay" data-panel="replay">
+        <iframe title="Step through the search" src="/replay/index.html"></iframe>
+      </section>
+      <section class="tab-panel" id="panel-arena" data-panel="arena" aria-labelledby="arena-title">
         <div class="arena-layout">
           <aside class="panel control-panel">
             <div class="section-head compact">
@@ -1391,9 +1472,9 @@ INDEX_HTML = """<!doctype html>
             <form id="arena-form" class="lab-form">
               <label title="Which file of puzzles to pull from">Puzzle dataset<select name="raw_path" required><option value="">Loading datasets...</option></select></label>
               <div class="form-row two-tight">
-                <label>Difficulty<select name="difficulty"><option value="">Any</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label>
-                <label title="Filter to puzzles where the tracked models behave differently (based on validation results)">Puzzle set<select name="mode"><option value="all">All puzzles</option><option value="disagreements">Where the models disagree</option><option value="baseline_misses_helped">Champion missed, challenger solved</option><option value="none_solved">Solved by none</option></select></label>
-                <label title="Fix the random pick so it's repeatable">Seed<input name="seed" placeholder="optional"></label>
+                <label>Difficulty<select name="difficulty"><option value="">Any</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option><option value="target-32">Target 32 clues</option><option value="target-27">Target 27 clues</option><option value="target-23">Target 23 clues</option></select></label>
+                <label title="Filter to puzzles where the tracked models behave differently (based on validation results)">Puzzle set<select name="mode"><option value="all">All puzzles</option><option value="disagreements">Where the models disagree</option><option value="baseline_misses_helped">Selected model missed, other model solved</option><option value="none_solved">Solved by none</option></select></label>
+                <label title="Fix the random pick so it's repeatable">Seed<input name="seed" type="number" step="1" placeholder="optional"></label>
               </div>
               <label>Puzzle<select name="puzzle_index" id="arena-puzzle-select" disabled><option value="">Choose a dataset first</option></select></label>
               <div class="model-pair">
@@ -1401,12 +1482,12 @@ INDEX_HTML = """<!doctype html>
                 <label>Model B<select name="model_b_path" required></select></label>
               </div>
               <div class="form-row three">
-                <label title="Greedy = always take the top guess. Beam = keep several candidate boards and explore them in parallel (more thorough).">Strategy<select name="strategy"><option value="greedy">Greedy</option><option value="beam" selected>Beam</option></select></label>
+                <label title="Greedy = always take the top guess. Beam = keep several candidate boards and explore them in parallel (more thorough).">Strategy<select name="strategy"><option value="greedy">Greedy</option><option value="beam" selected>Beam</option><option value="adaptive_beam">Adaptive (32, 64, 128)</option></select></label>
                 <label title="How many candidate boards beam search keeps at once. Higher = more thorough but slower.">Beam width<input name="beam_width" type="number" min="1" max="64" value="8"></label>
-                <label title="Safety cap on how many board states the search may explore before giving up.">Max nodes<input name="max_nodes" type="number" min="1" max="20000" value="2000"></label>
+                <label title="Safety cap on how many board states the search may explore before giving up.">Max nodes<input name="max_nodes" type="number" min="1" max="20000" value="500"></label>
               </div>
               <div class="form-row three">
-                <label title="Higher temperature spreads out the model's guesses (more exploratory); lower makes it more confident in its top pick.">Temperature<input name="temperature" type="number" min="0.01" max="10" step="0.05" value="1.0"></label>
+                <label title="Higher temperature spreads out the model's guesses (more exploratory); lower makes it more confident in its top pick.">Temperature<input name="temperature" type="number" min="0.01" max="10" step="0.01" value="1.0"></label>
                 <label title="Maximum number of cells to fill before stopping">Steps<input name="max_steps" type="number" min="1" max="200" value="81"></label>
                 <label title="cpu, or cuda if a GPU is available">Device<input name="device" value="cpu"></label>
               </div>
@@ -1451,9 +1532,9 @@ INDEX_HTML = """<!doctype html>
               <label>Model A<select name="model_a_path" required></select></label>
               <label>Model B<select name="model_b_path" required></select></label>
               <label title="Puzzle file to compare against">Puzzle dataset<select name="raw_path" required><option value="">Loading datasets...</option></select></label>
-              <label title="Optional JSONL of exact puzzle IDs to compare">Limit to these puzzles<input name="ids_from_examples" list="split-files" placeholder="data/processed/.../test.jsonl"></label>
-              <div class="form-row two-tight"><label title="Beam width for comparison runs">Beam width<input name="beam_width" type="number" min="1" value="8"></label><label title="Maximum nodes allowed during search">Max nodes<input name="max_nodes" type="number" min="1" value="2000"></label></div>
-              <div class="form-row two-tight"><label title="Temperature for comparison runs">Temperature<input name="temperature" type="number" min="0.01" step="0.05" value="1.0"></label><label title="Maximum number of puzzles to compare">Limit<input name="limit" type="number" min="1" placeholder="optional"></label></div>
+              <label title="Optional JSONL of exact puzzle IDs to compare">Limit to these puzzles<input name="ids_from_examples" list="split-files" placeholder="data/processed/.../val.jsonl"></label>
+              <div class="form-row two-tight"><label title="Beam width for comparison runs">Beam width<input name="beam_width" type="number" min="1" value="8"></label><label title="Maximum nodes allowed during search">Max nodes<input name="max_nodes" type="number" min="1" value="500"></label></div>
+              <div class="form-row two-tight"><label title="Temperature for comparison runs">Temperature<input name="temperature" type="number" min="0.01" step="0.01" value="1.0"></label><label title="Maximum number of puzzles to compare">Limit<input name="limit" type="number" min="1" placeholder="optional"></label></div>
               <label title="Compute device to use">Device<input name="device" value="cpu"></label>
               <button class="primary" type="submit">Launch comparison</button>
               <p class="form-status" id="h2h-status" role="status"></p>
@@ -1462,9 +1543,9 @@ INDEX_HTML = """<!doctype html>
           <section class="panel form-card" aria-labelledby="train-title">
             <div class="section-head"><div><p class="eyebrow">Training</p><h2 id="train-title">Train a new model</h2></div></div>
             <form id="train-form" class="lab-form">
-              <label title="Folder containing train/validation/test split files">Training-data folder<input name="splits_dir" list="split-dirs" placeholder="data/processed/..._splits" required></label>
+              <label title="Folder containing train/validation split files">Training-data folder<input name="splits_dir" list="split-dirs" placeholder="data/processed/..._splits" required></label>
               <div class="form-row two-tight"><label title="Number of training passes over the dataset">Epochs<input name="epochs" type="number" min="1" value="5"></label><label title="How many puzzles per update step">Batch size<input name="batch_size" type="number" min="1" value="256"></label></div>
-              <div class="form-row two-tight"><label title="Step size for weight updates">Learning rate<input name="learning_rate" type="number" min="0.000001" step="0.0001" value="0.001"></label><label title="How much ranking loss to mix into checkpoint selection">Ranking weight<input name="ranking_weight" type="number" min="0" step="0.05" value="0.0"></label></div>
+              <div class="form-row two-tight"><label title="Step size for weight updates">Learning rate<input name="learning_rate" type="number" min="0.000001" step="0.000001" value="0.001"></label><label title="How much ranking loss to mix into checkpoint selection">Ranking weight<input name="ranking_weight" type="number" min="0" step="0.05" value="0.0"></label></div>
               <label title="Metric used to choose which checkpoint to keep">Checkpoint metric<select name="checkpoint_metric"><option value="val_accuracy">validation accuracy</option><option value="val_mrr">validation ranking (MRR)</option></select></label>
               <label title="Filename prefix for saved outputs">Output prefix<input name="output_prefix" value="lab_h256_candidate"></label>
               <label title="Compute device to use">Device<input name="device" value="cpu"></label>
@@ -1497,7 +1578,7 @@ INDEX_HTML = """<!doctype html>
 
 STYLES_CSS = """:root {
   color-scheme: light;
-  --bg: #f4f1ea;
+  --bg: #f6f4ee;
   --surface: #fffdf8;
   --surface-strong: #f8f3e8;
   --surface-ink: #25241f;
@@ -1513,21 +1594,19 @@ STYLES_CSS = """:root {
   --bad-soft: #f2dede;
   --warn: #a45b12;
   --focus: #1f6feb;
-  --shadow: 0 6px 18px rgba(32, 32, 29, 0.06);
-  --radius: 14px;
-  --radius-sm: 10px;
+  --shadow: none;
+  --radius: 8px;
+  --radius-sm: 6px;
   font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html,body {overflow-x:clip}
+iframe {width:100%;border:0;display:block;height:1040px}
+@media (max-width:660px) {iframe {height:1780px}}
 body {
   margin: 0;
   min-height: 100dvh;
-  background:
-    radial-gradient(rgba(32, 32, 29, 0.045) 1.2px, transparent 1.4px),
-    radial-gradient(circle at top right, rgba(26, 71, 166, 0.08), transparent 32rem),
-    var(--bg);
-  background-size: 18px 18px, auto, auto;
+  background:var(--bg);
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
@@ -1540,21 +1619,22 @@ button:active { transform: translateY(1px); }
 button:focus-visible, select:focus-visible, input:focus-visible, .skip-link:focus-visible { outline: 3px solid color-mix(in srgb, var(--focus) 45%, transparent); outline-offset: 2px; }
 .skip-link { position: fixed; left: 16px; top: 12px; z-index: 10; transform: translateY(-180%); background: var(--ink); color: var(--surface); padding: 8px 12px; border-radius: var(--radius-sm); }
 .skip-link:focus { transform: translateY(0); }
+#arena-form label[hidden] { display: none; }
 .shell { width: min(1480px, calc(100% - 32px)); margin: 0 auto; padding: 22px 0 40px; }
 .topbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 420px); gap: 18px; align-items: end; margin-bottom: 14px; }
 .brand-block { min-width: 0; }
-.eyebrow { margin: 0 0 4px; color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.eyebrow { margin: 0 0 4px; color: var(--accent); font-size: 11px; font-weight: 700;  text-transform: none; }
 h1, h2, h3, p { margin-top: 0; }
 h1 { margin-bottom: 6px; font-size: clamp(1.6rem, 2.4vw, 2rem); line-height: 1.04; letter-spacing: -0.02em; }
 h2 { margin-bottom: 4px; font-size: clamp(1.05rem, 1.6vw, 1.45rem); line-height: 1.08; letter-spacing: -0.02em; }
-h3 { margin-bottom: 10px; color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; }
+h3 { margin-bottom: 10px; color: var(--muted); font-size: 0.78rem; text-transform: none;  }
 .lede { max-width: 68ch; margin-bottom: 0; color: var(--muted); font-size: 0.98rem; line-height: 1.45; text-wrap: pretty; }
 .champion-strip, .panel { border: 1px solid var(--line); border-radius: var(--radius); background: rgba(255, 253, 248, 0.94); box-shadow: var(--shadow); }
 .champion-strip { display: grid; gap: 3px; padding: 12px 14px; }
 .panel-label, .muted, .list small { color: var(--muted); }
 .champion-strip strong { font: 700 2rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--accent); letter-spacing: -0.05em; }
 .champion-strip small { color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tabs { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 6px; margin-bottom: 14px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); background: rgba(244, 241, 234, 0.88); backdrop-filter: blur(10px); }
+.tabs { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 6px; margin-bottom: 14px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); background:var(--bg);flex-wrap:wrap; }
 .tab-button { background: transparent; color: var(--muted); border-color: transparent; }
 .tab-button.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
 .refresh { margin-left: auto; }
@@ -1599,7 +1679,9 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px c
 .branch-card { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 11px; background: var(--surface); display: grid; gap: 8px; }
 .branch-card header { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
 .branch-card strong { font-size: 0.95rem; }
-.branch-list { display: grid; gap: 6px; }
+.branch-list { display: grid; gap: 6px; max-height: 22rem; overflow-y: auto; }
+.branch-card details { padding: 8px 0; }
+.branch-card summary { cursor: pointer; }
 .branch-row { font: 11px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); }
 .arena-boards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .run-panel { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
@@ -1647,7 +1729,8 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px c
   .arena-empty { min-height: 320px; }
 }
 @media (max-width: 680px) {
-  .shell { width: min(100% - 20px, 1480px); padding-top: 14px; }
+  #arena-form label[hidden] { display: none; }
+.shell { width: min(100% - 20px, 1480px); padding-top: 14px; }
   .tabs { overflow-x: auto; align-items: stretch; }
   .refresh { margin-left: 0; }
   .metric-grid, .form-row, .form-row.two-tight, .form-row.three { grid-template-columns: 1fr; }
@@ -1689,7 +1772,7 @@ async function refreshAll() {
     renderJobs(jobs.jobs);
     hydrateForms();
     renderDifferenceSummary();
-    maybeAutoLoadArenaPuzzles();
+    if (document.querySelector('[data-panel="arena"].active')) maybeAutoLoadArenaPuzzles();
   } catch (err) {
     $('model-list').innerHTML = `<div class="error">${esc(err.message)}</div>`;
   }
@@ -1700,6 +1783,7 @@ function renderOverview(data) {
   $('sweep-count').textContent = data.sweep_count;
   $('job-count').textContent = data.running_jobs;
   const champ = data.champion;
+  $('champion-label').textContent = champ ? champ.result_label : 'Solver result';
   if (!champ) {
     $('champion-rate').textContent = 'None';
     $('champion-detail').textContent = 'No champion JSON found';
@@ -1708,7 +1792,8 @@ function renderOverview(data) {
   }
   $('champion-rate').textContent = fmtPct(champ.solve_rate);
   $('champion-detail').textContent = `${champ.solved_count}/${champ.record_count} solved`;
-  $('champion-meta').textContent = `${champ.model_label || champ.model_path} · ${champ.solver_summary || 'strategy'}`;
+  const legacy = champ.checkpoint_provenance === 'legacy_unhashed' ? ' · Legacy checkpoint without a training input hash' : '';
+  $('champion-meta').textContent = `${champ.model_label || champ.model_path} · ${champ.solver_summary || 'strategy'}${legacy}`;
 }
 
 function renderModels(models) {
@@ -1717,7 +1802,7 @@ function renderModels(models) {
     <summary title="${esc(decodeModelTitle(m.label))}"><strong>${esc(m.label)}</strong>${tagHtml(modelStatus(m), modelStatus(m))}</summary>
     <div class="meta">
       <span title="How often it predicts the right letter for a single cell, on the validation split">validation accuracy ${fmtPct(m.best_val_accuracy)}</span>
-      <span title="Same, on the held-out test split">test accuracy ${fmtPct(m.test_accuracy)}</span>
+      <span title="Historical run log">${m.test_accuracy == null ? "" : "Retrospective test accuracy " + fmtPct(m.test_accuracy)}</span>
       <span title="Number of training passes over the data">${m.completed_epochs || '-'} epochs</span>
     </div>
     <code class="path">${esc(m.model_path)}</code>
@@ -1725,7 +1810,7 @@ function renderModels(models) {
 }
 
 function modelStatus(m) {
-  if (m.champion_solve_rate != null || m.status === 'champion') return 'champion';
+  if (m.champion_solve_rate != null || m.status === 'champion') return 'archived champion';
   if (m.duplicate_level === 'near_duplicate') return 'near-dup';
   if (m.status) return m.status;
   if (m.model_exists) return 'checkpoint';
@@ -1743,7 +1828,13 @@ function tagTitle(status) {
   const beam = text.match(/^beam(\\d+)$/i);
   if (beam) return `beam width ${beam[1]}`;
   const adaptive = text.match(/^adaptive-(.+)$/i);
-  if (adaptive) return `adaptive beam ${adaptive[1].split('-').join('→')}`;
+  if (adaptive) {
+    const attempts = [...text.matchAll(/-([0-9]+)-cap([0-9]+)(?:-([0-9.e+-]+)s)?/gi)];
+    if (!attempts.length) return `adaptive beam ${adaptive[1].split('-').join('→')}`;
+    const steps = attempts.map(([, width, nodes, seconds]) =>
+      `${width} (${nodes} nodes${seconds ? `, ${seconds} s` : ''})`);
+    return `adaptive beam ${steps.join(' → ')}`;
+  }
   return mapping[status] || status || '';
 }
 
@@ -1801,14 +1892,14 @@ function renderJobs(jobs) {
 }
 
 function hydrateForms() {
-  const options = state.models.map((m) => `<option value="${esc(m.model_path)}" title="${esc(m.model_path)}">${esc(modelOptionText(m))}</option>`).join('');
+  const options = state.models.filter(m => m.model_exists).map((m) => `<option value="${esc(m.model_path)}" title="${esc(m.model_path)}">${esc(modelOptionText(m))}</option>`).join('');
   document.querySelectorAll('select[name="model_a_path"], select[name="model_b_path"]').forEach((el) => {
     const current = el.value;
     el.innerHTML = options;
     if (current) el.value = current;
     else if (el.name === 'model_a_path' && state.differences?.baseline?.model_path) el.value = state.differences.baseline.model_path;
-    else if (el.name === 'model_b_path' && state.differences?.challengers?.length) el.value = state.differences.challengers[0].model_path;
-    else if (el.name === 'model_b_path' && state.models.length > 1) el.value = state.models[1].model_path;
+    else if (el.name === 'model_b_path' && modelByPath(state.differences?.challengers?.[0]?.model_path)?.model_exists) el.value = state.differences.challengers[0].model_path;
+    else if (el.name === 'model_b_path' && el.options.length > 1) el.selectedIndex = 1;
   });
   const rawOptions = `<option value="">Choose dataset</option>` + state.paths.raw_paths.map((p) => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
   document.querySelectorAll('select[name="raw_path"]').forEach((raw) => {
@@ -1819,9 +1910,30 @@ function hydrateForms() {
   });
   $('raw-paths').innerHTML = state.paths.raw_paths.map((p) => `<option value="${esc(p)}"></option>`).join('');
   $('split-dirs').innerHTML = state.paths.split_dirs.map((p) => `<option value="${esc(p)}"></option>`).join('');
-  $('split-files').innerHTML = state.paths.split_dirs.flatMap((p) => [`${p}/val.jsonl`, `${p}/test.jsonl`]).map((p) => `<option value="${esc(p)}"></option>`).join('');
+  $('split-files').innerHTML = state.paths.split_dirs.map((p) => `${p}/val.jsonl`).map((p) => `<option value="${esc(p)}"></option>`).join('');
+  syncArenaSettings();
   const split = document.querySelector('input[name="splits_dir"]');
   if (!split.value && state.paths.split_dirs.length) split.value = state.paths.split_dirs[state.paths.split_dirs.length - 1];
+}
+
+function syncArenaSettings() {
+  const fields = $('arena-form').elements;
+  const diff = state.differences;
+  const filtered = fields.mode.value !== 'all' && diff?.validation_path;
+  if (filtered) {
+    fields.raw_path.value = diff.validation_path;
+    fields.model_a_path.value = diff.baseline.model_path;
+    fields.model_b_path.value = diff.challengers[0].model_path;
+    fields.strategy.value = 'adaptive_beam';
+  }
+  for (const key of ['raw_path', 'model_a_path', 'model_b_path', 'strategy']) {
+    fields[key].disabled = Boolean(filtered);
+  }
+  const adaptive = fields.strategy.value === 'adaptive_beam';
+  for (const key of ['beam_width','max_nodes','temperature','max_steps','device']) {
+    fields[key].closest('label').hidden = adaptive;
+    fields[key].disabled = adaptive;
+  }
 }
 
 function arenaPuzzleKey(data) {
@@ -1837,7 +1949,13 @@ function maybeAutoLoadArenaPuzzles() {
 }
 
 function formData(form) {
-  return Object.fromEntries(new FormData(form).entries());
+  const data = Object.fromEntries(new FormData(form).entries());
+  if (form.id === 'arena-form' && data.mode !== 'all') {
+    for (const key of ['raw_path', 'model_a_path', 'model_b_path', 'strategy']) {
+      data[key] = form.elements[key].value;
+    }
+  }
+  return data;
 }
 
 async function submitForm(formId, endpoint, statusId) {
@@ -1875,13 +1993,17 @@ async function loadArenaPuzzles({ randomize = false } = {}) {
     const qs = new URLSearchParams({ raw_path: data.raw_path || '', limit: '120', mode: data.mode || 'all' });
     if (data.difficulty) qs.set('difficulty', data.difficulty);
     const result = await api(`/api/arena/puzzles?${qs.toString()}`);
+    if (key !== arenaPuzzleKey(formData(form))) return;
     state.arena.puzzles = result.puzzles;
     state.arena.puzzleKey = key;
     select.disabled = !result.puzzles.length;
     select.innerHTML = result.puzzles.length
       ? result.puzzles.map((p) => `<option value="${p.source_index}">${esc(p.id)} · ${esc(p.display_word || p.word || 'WORDOKU')} · ${esc(p.difficulty)} · ${p.blank_count} blanks</option>`).join('')
       : '<option value="">No matching puzzles</option>';
-    if (result.puzzles.length && randomize) select.selectedIndex = Math.floor(Math.random() * result.puzzles.length);
+    if (result.puzzles.length && randomize && data.mode !== 'all') {
+      const index = data.seed === '' ? Math.floor(Math.random() * result.puzzles.length) : Math.abs(Number(data.seed)) % result.puzzles.length;
+      select.selectedIndex = index;
+    }
     status.textContent = result.puzzles.length ? `${result.puzzles.length} puzzles loaded` : 'No matching puzzles found';
   } catch (err) {
     status.innerHTML = `<span class="error">${esc(err.message)}</span>`;
@@ -1893,14 +2015,24 @@ async function loadArenaPuzzles({ randomize = false } = {}) {
 async function submitArena(randomize = false) {
   const status = $('arena-status');
   const data = formData($('arena-form'));
-  if (randomize) { data.random = true; delete data.puzzle_index; }
+  if (!data.puzzle_index || arenaPuzzleKey(data) !== state.arena.puzzleKey) {
+    status.textContent = 'Choose a matching puzzle to compare.';
+    return;
+  }
+  if (randomize && data.mode === 'all') { data.random = true; delete data.puzzle_index; }
   status.textContent = 'Tracing both models...';
   try {
     const result = await api('/api/arena/compare', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
     state.arena.payload = result.arena;
+    const index = result.arena.puzzle.source_index;
+    const selected = $('arena-puzzle-select');
+    if (![...selected.options].some(option => Number(option.value) === index)) {
+      selected.add(new Option(result.arena.puzzle.id, index));
+    }
+    selected.value = String(index);
     state.arena.step = 0;
     stopArenaPlayback();
-    status.textContent = 'Arena trace ready';
+    status.textContent = result.arena.source_warning || 'Arena trace ready';
     renderArena();
   } catch (err) {
     status.innerHTML = `<span class="error">${esc(err.message)}</span>`;
@@ -1912,16 +2044,26 @@ function renderArena() {
   if (!payload) return;
   const maxStep = Math.max(...payload.runs.map((r) => (r.trace.events || []).length), 0);
   const puzzle = payload.puzzle;
-  const diverge = divergenceSet(payload, state.arena.step);
   const speedValue = 120 + 1200 - state.arena.speed;
   $('arena-result').className = 'arena-stage';
   $('arena-result').innerHTML = `<div class="arena-toolbar">
-    <div><strong>${esc(puzzle.id)}</strong><div class="meta"><span>${esc(puzzle.display_word || puzzle.word || 'WORDOKU')}</span><span>${esc(puzzle.difficulty)}</span><span>${puzzle.blank_count} blanks</span><span>step ${state.arena.step}/${maxStep}</span>${diverge.size ? `<span>${diverge.size} cells differ</span>` : ''}</div></div>
-    <div class="controls"><button class="secondary" type="button" data-arena="reset">Reset</button><button class="secondary" type="button" data-arena="prev">Back</button><button class="primary" type="button" data-arena="play">${state.arena.playing ? 'Pause' : 'Play'}</button><button class="secondary" type="button" data-arena="next">Next</button><button class="secondary" type="button" data-arena="end">End</button><label class="arena-speed"><span>Speed</span><input type="range" min="120" max="1200" step="40" value="${speedValue}" data-arena-speed aria-label="Playback speed"></label></div>
-  </div>${comparisonHtml(payload)}<div class="arena-boards">${payload.runs.map((run) => runPanelHtml(run, state.arena.step, diverge)).join('')}</div>`;
+    <div><strong>${esc(puzzle.id)}</strong><div class="meta"><span>${esc(puzzle.display_word || puzzle.word || 'WORDOKU')}</span><span>${esc(puzzle.difficulty)}</span><span>${puzzle.blank_count} blanks</span><span id="arena-step"></span><span id="arena-differences"></span></div></div>
+    <div class="controls"><button class="secondary" type="button" data-arena="reset">Reset</button><button class="secondary" type="button" data-arena="prev">Back</button><button class="primary" type="button" data-arena="play">Play</button><button class="secondary" type="button" data-arena="next">Next</button><button class="secondary" type="button" data-arena="end">End</button><label class="arena-speed"><span>Speed</span><input type="range" min="120" max="1200" step="40" value="${speedValue}" data-arena-speed aria-label="Playback speed"></label></div>
+  </div>${comparisonHtml(payload)}<div class="arena-boards" id="arena-boards"></div>`;
   $('arena-result').querySelectorAll('button[data-arena]').forEach((button) => button.addEventListener('click', () => arenaAction(button.dataset.arena, maxStep)));
   const speedEl = $('arena-result').querySelector('[data-arena-speed]');
   if (speedEl) speedEl.addEventListener('input', () => { state.arena.speed = Number(speedEl.min) + Number(speedEl.max) - Number(speedEl.value); if (state.arena.playing) restartArenaTimer(); });
+  renderArenaStep();
+}
+
+function renderArenaStep() {
+  const { payload, step, playing } = state.arena;
+  const maxStep = Math.max(...payload.runs.map((r) => (r.trace.events || []).length), 0);
+  const diverge = divergenceSet(payload, step);
+  $('arena-step').textContent = `step ${step}/${maxStep}`;
+  $('arena-differences').textContent = diverge.size ? `${diverge.size} cells differ` : '';
+  $('arena-result').querySelector('[data-arena="play"]').textContent = playing ? 'Pause' : 'Play';
+  $('arena-boards').innerHTML = payload.runs.map((run) => runPanelHtml(run, step, diverge)).join('');
 }
 
 function boardAtStep(run, step) {
@@ -1966,9 +2108,9 @@ function renderDifferenceSummary() {
   const challenger = (diff.challengers || [])[0] || {};
   panel.className = 'diff-summary';
   const challengerBits = challenger.label
-    ? `<span>best challenger: ${esc(challenger.label)}</span><span>+${challenger.helps_baseline_count ?? 0} it adds</span><span>−${challenger.hurts_baseline_count ?? 0} it loses</span><span>+${diff.union_gain_over_baseline ?? 0} combined</span>`
+    ? `<span>Comparison: ${esc(challenger.label)}</span><span>+${challenger.helps_baseline_count ?? 0} it adds</span><span>−${challenger.hurts_baseline_count ?? 0} it loses</span><span>+${diff.union_gain_over_baseline ?? 0} combined</span>`
     : '<span>no challengers found</span>';
-  panel.innerHTML = `<p class="eyebrow">Champion vs challengers · validation</p><strong>${esc(baseline.label || 'Baseline')}</strong><div class="meta"><span>${baseline.solve_count ?? 0}/${baseline.record_count ?? 0} solved</span>${challengerBits}</div>`;
+  panel.innerHTML = `<p class="eyebrow">Adaptive search on validation</p><strong>${esc(baseline.label || 'Baseline')}</strong><div class="meta"><span>${baseline.solve_count ?? 0}/${baseline.record_count ?? 0} solved</span>${challengerBits}</div>`;
 }
 
 function runStats(run) {
@@ -2009,14 +2151,24 @@ function branchInsightHtml(payload) {
 function branchCardHtml(run) {
   const summary = run.trace.summary || {};
   const searchEvents = run.trace.search_events || [];
-  const first = searchEvents[0];
-  const rows = searchEvents.slice(0, 4).map((event) => {
-    const top = (event.top_candidates || []).slice(0, 3).map((cand) => `${esc(cand.letter)} ${((cand.probability || 0) * 100).toFixed(1)}%`).join(' · ');
-    const cell = event.row == null || event.col == null ? 'no cell' : `r${event.row + 1}/c${event.col + 1}`;
-    return `<div class="branch-row">${cell} · ${esc(event.status || 'expand')} · ${top || 'no ranked candidates'} · ${event.children ? event.children.length : 0} children</div>`;
+  const attempts = summary.adaptive_attempts || [summary];
+  const sections = attempts.map((attempt, index) => {
+    const events = searchEvents.filter(event => event.attempt === index + 1);
+    const width = attempt.beam_width ? ` · Beam ${attempt.beam_width}` : '';
+    const rows = events.map((event, i) => {
+      const gap = i ? event.sequence - events[i - 1].sequence - 1 : 0;
+      const skipped = gap ? `<small>${gap} events omitted</small>` : '';
+      const choices = event.top_candidates.map(cand =>
+        `${esc(cand.letter)} ${(cand.probability * 100).toFixed(1)}%`).join(' · ');
+      const action = event.type === 'prune' ? 'Dead end' : choices;
+      return `${skipped}<div class="branch-row">#${event.sequence} · R${event.row + 1} C${event.col + 1} · ${action}</div>`;
+    }).join('');
+    const outcome = attempt.status === 'solved' ? 'Solved' : 'Unsolved';
+    return `<details><summary>Attempt ${index + 1}${width} · ${outcome} · ${attempt.nodes_expanded} expansions</summary>
+      <div class="branch-list">${rows}</div></details>`;
   }).join('');
-  const firstStatus = first ? `First search: r${first.row == null ? '?' : first.row + 1}/c${first.col == null ? '?' : first.col + 1}` : 'No search events captured';
-  return `<article class="branch-card"><header><strong>${esc(run.model.label)}</strong>${tagHtml(summary.status || 'ready', summary.status || 'ready')}</header><div class="meta"><span>${summary.solved ? 'solved' : `${summary.filled_count ?? 0} filled`}</span><span>${summary.model_calls ?? 0} calls</span><span>${summary.nodes_expanded ?? 0} nodes</span><span>${searchEvents.length} search events</span></div><small>${esc(firstStatus)}</small>${rows ? `<div class="branch-list">${rows}</div>` : ''}</article>`;
+  return `<article class="branch-card"><header><strong>${esc(run.model.label)}</strong></header>
+    <div class="meta"><span>${summary.model_calls} calls</span><span>${summary.nodes_expanded} expansions</span></div>${sections}</article>`;
 }
 
 function remainingBlanks(board) {
@@ -2043,13 +2195,13 @@ function setArenaStep(step) {
   if (!payload) return;
   const maxStep = Math.max(...payload.runs.map((r) => (r.trace.events || []).length), 0);
   state.arena.step = Math.max(0, Math.min(step, maxStep));
-  renderArena();
+  renderArenaStep();
 }
 
 function toggleArenaPlayback() {
-  if (state.arena.playing) { stopArenaPlayback(); renderArena(); return; }
+  if (state.arena.playing) { stopArenaPlayback(); renderArenaStep(); return; }
   state.arena.playing = true;
-  renderArena();
+  renderArenaStep();
   startArenaTimer();
 }
 
@@ -2057,9 +2209,9 @@ function startArenaTimer() {
   state.arena.timer = setInterval(() => {
     const payload = state.arena.payload;
     const maxStep = Math.max(...payload.runs.map((r) => (r.trace.events || []).length), 0);
-    if (state.arena.step >= maxStep) { stopArenaPlayback(); renderArena(); return; }
+    if (state.arena.step >= maxStep) { stopArenaPlayback(); renderArenaStep(); return; }
     state.arena.step += 1;
-    renderArena();
+    renderArenaStep();
   }, state.arena.speed);
 }
 
@@ -2109,6 +2261,8 @@ function rankingsHtml(event) {
 }
 
 function setActiveTab(name) {
+  if (name === "arena") maybeAutoLoadArenaPuzzles();
+  if (state.arena.playing) toggleArenaPlayback();
   document.querySelectorAll('[data-tab]').forEach((button) => button.classList.toggle('active', button.dataset.tab === name));
   document.querySelectorAll('[data-panel]').forEach((panel) => panel.classList.toggle('active', panel.dataset.panel === name));
 }
@@ -2122,8 +2276,14 @@ $('arena-random').addEventListener('click', async () => { await loadArenaPuzzles
 $('arena-form').addEventListener('submit', (e) => { e.preventDefault(); submitArena(false); });
 $('arena-form').querySelector('select[name="raw_path"]').addEventListener('change', () => loadArenaPuzzles());
 $('arena-form').querySelector('select[name="difficulty"]').addEventListener('change', () => loadArenaPuzzles());
+$('arena-form').elements.strategy.addEventListener('change', syncArenaSettings);
+$('arena-form').elements.mode.addEventListener('change', () => {
+  $('arena-form').elements.difficulty.value = '';
+  syncArenaSettings();
+  loadArenaPuzzles();
+});
 refreshAll();
-setInterval(refreshAll, 3500);
+setInterval(() => { if (document.querySelector('[data-panel="activity"].active')) refreshAll(); }, 3500);
 """
 
 

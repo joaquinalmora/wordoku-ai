@@ -29,7 +29,7 @@ import time
 from typing import Any
 
 from wordoku_ai.data import load_jsonl
-from wordoku_ai.split import load_examples
+from wordoku_ai.split import load_examples, split_ids, source_id
 from wordoku_ai.train import feature_vector_from_example, legal_candidates_from_example
 from wordoku_ai.train_torch import (
     CLASS_COUNT,
@@ -44,7 +44,9 @@ def _board_from_record(record: dict[str, Any]) -> list[int]:
     return [-1 if value is None else int(value) for value in record["puzzle"]["cells"]]
 
 
-def _example(record_id: str, board: list[int], givens_mask: list[int], cell_index: int) -> dict[str, Any]:
+def _example(
+    record_id: str, board: list[int], givens_mask: list[int], cell_index: int
+) -> dict[str, Any]:
     return {
         "puzzle_id": record_id,
         "puzzle": board,
@@ -89,6 +91,9 @@ def run_episode(torch, model, record: dict[str, Any], *, sample: bool, temperatu
         if not candidates:
             return False, log_probs
 
+        if len(candidates) == 1:
+            board[cell_index] = next(iter(candidates))
+            continue
         features = torch.tensor(
             feature_vector_from_example(_example(record_id, board, givens_mask, cell_index)),
             dtype=torch.float32,
@@ -130,7 +135,7 @@ def _ids_from_split(splits_dir: Path, split_name: str) -> list[str]:
     examples = load_examples(splits_dir / f"{split_name}.jsonl")
     seen: dict[str, None] = {}
     for example in examples:
-        seen.setdefault(str(example["puzzle_id"]), None)
+        seen.setdefault(source_id(example), None)
     return list(seen.keys())
 
 
@@ -161,6 +166,7 @@ def train_rl_from_records(
     torch.manual_seed(seed)
     device = _resolve_device(torch, device_name)
     splits_dir = Path(splits_dir)
+    split_ids(splits_dir)
     model_path = Path(model_path)
     run_log_path = (
         Path(run_log_path)
@@ -198,7 +204,9 @@ def train_rl_from_records(
         rewards: list[float] = []
         contributing = 0
         for record in batch:
-            solved, log_probs = run_episode(torch, model, record, sample=True, temperature=temperature, device=device)
+            solved, log_probs = run_episode(
+                torch, model, record, sample=True, temperature=temperature, device=device
+            )
             reward = 1.0 if solved else 0.0
             rewards.append(reward)
             if log_probs:
@@ -216,16 +224,32 @@ def train_rl_from_records(
         if eval_every and (update_index + 1) % eval_every == 0:
             val_rate = greedy_solve_rate(torch, model, val_records, device=device)
             eval_history.append({"update": update_index + 1, "val_greedy_solve_rate": val_rate})
-            _write_run_log(run_log_path, _summary(
-                status="running", base_checkpoint=base_checkpoint, model_path=model_path,
-                run_log_path=run_log_path, records_path=records_path, splits_dir=splits_dir,
-                updates=updates, completed_updates=update_index + 1, batch_puzzles=batch_puzzles,
-                learning_rate=learning_rate, temperature=temperature, hidden_size=hidden_size,
-                seed=seed, device=device, train_puzzles=len(train_records), eval_puzzles=len(val_records),
-                reward_history=reward_history, eval_history=eval_history,
-                val_solve_before=val_solve_before, val_solve_after=val_rate,
-                total_seconds=time.perf_counter() - started_at,
-            ))
+            _write_run_log(
+                run_log_path,
+                _summary(
+                    status="running",
+                    base_checkpoint=base_checkpoint,
+                    model_path=model_path,
+                    run_log_path=run_log_path,
+                    records_path=records_path,
+                    splits_dir=splits_dir,
+                    updates=updates,
+                    completed_updates=update_index + 1,
+                    batch_puzzles=batch_puzzles,
+                    learning_rate=learning_rate,
+                    temperature=temperature,
+                    hidden_size=hidden_size,
+                    seed=seed,
+                    device=device,
+                    train_puzzles=len(train_records),
+                    eval_puzzles=len(val_records),
+                    reward_history=reward_history,
+                    eval_history=eval_history,
+                    val_solve_before=val_solve_before,
+                    val_solve_after=val_rate,
+                    total_seconds=time.perf_counter() - started_at,
+                ),
+            )
 
     val_solve_after = greedy_solve_rate(torch, model, val_records, device=device)
     model_path.parent.mkdir(parents=True, exist_ok=True)
@@ -241,13 +265,26 @@ def train_rl_from_records(
         model_path,
     )
     summary = _summary(
-        status="complete", base_checkpoint=base_checkpoint, model_path=model_path,
-        run_log_path=run_log_path, records_path=records_path, splits_dir=splits_dir,
-        updates=updates, completed_updates=updates, batch_puzzles=batch_puzzles,
-        learning_rate=learning_rate, temperature=temperature, hidden_size=hidden_size,
-        seed=seed, device=device, train_puzzles=len(train_records), eval_puzzles=len(val_records),
-        reward_history=reward_history, eval_history=eval_history,
-        val_solve_before=val_solve_before, val_solve_after=val_solve_after,
+        status="complete",
+        base_checkpoint=base_checkpoint,
+        model_path=model_path,
+        run_log_path=run_log_path,
+        records_path=records_path,
+        splits_dir=splits_dir,
+        updates=updates,
+        completed_updates=updates,
+        batch_puzzles=batch_puzzles,
+        learning_rate=learning_rate,
+        temperature=temperature,
+        hidden_size=hidden_size,
+        seed=seed,
+        device=device,
+        train_puzzles=len(train_records),
+        eval_puzzles=len(val_records),
+        reward_history=reward_history,
+        eval_history=eval_history,
+        val_solve_before=val_solve_before,
+        val_solve_after=val_solve_after,
         total_seconds=time.perf_counter() - started_at,
     )
     _write_run_log(run_log_path, summary)
@@ -282,7 +319,9 @@ def _summary(**kwargs) -> dict[str, Any]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="REINFORCE fine-tune a supervised Wordoku MLP on the solve reward.")
+    parser = argparse.ArgumentParser(
+        description="REINFORCE fine-tune a supervised Wordoku MLP on the solve reward."
+    )
     parser.add_argument("records_path")
     parser.add_argument("--base-checkpoint", required=True)
     parser.add_argument("--splits-dir", required=True)

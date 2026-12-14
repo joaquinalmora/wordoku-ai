@@ -1,5 +1,9 @@
 import json
-from http import HTTPStatus
+from io import BytesIO
+from pathlib import Path
+from http.client import HTTPResponse
+from urllib.parse import urlsplit
+import sys
 from http.server import ThreadingHTTPServer
 import threading
 from urllib.error import HTTPError
@@ -15,10 +19,65 @@ from wordoku_ai.lab import (
     discover_model_registry,
     discover_sweeps,
     make_handler,
-    serve,
     _label_from_path,
     _run_commands,
 )
+
+
+def start_server(handler,monkeypatch):
+    """Use real HTTP messages in memory when the host forbids loopback binds."""
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    except PermissionError:
+        class Stream:
+            def __init__(self,data):
+                self.data = data
+                self.output = BytesIO()
+
+            def makefile(self,*args):
+                return BytesIO(self.data)
+
+            def sendall(self,data):
+                self.output.write(data)
+
+        def request(req,timeout):
+            body=req.data or b""
+            url=urlsplit(req.full_url)
+            target=url.path+("?"+url.query if url.query else "")
+            headers=dict(req.header_items(), Host=url.netloc)
+            headers["Content-Length"]=str(len(body))
+            head=[f"{req.get_method()} {target} HTTP/1.0",*(f"{k}: {v}" for k,v in headers.items()),"",""]
+            wire=Stream("\r\n".join(head).encode()+body)
+            handler(wire,("127.0.0.1",0),None)
+            response=HTTPResponse(Stream(wire.output.getvalue()))
+            response.begin()
+            if response.status>=400:
+                raise HTTPError(req.full_url,response.status,response.reason,response.headers,response)
+            return response
+        monkeypatch.setattr(sys.modules[__name__],"urlopen",request)
+        return "http://127.0.0.1",lambda: None
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    def close():
+        server.shutdown()
+        server.server_close()
+    return f"http://127.0.0.1:{server.server_port}",close
+
+
+def test_replay_in_lab_and_manifest_result(monkeypatch):
+    from wordoku_ai.lab import latest_champion
+    from wordoku_ai.benchmark import MANIFEST, read
+    handler=make_handler(runs_dir="experiments/runs",experiments_dir="experiments",lab_token="test-token")
+    url,close=start_server(handler,monkeypatch)
+    try:
+        assert "/replay/index.html" in _get_text(url+"/")
+        assert "simulator-data.js" in _get_text(url+"/replay/index.html")
+        assert _get_text(url+"/replay/app.js") == Path("simulator_static/app.js").read_text()
+        _expect_get_http_error(url+"/replay/manifest.json",code=404)
+        pinned=latest_champion("experiments")
+        assert pinned["solved_count"]==read(MANIFEST.with_name("test.json"))["results"]["mlp-adaptive"]["solved_count"]
+    finally:
+        close()
 
 
 def test_discover_model_registry_merges_runs_champions_and_checkpoints(tmp_path):
@@ -129,7 +188,7 @@ def test_discover_model_differences_uses_reports(tmp_path):
 
 
 def test_discover_arena_puzzles_filters_and_caps(tmp_path):
-    raw_path = _write_arena_raw(tmp_path)
+    _write_arena_raw(tmp_path)
 
     puzzles = discover_arena_puzzles("data/raw/arena.jsonl", project_root=tmp_path, limit=2, difficulty="easy")
 
@@ -165,7 +224,7 @@ def test_compare_arena_uses_existing_trace_api_with_seeded_random(tmp_path, monk
     def fake_predictor(model_path, *, device_name):
         return {"path": str(model_path), "device": device_name}
 
-    def fake_trace(record, predictor, *, model_label, strategy, temperature, beam_width, max_nodes, max_steps, max_events):
+    def fake_trace(record, predictor, *, model_label, strategy, temperature, beam_width, max_nodes, max_steps, max_events, **kwargs):
         seen.append((record["id"], predictor["device"], model_label, strategy, beam_width, max_nodes, max_steps, max_events))
         initial = [-1 if value is None else value for value in record["puzzle"]["cells"]]
         after = initial.copy()
@@ -240,49 +299,10 @@ def test_arena_endpoints_list_puzzles_and_compare_with_token(tmp_path, monkeypat
     (experiments_dir / "a.pt").write_bytes(b"a")
     (experiments_dir / "b.pt").write_bytes(b"b")
 
-    monkeypatch.setattr("wordoku_ai.lab._predictor_for_arena_model", lambda *args, **kwargs: object())
-    monkeypatch.setattr(
-        "wordoku_ai.lab.trace_record",
-        lambda record, predictor, **kwargs: {
-            "model_label": kwargs["model_label"],
-            "puzzle": {
-                "id": record["id"],
-                "display_word": record["displayWord"],
-                "difficulty": record["difficulty"],
-                "alphabet": list(record["displayWord"]),
-                "given_count": 80,
-                "blank_count": 1,
-                "initial_board": [-1 if value is None else value for value in record["puzzle"]["cells"]],
-                "solution": record["solution"]["cells"],
-                "givens_mask": record["puzzle"]["givensMask"],
-            },
-            "summary": {"status": "solved", "solved": True},
-            "events": [],
-            "search_events": [
-                {
-                    "type": "expand",
-                    "node_id": 0,
-                    "parent_id": None,
-                    "depth": 0,
-                    "filled_count": 0,
-                    "score": 0.0,
-                    "cell_index": 80,
-                    "row": 8,
-                    "col": 8,
-                    "candidate_count": 1,
-                    "legal_count": 1,
-                    "top_candidates": [{"rank": 1, "value": 8, "letter": "S", "probability": 0.9, "is_correct": True, "is_legal": True}],
-                    "children": [{"child_id": 1, "value": 8, "letter": "S", "probability": 0.9, "is_correct": True, "score": 0.9}],
-                }
-            ],
-        },
-    )
+    monkeypatch.setattr("wordoku_ai.lab._predictor_for_arena_model", lambda *args, **kwargs: "uniform")
     manager = JobManager(runs_dir, project_root=tmp_path, autostart=False)
     handler = make_handler(runs_dir=runs_dir, experiments_dir=experiments_dir, job_manager=manager, lab_token="test-token")
-    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    base_url = f"http://127.0.0.1:{server.server_port}"
+    base_url,close=start_server(handler,monkeypatch)
     try:
         puzzles = _get_json(f"{base_url}/api/arena/puzzles?raw_path=data/raw/arena.jsonl&limit=2", token="test-token")
         assert [puzzle["id"] for puzzle in puzzles["puzzles"]] == ["puzzle-a", "puzzle-b"]
@@ -314,8 +334,7 @@ def test_arena_endpoints_list_puzzles_and_compare_with_token(tmp_path, monkeypat
             code=403,
         )
     finally:
-        server.shutdown()
-        server.server_close()
+        close()
 
 
 def test_arena_compare_concurrency_gate(tmp_path, monkeypatch):
@@ -339,10 +358,7 @@ def test_arena_compare_concurrency_gate(tmp_path, monkeypatch):
     monkeypatch.setattr("wordoku_ai.lab.trace_record", slow_trace)
     manager = JobManager(runs_dir, project_root=tmp_path, autostart=False)
     handler = make_handler(runs_dir=runs_dir, experiments_dir=experiments_dir, job_manager=manager, lab_token="test-token", project_root=tmp_path)
-    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    base_url = f"http://127.0.0.1:{server.server_port}"
+    base_url,close=start_server(handler,monkeypatch)
     def run_first_compare():
         try:
             _post_json(f"{base_url}/api/arena/compare", {"raw_path": "data/raw/arena.jsonl", "puzzle_index": 0, "model_a_path": "experiments/a.pt", "model_b_path": "experiments/b.pt"}, token="test-token")
@@ -365,7 +381,7 @@ def test_arena_compare_concurrency_gate(tmp_path, monkeypatch):
             first.join(timeout=2)
             assert not first_errors
     finally:
-        server.shutdown(); server.server_close()
+        close()
 
 
 def test_head_to_head_command_construction_uses_same_records(tmp_path):
@@ -374,7 +390,7 @@ def test_head_to_head_command_construction_uses_same_records(tmp_path):
             "model_a_path": "experiments/a.pt",
             "model_b_path": "experiments/b.pt",
             "raw_path": "data/raw/sample_levels.jsonl",
-            "ids_from_examples": "data/processed/splits/test.jsonl",
+            "ids_from_examples": "data/processed/splits/val.jsonl",
             "beam_width": "12",
             "max_nodes": "3000",
             "temperature": "1.5",
@@ -391,9 +407,10 @@ def test_head_to_head_command_construction_uses_same_records(tmp_path):
         assert cmd[:3][-2:] == ["-m", "wordoku_ai.solve_sweep"]
         assert "data/raw/sample_levels.jsonl" in cmd
         assert [cmd[cmd.index("--config") + 1], cmd[cmd.index("--temperature") + 1]] == ["beam:12:3000", "1.5"]
-        assert cmd[cmd.index("--ids-from-examples") + 1] == "data/processed/splits/test.jsonl"
+        assert cmd[cmd.index("--ids-from-examples") + 1] == "data/processed/splits/val.jsonl"
         assert cmd[cmd.index("--limit") + 1] == "10"
         assert "--no-progress" in cmd
+        assert "--prune-contradictions" in cmd
         assert str(tmp_path / "runs" / "lab" / "job-1") in command["output_path"]
 
 
@@ -422,7 +439,7 @@ def test_training_command_construction_keeps_outputs_in_lab_dir(tmp_path):
     assert str(tmp_path / "runs" / "lab" / "job-2") in commands[0]["run_log_path"]
 
 
-def test_lab_endpoints_return_json_and_register_jobs(tmp_path):
+def test_lab_endpoints_return_json_and_register_jobs(tmp_path,monkeypatch):
     experiments_dir = tmp_path / "experiments"
     runs_dir = experiments_dir / "runs"
     runs_dir.mkdir(parents=True)
@@ -432,10 +449,7 @@ def test_lab_endpoints_return_json_and_register_jobs(tmp_path):
     )
     manager = JobManager(runs_dir, autostart=False)
     handler = make_handler(runs_dir=runs_dir, experiments_dir=experiments_dir, job_manager=manager, lab_token="test-token")
-    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    base_url = f"http://127.0.0.1:{server.server_port}"
+    base_url,close=start_server(handler,monkeypatch)
     try:
         models = _get_json(f"{base_url}/api/models")
         assert models["models"][0]["best_val_accuracy"] == 0.5
@@ -469,20 +483,16 @@ def test_lab_endpoints_return_json_and_register_jobs(tmp_path):
         else:  # pragma: no cover
             raise AssertionError("expected a busy response")
     finally:
-        server.shutdown()
-        server.server_close()
+        close()
 
 
-def test_lab_post_security_and_validation(tmp_path):
+def test_lab_post_security_and_validation(tmp_path,monkeypatch):
     experiments_dir = tmp_path / "experiments"
     runs_dir = experiments_dir / "runs"
     runs_dir.mkdir(parents=True)
     manager = JobManager(runs_dir, autostart=False)
     handler = make_handler(runs_dir=runs_dir, experiments_dir=experiments_dir, job_manager=manager, lab_token="test-token")
-    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    base_url = f"http://127.0.0.1:{server.server_port}"
+    base_url,close=start_server(handler,monkeypatch)
     try:
         _expect_http_error(f"{base_url}/api/train", {"splits_dir": "x"}, code=403)
         _expect_http_error(
@@ -523,8 +533,7 @@ def test_lab_post_security_and_validation(tmp_path):
         assert ".." not in command["model_path"]
         assert str(runs_dir / "lab" / "job-x") in command["model_path"]
     finally:
-        server.shutdown()
-        server.server_close()
+        close()
 
 
 def test_job_manager_failure_and_shutdown(tmp_path):
@@ -610,7 +619,7 @@ def _write_arena_raw(root):
 
 
 def _arena_record(record_id: str, difficulty: str, word: str):
-    solution = [index % 9 for index in range(81)]
+    solution = [(3*(i//9)+i//27+i%9)%9 for i in range(81)]
     puzzle = [None if index == 80 else value for index, value in enumerate(solution)]
     givens = [1] * 81
     givens[80] = 0
@@ -671,3 +680,189 @@ class _FakeProcess:
 
     def kill(self):
         self.terminated = True
+
+
+def test_arena_disagreements_are_available_beyond_first_page(monkeypatch):
+    from urllib.parse import urlencode
+    from wordoku_ai.benchmark import load_manifest, verified, read
+
+    manifest = load_manifest()
+    validation = read(verified(manifest["validation"]))
+    models = discover_model_registry(Path("experiments/runs").resolve(), Path("experiments").resolve())
+    for checkpoint in validation["checkpoints"].values():
+        assert any(m["model_path"] == checkpoint["path"] and m["model_exists"] for m in models)
+    results = validation["results"]
+    expected = set(results["base-adaptive"]["misses"]) ^ set(results["augmented-adaptive"]["misses"])
+    handler = make_handler(runs_dir="experiments/runs",experiments_dir="experiments",lab_token="test-token")
+    url, close = start_server(handler, monkeypatch)
+    try:
+        query = urlencode(dict(raw_path=manifest["validation_data"]["path"], mode="disagreements", limit=len(expected)))
+        actual = _get_json(url + "/api/arena/puzzles?" + query, token="test-token")["puzzles"]
+        assert {row["id"] for row in actual} == expected
+        target = discover_arena_puzzles(manifest["demo"]["path"], project_root=".", difficulty="target-27")
+        assert target and all(p["difficulty"] == "target-27" for p in target)
+    finally:
+        close()
+
+
+def test_live_arena_replays_both_packaged_checkpoints():
+    import pytest
+    pytest.importorskip("torch")
+    from wordoku_ai.benchmark import load_manifest, read, verified
+
+    m = load_manifest()
+    models = read(verified(m["validation"]))["checkpoints"]
+    puzzle = json.loads(verified(m["demo"]).read_text().splitlines()[1])
+    result = compare_arena(dict(
+        raw_path=m["demo"]["path"],puzzle_index=1,
+        model_a_path=models["augmented"]["path"],model_b_path=models["base"]["path"],
+        strategy="beam", beam_width=8,max_nodes=500,
+    ),project_root=".")
+    for run in result["runs"]:
+        trace = run["trace"]
+        assert trace["summary"]["prune_contradictions"]
+        assert trace["events"][-1]["board_after"] == puzzle["solution"]["cells"]
+
+
+def test_all_form_numeric_defaults_are_valid():
+    from decimal import Decimal
+    from html.parser import HTMLParser
+    from wordoku_ai.lab import INDEX_HTML
+
+    invalid = []
+    class Inputs(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            a = dict(attrs)
+            if tag != "input" or a.get("type") != "number" or not a.get("value"):
+                return
+            value = Decimal(a["value"])
+            if "min" in a:
+                assert value >= Decimal(a["min"])
+            if "max" in a:
+                assert value <= Decimal(a["max"])
+            step = a.get("step","1")
+            if step != "any" and (value - Decimal(a.get("min",a["value"]))) % Decimal(step):
+                invalid.append(a["name"])
+    Inputs().feed(INDEX_HTML)
+    assert not invalid
+
+
+def test_arena_reproduces_frozen_adaptive_disagreements():
+    import pytest
+    pytest.importorskip("torch")
+    from wordoku_ai.benchmark import load_manifest, read, verified
+    m = load_manifest()
+    v = read(verified(m["validation"]))
+    diff = discover_model_differences("experiments/runs", "experiments")
+    ids = diff["interesting_puzzles"]["disagreements"]
+    assert ids
+    for puzzle in ids:
+        response = compare_arena(dict(raw_path=m["validation_data"]["path"],puzzle_id=puzzle,
+            model_a_path=v["checkpoints"]["base"]["path"],model_b_path=v["checkpoints"]["augmented"]["path"],
+            strategy="adaptive_beam"),project_root=".")
+        for run, policy in zip(response["runs"],["base","augmented"]):
+            trace = run["trace"]
+            assert trace["summary"]["solved"] == (puzzle not in v["results"][policy+"-adaptive"]["misses"])
+            attempts = trace["summary"]["adaptive_attempts"]
+            assert len(attempts) > 1
+            for number, attempt in enumerate(attempts, start=1):
+                frames = [e for e in trace["search_events"] if e["attempt"] == number]
+                assert frames
+                assert any(e["type"] == "expand" for e in frames)
+                assert len(frames) <= 80
+                assert frames[0]["sequence"] == 1
+                assert frames[-1]["sequence"] >= attempt["nodes_expanded"]
+                assert trace["summary"]["search_events_truncated"]
+
+
+def test_champion_label_distinguishes_archive_from_frozen_result(tmp_path):
+    import shutil
+    from wordoku_ai.lab import INDEX_HTML, latest_champion
+
+    shutil.copy("experiments/champion_20260617.json", tmp_path)
+    assert "archived" in latest_champion(tmp_path)["result_label"].lower()
+    assert "frozen" in latest_champion("experiments")["result_label"].lower()
+    assert "fresh test set" not in INDEX_HTML
+
+
+def test_adaptive_sweep_tooltips_separate_widths_and_budgets():
+    import shutil
+    import subprocess
+    import pytest
+    from wordoku_ai.lab import APP_JS
+    from wordoku_ai.solve_sweep import parse_config
+
+    if not shutil.which("node"):
+        pytest.skip("Tooltip test requires Node")
+    names = [
+        parse_config("adaptive:2:100,4:300:0.5").name,
+        parse_config("adaptive:8:500:0.25,16:1000").name,
+        "adaptive-32-64-128",
+    ]
+    # Run the pure formatter without loading the lab's DOM or network handlers.
+    formatter = APP_JS[APP_JS.index("function tagTitle("):APP_JS.index("function tagHtml(")]
+    output = subprocess.check_output(
+        ["node", "-e", formatter + f"console.log(JSON.stringify({json.dumps(names)}.map(tagTitle)))"],
+        text=True,
+    )
+    assert json.loads(output) == [
+        "adaptive beam 2 (100 nodes) → 4 (300 nodes, 0.5 s)",
+        "adaptive beam 8 (500 nodes, 0.25 s) → 16 (1000 nodes)",
+        "adaptive beam 32→64→128",
+    ]
+
+
+def test_arena_retry_panels_stay_open_during_playback():
+    import shutil
+    import subprocess
+    import pytest
+    from wordoku_ai.lab import APP_JS, INDEX_HTML
+
+    if not shutil.which("node") or subprocess.run(
+        ["node", "-e", "require.resolve('jsdom')"], capture_output=True
+    ).returncode:
+        pytest.skip("Arena DOM test requires Node and jsdom")
+    script = """
+    const assert = require('node:assert/strict');
+    const { JSDOM } = require('jsdom');
+    const { window } = new JSDOM(HTML, { runScripts: 'outside-only' });
+    let tick;
+    window.setInterval = fn => { tick = fn; };
+    window.fetch = () => new Promise(() => {});
+    window.eval(JS + `
+      const puzzle = {id: 'fixture', initial_board: [-1, -1]};
+      const runs = ['A', 'B'].map(label => ({
+        model: {label}, trace: {puzzle, summary: {adaptive_attempts: [{}, {}]},
+          events: [{board_after: [1, -1]}, {board_after: [1, 2]}]}
+      }));
+      state.arena.payload = {puzzle, runs};
+      renderArena();
+    `);
+    const root = window.document.getElementById('arena-result');
+    const tab = name => window.document.querySelector('[data-tab="' + name + '"]').click();
+    tab('arena');
+    const click = name => root.querySelector('[data-arena="' + name + '"]').click();
+    const panels = () => Array.from(root.querySelectorAll('details'), d => d.open);
+    const expected = [true, false, true, true, false];
+    root.querySelectorAll('details').forEach((d, i) => { d.open = expected[i]; });
+    click('next');
+    assert.match(root.textContent, /step 1\\/2/);
+    assert.deepEqual(panels(), expected);
+    click('play');
+    const playLabel = () => root.querySelector('[data-arena="play"]').textContent;
+    assert.equal(playLabel(), 'Pause');
+    tab('replay');
+    tab('arena');
+    assert.equal(playLabel(), 'Play');
+    assert.deepEqual(panels(), expected);
+    click('play');
+    tick();
+    assert.match(root.textContent, /step 2\\/2/);
+    click('play');
+    assert.deepEqual(panels(), expected);
+    window.close();
+    """
+    subprocess.run(
+        ["node"], input=f"const HTML={json.dumps(INDEX_HTML)}, JS={json.dumps(APP_JS)};\n" + script,
+        text=True, check=True,
+    )

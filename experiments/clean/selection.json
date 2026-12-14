@@ -1,0 +1,289 @@
+{
+  "created": "2026-12-14T16:58:56.548425+00:00",
+  "selected": "augmented",
+  "checkpoint": {
+    "path": "experiments/clean/augmented.pt",
+    "sha256": "3d3803b21829b97da159d2ced015e3911ce8bb3b6ee4d6349791047c26404224"
+  },
+  "configs": [
+    {
+      "name": "uniform-beam2",
+      "policy": "uniform",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "beam",
+        "beam_width": 2,
+        "max_nodes": 150
+      }
+    },
+    {
+      "name": "lcv-beam2",
+      "policy": "lcv",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "beam",
+        "beam_width": 2,
+        "max_nodes": 150
+      }
+    },
+    {
+      "name": "mlp-beam2",
+      "policy": "mlp",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "beam",
+        "beam_width": 2,
+        "max_nodes": 150
+      }
+    },
+    {
+      "name": "uniform-beam8",
+      "policy": "uniform",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "beam",
+        "beam_width": 8,
+        "max_nodes": 500
+      }
+    },
+    {
+      "name": "lcv-beam8",
+      "policy": "lcv",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "beam",
+        "beam_width": 8,
+        "max_nodes": 500
+      }
+    },
+    {
+      "name": "mlp-beam8",
+      "policy": "mlp",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "beam",
+        "beam_width": 8,
+        "max_nodes": 500
+      }
+    },
+    {
+      "name": "uniform-beam32",
+      "policy": "uniform",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "beam",
+        "beam_width": 32,
+        "max_nodes": 8000
+      }
+    },
+    {
+      "name": "lcv-beam32",
+      "policy": "lcv",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "beam",
+        "beam_width": 32,
+        "max_nodes": 8000
+      }
+    },
+    {
+      "name": "mlp-beam32",
+      "policy": "mlp",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "beam",
+        "beam_width": 32,
+        "max_nodes": 8000
+      }
+    },
+    {
+      "name": "uniform-adaptive",
+      "policy": "uniform",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "adaptive_beam",
+        "adaptive_attempts": [
+          [
+            32,
+            8000,
+            null
+          ],
+          [
+            64,
+            16000,
+            null
+          ],
+          [
+            128,
+            32000,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "lcv-adaptive",
+      "policy": "lcv",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "adaptive_beam",
+        "adaptive_attempts": [
+          [
+            32,
+            8000,
+            null
+          ],
+          [
+            64,
+            16000,
+            null
+          ],
+          [
+            128,
+            32000,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "mlp-adaptive",
+      "policy": "mlp",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "adaptive_beam",
+        "adaptive_attempts": [
+          [
+            32,
+            8000,
+            null
+          ],
+          [
+            64,
+            16000,
+            null
+          ],
+          [
+            128,
+            32000,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "uniform-dfs150",
+      "policy": "uniform",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "backtrack",
+        "max_nodes": 150
+      }
+    },
+    {
+      "name": "uniform-dfs500",
+      "policy": "uniform",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "backtrack",
+        "max_nodes": 500
+      }
+    },
+    {
+      "name": "uniform-dfs8000",
+      "policy": "uniform",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "backtrack",
+        "max_nodes": 8000
+      }
+    },
+    {
+      "name": "uniform-dfs56000",
+      "policy": "uniform",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "backtrack",
+        "max_nodes": 56000
+      }
+    }
+  ],
+  "test": {
+    "seed": 20261215,
+    "count": 1500
+  },
+  "temperature": 1.0,
+  "validation": {
+    "path": "experiments/clean/validation.json",
+    "sha256": "9c6175f191cd6d31c3b90b20791886b5543bb1475ee11c1e4d417e6f6008b14e"
+  },
+  "sources": {
+    "data": "f5ab5af389304cd983293a5b505aa398754c70284b5741e4f3129cfa76db53be",
+    "search": "5caa4f45dcdff1187baba558108db3b89353bc3d6d39447a8a8bd57afc573139",
+    "solve_eval": "ea511ec6e73251aca72dc47481a842ad84c537721bd66a5f46f894c1b096eb70",
+    "train": "0b624b9049b6d2fc6fe988727592d5711e1c1869330860be909ad1a7d9d3d3f2",
+    "train_torch": "93d1e6b826c030e37b2f2eaee8afb7f9851f8c7571bdacad3b68cdbf4deda62a",
+    "generate": "764b4e207c275fd5d3fbb983d233044e84d2f2970e7ce8005b60238733b498ed",
+    "benchmark": "0c0c7293077de63a8388c7cf0716cddc93f19d8baa10037f0d407aebdcf71340",
+    "split": "cfc5dada760d28615ca0fe808d96bdf51baca273a0f732395198cdbb81471157",
+    "progress": "004e43b69bb2c7dbd7aa938376741b68cdfd266a480ca1a5ad53747dfaa9a7d3",
+    "retrain": "4d730757e54e4a8c607355138e88f9fe027a2196215f411da65cc14f8cd511ff"
+  },
+  "environment": {
+    "python": "3.13.5",
+    "torch": "2.15.0",
+    "numpy": "2.5.5",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "device": "cpu",
+    "threads": 1
+  }
+}

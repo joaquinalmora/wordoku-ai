@@ -1,64 +1,57 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Wordoku Model Simulator</title>
-    <meta
-      name="description"
-      content="Side-by-side replay dashboard for Wordoku model-guided solver traces."
-    />
-    <link rel="stylesheet" href="styles.css" />
-  </head>
-  <body>
-    <a class="skip-link" href="#simulator">Skip to simulator</a>
-    <main id="simulator" class="shell">
-      <header class="topbar">
-        <div>
-          <p class="eyebrow">Wordoku AI</p>
-          <h1>Model Simulator</h1>
-        </div>
-        <div class="run-meta" id="run-meta"></div>
-      </header>
-
-      <section class="controls" aria-label="Simulator controls">
-        <label>
-          <span>Puzzle</span>
-          <select id="puzzle-select"></select>
-        </label>
-        <label>
-          <span>Left</span>
-          <select id="left-select"></select>
-        </label>
-        <label>
-          <span>Right</span>
-          <select id="right-select"></select>
-        </label>
-        <div class="transport" role="group" aria-label="Playback">
-          <button id="reset-button" type="button" aria-label="Reset replay">↺</button>
-          <button id="play-button" type="button" aria-label="Play replay">▶</button>
-          <label class="speed-control">
-            <span>Speed</span>
-            <input id="speed-input" type="range" min="120" max="1200" step="40" value="900" />
-          </label>
-        </div>
-      </section>
-
-      <section class="timeline-wrap" aria-label="Replay timeline">
-        <div class="timeline-labels">
-          <span id="step-label">Step 0</span>
-          <span id="status-label">Ready</span>
-        </div>
-        <input id="step-input" type="range" min="0" max="0" value="0" />
-      </section>
-
-      <section class="comparison" aria-live="polite">
-        <article class="lane lane-left" id="left-lane"></article>
-        <article class="lane lane-right" id="right-lane"></article>
-      </section>
-    </main>
-
-    <script src="simulator-data.js"></script>
-    <script src="app.js"></script>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Step through Wordoku choices and compare neural ranking with deterministic search.">
+  <title>Wordoku search replay</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Wordoku search replay</h1>
+      <p>Compare how two solvers fill the same grid.</p>
+    </div>
+    <label>Puzzle <select id="puzzle"></select></label>
+  </header>
+  <p id="notice" role="alert">Loading puzzle traces…</p>
+  <noscript>Enable JavaScript to step through a puzzle.</noscript>
+  <section id="player" hidden>
+    <div class="transport">
+      <label>Show
+        <select id="view">
+          <option value="search_events">Search decisions</option>
+          <option value="events">Final path</option>
+        </select>
+      </label>
+      <div class="buttons">
+        <button id="reset">Start</button><button id="prev" title="Left arrow">Back</button>
+        <button id="play">Play</button><button id="next" title="Right arrow">Next</button>
+        <button id="jump">Next branch</button>
+        <button id="cut">Next cut</button><button id="retry">Next retry</button>
+      </div>
+      <label>Speed <select id="speed"><option value="1200">Slow</option><option value="600" selected>Normal</option><option value="160">Fast</option></select></label>
+    </div>
+    <div class="timeline">
+      <output id="position" for="step"></output>
+      <input type="range" min="0" value="0" id="step" aria-label="Replay position">
+      <button id="end">End</button>
+    </div>
+    <p id="guide"></p>
+    <div class="lanes">
+      <article><label>Left solver<select id="left"></select></label><div id="a"></div></article>
+      <article><label>Right solver<select id="right"></select></label><div id="b"></div></article>
+    </div>
+    <details>
+      <summary>How to read the search</summary>
+      <p>Each row, column and box needs all nine letters. The solver picks a blank with the fewest legal letters. One choice is forced. With several choices, it ranks alternative boards. The percentages show the weights used for ranking.</p>
+      <p>A move that leaves a blank with no legal letter is rejected immediately. The beam then keeps the highest scoring boards at each depth. A cut removes a viable board that ranked below the beam width. An adaptive search can restart with a wider beam. Backtracking tries one branch at a time and returns to a sibling after a dead end.</p>
+      <p>Black letters are clues. Blue letters were placed by the solver. The highlighted cell is the current decision. A red cell has no legal letter. The counters below each board cover the whole run.</p>
+    </details>
+  </section>
+</main>
+<script src="simulator-data.js"></script>
+<script src="app.js"></script>
+</body>
 </html>

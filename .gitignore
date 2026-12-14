@@ -47,3 +47,18 @@ venv/
 
 # Local Lab UI job output (logs, machine-specific absolute paths)
 /experiments/runs/lab/
+
+# Frozen research artifacts. No production exports or optimizer state.
+!/experiments/clean/base.pt
+!/experiments/clean/augmented.pt
+!/data/processed/clean/
+/data/processed/clean/*
+!/data/processed/clean/validation.jsonl
+!/data/processed/clean/benchmark.jsonl
+
+# Keep run inputs private. Only the explicitly released boards are distributable.
+/*/**/data/*
+!/experiments/pruned/data/validation.jsonl
+!/experiments/pruned/data/benchmark.jsonl
+!/experiments/pruned/base.pt
+!/experiments/pruned/augmented.pt

@@ -14,6 +14,45 @@ SplitName = str
 Example = dict[str, Any]
 
 
+def source_id(example: Example) -> str:
+    parent = example.get("source_puzzle_id", example.get("puzzle_id"))
+    if not isinstance(parent, str) or not parent:
+        raise ValueError("missing source puzzle_id")
+    return parent
+
+
+def split_ids(directory, names=("train", "val")):
+    """Check parent membership without materializing the example arrays."""
+    memberships = {}
+    seen = set()
+    for name in names:
+        with (Path(directory) / f"{name}.jsonl").open() as rows:
+            ids = set()
+            originals = set()
+            for line in rows:
+                if not line.strip():
+                    continue
+                row = json.loads(line)
+                parent = source_id(row)
+                ids.add(parent)
+                if row["puzzle_id"] == parent:
+                    originals.add(parent)
+            if name == "train" and ids - originals:
+                raise ValueError("possible source overlap: mined parent missing from training")
+        if seen & ids:
+            raise ValueError(f"source puzzle overlap in {name}")
+        seen.update(ids)
+        memberships[name] = ids
+    return memberships
+
+
+def training_ids(directory):
+    names = ["train", "val"]
+    if (Path(directory) / "test.jsonl").exists():
+        names.append("test")
+    return split_ids(directory, names)["train"]
+
+
 def load_examples(path: str | Path) -> list[Example]:
     """Load supervised JSONL examples from disk."""
     examples: list[Example] = []
@@ -49,7 +88,7 @@ def split_examples_by_puzzle_id(
         puzzle_id = example.get("puzzle_id")
         if not isinstance(puzzle_id, str) or not puzzle_id:
             raise ValueError(f"example {index} missing string puzzle_id")
-        grouped.setdefault(puzzle_id, []).append(example)
+        grouped.setdefault(source_id(example), []).append(example)
 
     puzzle_ids = sorted(grouped)
     random.Random(seed).shuffle(puzzle_ids)
@@ -115,7 +154,7 @@ def write_splits(
             "test": test_ratio,
         },
         "record_counts": {
-            split_name: len({example["puzzle_id"] for example in split_examples})
+            split_name: len({source_id(example) for example in split_examples})
             for split_name, split_examples in splits.items()
         },
         "example_counts": {
@@ -160,9 +199,7 @@ def _split_ids(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        description="Split supervised Wordoku examples by puzzle id."
-    )
+    parser = argparse.ArgumentParser(description="Split supervised Wordoku examples by puzzle id.")
     parser.add_argument("input_path", help="Path to supervised examples JSONL")
     parser.add_argument("output_dir", help="Directory for train/val/test JSONL files")
     parser.add_argument("--train-ratio", type=float, default=0.8)

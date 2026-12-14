@@ -108,10 +108,10 @@ def test_train_from_splits_writes_model_and_returns_metrics(tmp_path) -> None:
     assert summary["model_path"] == str(model_path)
     assert summary["epochs"] == 2
     assert summary["learning_rate"] == 0.05
-    assert summary["counts"] == {"train": 90, "val": 48, "test": 42}
-    assert set(summary["accuracy"]) == {"train", "val", "test"}
-    assert set(summary["candidate_random_expected_accuracy"]) == {"train", "val", "test"}
-    assert set(summary["single_candidate_rate"]) == {"train", "val", "test"}
+    assert summary["counts"] == {"train": 90, "val": 48}
+    assert set(summary["accuracy"]) == {"train", "val"}
+    assert set(summary["candidate_random_expected_accuracy"]) == {"train", "val"}
+    assert set(summary["single_candidate_rate"]) == {"train", "val"}
     assert model_json["feature_count"] == FEATURE_COUNT
     assert model_json["class_count"] == 9
 

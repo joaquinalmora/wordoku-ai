@@ -138,7 +138,8 @@ def test_write_augmented_splits_appends_mined_examples_to_train_only(tmp_path) -
     output_dir = tmp_path / "augmented"
     preprocess_jsonl("data/raw/sample_levels.jsonl", examples_path)
     write_splits(examples_path, splits_dir, seed=7)
-    mined_path.write_text('{"puzzle_id":"mined-1","label":1}\n', encoding="utf-8")
+    parent = json.loads((splits_dir/"train.jsonl").read_text().splitlines()[0])["puzzle_id"]
+    mined_path.write_text(json.dumps(dict(puzzle_id="mined-1",source_puzzle_id=parent,label=1))+"\n")
 
     summary = write_augmented_splits(splits_dir, mined_path, output_dir)
 
@@ -204,8 +205,6 @@ def test_main_writes_mined_examples_with_torch_model(tmp_path, capsys) -> None:
             str(model_path),
             "--output-path",
             str(output_path),
-            "--limit",
-            "2",
             "--augment-splits-dir",
             str(splits_dir),
             "--augmented-output-dir",
@@ -219,5 +218,8 @@ def test_main_writes_mined_examples_with_torch_model(tmp_path, capsys) -> None:
     assert exit_code == 0
     summary = json.loads(captured.out)
     assert summary["output_path"] == str(output_path)
-    assert output_path.exists()
+    parents = {json.loads(line)["puzzle_id"] for line in (splits_dir / "train.jsonl").read_text().splitlines()}
+    mined = {json.loads(line)["source_puzzle_id"] for line in output_path.read_text().splitlines()}
+    assert mined and mined <= parents
+    assert summary["record_count"] == len(parents)
     assert (augmented_dir / "train.jsonl").exists()

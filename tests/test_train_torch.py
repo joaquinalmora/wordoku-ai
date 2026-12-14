@@ -186,33 +186,29 @@ def test_train_torch_from_splits_writes_checkpoint_and_summary(tmp_path) -> None
     assert "val" in summary["ranking_metrics"]
     assert summary["total_train_seconds"] >= 0
     assert summary["examples_per_second"] > 0
-    assert summary["counts"] == {"train": 90, "val": 48, "test": 42}
+    assert summary["counts"] == {"train": 90, "val": 48}
     assert len(summary["epoch_history"]) == 1
     assert summary["epoch_history"][0]["epoch"] == 1
     assert summary["epoch_history"][0]["train_seconds"] >= 0
     assert summary["epoch_history"][0]["examples_per_second"] > 0
     assert len(summary["accuracy_by_epoch"]["val"]) == 1
-    assert set(summary["accuracy"]) == {"train", "val", "test"}
-    assert set(summary["candidate_random_expected_accuracy"]) == {"train", "val", "test"}
+    assert set(summary["accuracy"]) == {"train", "val"}
+    assert set(summary["candidate_random_expected_accuracy"]) == {"train", "val"}
     assert run_log == summary
 
 
 def test_train_torch_uses_ranking_metric_for_checkpoint_selection(monkeypatch, tmp_path) -> None:
-    torch = pytest.importorskip("torch")
+    pytest.importorskip("torch")
 
     import wordoku_ai.train_torch as train_torch
 
     calls = {"accuracy": 0, "ranking": 0}
 
-    def fake_accuracy(model, dataset, *, batch_size, device):
-        calls["accuracy"] += 1
-        return 0.9 if calls["accuracy"] == 1 else 0.1
-
     def fake_ranking_metrics(model, dataset, *, batch_size, device):
         calls["ranking"] += 1
         return {
             "mrr": 0.2 if calls["ranking"] == 1 else 0.95,
-            "top1": 0.0,
+            "top1": 0.9 if calls["ranking"] == 1 else 0.1,
             "top2": 0.0,
             "top3": 0.0,
             "mean_true_rank": 1.0,
@@ -221,7 +217,6 @@ def test_train_torch_uses_ranking_metric_for_checkpoint_selection(monkeypatch, t
             "by_candidate_count": {},
         }
 
-    monkeypatch.setattr(train_torch, "_accuracy", fake_accuracy)
     monkeypatch.setattr(train_torch, "_ranking_metrics", fake_ranking_metrics)
 
     from wordoku_ai.preprocess import preprocess_jsonl
@@ -364,3 +359,37 @@ def test_main_trains_torch_model_and_prints_summary(tmp_path, capsys) -> None:
     assert exit_code == 0
     assert json.loads(captured.out)["model_path"] == str(model_path)
     assert run_log_path.exists()
+
+
+def test_compact_batches_match_feature_contract(tmp_path):
+    pytest.importorskip("torch")
+    from wordoku_ai.train_torch import TorchWordokuDataset
+    from wordoku_ai.train import feature_vector_from_example
+    from wordoku_ai.preprocess import preprocess_jsonl
+    path = tmp_path / "x.jsonl"
+    preprocess_jsonl("data/raw/sample_levels.jsonl", path)
+    ds = TorchWordokuDataset(path)
+    features, labels, masks = next(ds.batches(8))
+    for i, line in enumerate(path.read_text().splitlines()[:8]):
+        row = json.loads(line)
+        assert features[i].tolist() == feature_vector_from_example(row)
+        assert labels[i].item() == row["label"]
+        assert masks[i].tolist() == features[i,-9:].bool().tolist()
+
+
+def test_ranking_no_float64_conversion_on_float32_backend():
+    torch = pytest.importorskip("torch")
+    from torch.utils._python_dispatch import TorchDispatchMode
+
+    class Float32Only(TorchDispatchMode):
+        def __torch_dispatch__(self, func, types, args=(), kwargs=None):
+            kwargs = kwargs or {}
+            assert kwargs.get("dtype") != torch.float64, "float64 is unavailable on MPS"
+            return func(*args, **kwargs)
+
+    data = torch.utils.data.TensorDataset(
+        torch.tensor([[3., 2., 1.], [3., 2., 1.]]), torch.tensor([2, 1]),
+        torch.ones((2,3),dtype=torch.bool))
+    with Float32Only():
+        result = _ranking_metrics(torch.nn.Identity(),data,batch_size=2,device=torch.device("cpu"))
+    assert result["mrr"] == pytest.approx((1/3 + 1/2) / 2)

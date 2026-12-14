@@ -1,0 +1,396 @@
+{
+  "created": "2026-12-14T16:58:56.548425+00:00",
+  "selected": "augmented",
+  "checkpoint": {
+    "path": "experiments/clean/augmented.pt",
+    "sha256": "3d3803b21829b97da159d2ced015e3911ce8bb3b6ee4d6349791047c26404224"
+  },
+  "configs": [
+    {
+      "name": "uniform-beam2",
+      "policy": "uniform",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "beam",
+        "beam_width": 2,
+        "max_nodes": 150
+      }
+    },
+    {
+      "name": "lcv-beam2",
+      "policy": "lcv",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "beam",
+        "beam_width": 2,
+        "max_nodes": 150
+      }
+    },
+    {
+      "name": "mlp-beam2",
+      "policy": "mlp",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "beam",
+        "beam_width": 2,
+        "max_nodes": 150
+      }
+    },
+    {
+      "name": "uniform-beam8",
+      "policy": "uniform",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "beam",
+        "beam_width": 8,
+        "max_nodes": 500
+      }
+    },
+    {
+      "name": "lcv-beam8",
+      "policy": "lcv",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "beam",
+        "beam_width": 8,
+        "max_nodes": 500
+      }
+    },
+    {
+      "name": "mlp-beam8",
+      "policy": "mlp",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "beam",
+        "beam_width": 8,
+        "max_nodes": 500
+      }
+    },
+    {
+      "name": "uniform-beam32",
+      "policy": "uniform",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "beam",
+        "beam_width": 32,
+        "max_nodes": 8000
+      }
+    },
+    {
+      "name": "lcv-beam32",
+      "policy": "lcv",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "beam",
+        "beam_width": 32,
+        "max_nodes": 8000
+      }
+    },
+    {
+      "name": "mlp-beam32",
+      "policy": "mlp",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "beam",
+        "beam_width": 32,
+        "max_nodes": 8000
+      }
+    },
+    {
+      "name": "uniform-adaptive",
+      "policy": "uniform",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "adaptive_beam",
+        "adaptive_attempts": [
+          [
+            32,
+            8000,
+            null
+          ],
+          [
+            64,
+            16000,
+            null
+          ],
+          [
+            128,
+            32000,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "lcv-adaptive",
+      "policy": "lcv",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "adaptive_beam",
+        "adaptive_attempts": [
+          [
+            32,
+            8000,
+            null
+          ],
+          [
+            64,
+            16000,
+            null
+          ],
+          [
+            128,
+            32000,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "mlp-adaptive",
+      "policy": "mlp",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "adaptive_beam",
+        "adaptive_attempts": [
+          [
+            32,
+            8000,
+            null
+          ],
+          [
+            64,
+            16000,
+            null
+          ],
+          [
+            128,
+            32000,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "uniform-dfs150",
+      "policy": "uniform",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "backtrack",
+        "max_nodes": 150
+      }
+    },
+    {
+      "name": "uniform-dfs500",
+      "policy": "uniform",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "backtrack",
+        "max_nodes": 500
+      }
+    },
+    {
+      "name": "uniform-dfs8000",
+      "policy": "uniform",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "backtrack",
+        "max_nodes": 8000
+      }
+    },
+    {
+      "name": "uniform-dfs56000",
+      "policy": "uniform",
+      "settings": {
+        "cell_selector": "mrv",
+        "score_mode": "log_prob",
+        "prune_contradictions": true,
+        "max_steps": 81,
+        "strategy": "backtrack",
+        "max_nodes": 56000
+      }
+    }
+  ],
+  "test": {
+    "seed": 20261215,
+    "count": 1500
+  },
+  "temperature": 1.0,
+  "validation": {
+    "path": "experiments/clean/validation.json",
+    "sha256": "9c6175f191cd6d31c3b90b20791886b5543bb1475ee11c1e4d417e6f6008b14e"
+  },
+  "sources": {
+    "data": "f5ab5af389304cd983293a5b505aa398754c70284b5741e4f3129cfa76db53be",
+    "search": "5caa4f45dcdff1187baba558108db3b89353bc3d6d39447a8a8bd57afc573139",
+    "solve_eval": "ea511ec6e73251aca72dc47481a842ad84c537721bd66a5f46f894c1b096eb70",
+    "train": "0b624b9049b6d2fc6fe988727592d5711e1c1869330860be909ad1a7d9d3d3f2",
+    "train_torch": "93d1e6b826c030e37b2f2eaee8afb7f9851f8c7571bdacad3b68cdbf4deda62a",
+    "generate": "764b4e207c275fd5d3fbb983d233044e84d2f2970e7ce8005b60238733b498ed",
+    "benchmark": "0c0c7293077de63a8388c7cf0716cddc93f19d8baa10037f0d407aebdcf71340",
+    "split": "cfc5dada760d28615ca0fe808d96bdf51baca273a0f732395198cdbb81471157",
+    "progress": "004e43b69bb2c7dbd7aa938376741b68cdfd266a480ca1a5ad53747dfaa9a7d3",
+    "retrain": "4d730757e54e4a8c607355138e88f9fe027a2196215f411da65cc14f8cd511ff"
+  },
+  "environment": {
+    "python": "3.13.5",
+    "torch": "2.15.0",
+    "numpy": "2.5.5",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "device": "cpu",
+    "threads": 1
+  },
+  "base_revision": "a7f90d066e6e333105c63d03cc494becaffe2a48",
+  "uncommitted": true,
+  "split_seed": 7,
+  "training": {
+    "epochs": 20,
+    "batch_size": 256,
+    "hidden_size": 256,
+    "learning_rate": 0.001,
+    "device_name": "cpu",
+    "seed": 0,
+    "progress": false
+  },
+  "training_threads": 2,
+  "validation_generation": {
+    "seed": 20261214,
+    "count": 500
+  },
+  "validation_data": {
+    "path": "data/processed/clean/validation.jsonl",
+    "sha256": "7fc64d643694644d1ecaf972d6f45d7f8c4cc824ce565871ae1adb3784abe313"
+  },
+  "test_data": {
+    "path": "data/processed/clean/benchmark.jsonl",
+    "sha256": "1bef02a77fb06b347f5a7e3f65a8454b31159f60027ee6855d5774f31108381b"
+  },
+  "demo": {
+    "path": "experiments/clean/demo.jsonl",
+    "sha256": "d24e7179feb79a1a2575bf8e1164a6155b59964a229e27671d3fca179ee1d4cd"
+  },
+  "selection": {
+    "path": "experiments/clean/selection.json",
+    "sha256": "4ec4bc8106b3613c5f6ddea885db2ccce8a1b140e0c6cf53c4fa317a02362d2d"
+  },
+  "training_sources": {
+    "data": "f5ab5af389304cd983293a5b505aa398754c70284b5741e4f3129cfa76db53be",
+    "generate": "764b4e207c275fd5d3fbb983d233044e84d2f2970e7ce8005b60238733b498ed",
+    "preprocess": "8cf42263d836653ab1e05119a256890591c98a2e6ec1b43cd2c8dab5bef7a2f1",
+    "split": "cfc5dada760d28615ca0fe808d96bdf51baca273a0f732395198cdbb81471157",
+    "train": "0b624b9049b6d2fc6fe988727592d5711e1c1869330860be909ad1a7d9d3d3f2",
+    "train_torch": "93d1e6b826c030e37b2f2eaee8afb7f9851f8c7571bdacad3b68cdbf4deda62a",
+    "search": "5caa4f45dcdff1187baba558108db3b89353bc3d6d39447a8a8bd57afc573139",
+    "solve_eval": "e881e082540b77718543e8827e4ee35c153940d21bbda58c8367b417173f5285",
+    "mine_failures": "306ad62350d1e2f0f284751ec6f9baad69ddd159879b365104bed50cc2b99bba",
+    "retrain": "4d730757e54e4a8c607355138e88f9fe027a2196215f411da65cc14f8cd511ff"
+  },
+  "training_inputs": [
+    {
+      "path": "data/processed/clean/train.jsonl",
+      "sha256": "72e6885ecdc687b01b226138bb035a4e8be5aabe7a7ea5c13c51d2a992f58aaa"
+    },
+    {
+      "path": "data/processed/clean/val.jsonl",
+      "sha256": "ea60bb32020168f51ae91c45cb78a27378e02a19ff9d15a22731e9c042a21a4a"
+    },
+    {
+      "path": "data/processed/clean/misses.jsonl",
+      "sha256": "eec857f4917171a1ee44f50f975b2ee8287379594e28762c2bd77832fad3c942"
+    },
+    {
+      "path": "data/processed/clean/augmented/train.jsonl",
+      "sha256": "bc8d637dfaf4e6e39f548d1ee185de848ad202fad46d8ccdd027953e14763371"
+    }
+  ],
+  "excluded": [
+    {
+      "path": "data/raw/generated_levels_20260613.jsonl",
+      "sha256": "f54540869037510aaa234a1ad9ab83b20bc3c20f20e469981895631d565eaa73"
+    },
+    {
+      "path": "data/raw/sample_levels.jsonl",
+      "sha256": "dff2812d83c5423a89c1ca700a1f43b557222575cfb3be35441a1d69c4732d3b"
+    },
+    {
+      "path": "data/raw/wordoku-hard-fresh-20260617.jsonl",
+      "sha256": "b21398cdb6b8ccb74601da769cd4cbde36ad8bbc33d51d379c42f14573b20032"
+    },
+    {
+      "path": "data/raw/wordoku-hard-fresh-5000-20260617.jsonl",
+      "sha256": "6da5cd1ef54f4189c715e3fe35f1d72df0c83273204112e463effd6a8f5f631f"
+    },
+    {
+      "path": "data/raw/wordoku-production-15000-20260614.jsonl",
+      "sha256": "4438cf459b4a2f10734c073a411be5bcc0105feff99b8d2e8a8235f74a2eeb88"
+    },
+    {
+      "path": "data/raw/wordoku-production-smoke-5-per-difficulty.jsonl",
+      "sha256": "dcb8c7b2541ba1fb10ce6fed1a895198e7b93da7d5f9a178d1be42e67a357234"
+    }
+  ],
+  "logs": {
+    "base": {
+      "path": "experiments/clean/base.json",
+      "sha256": "005e728979a48b6cd14eea5d0e03bd1521db01ca7cc3a2ad7ed114dd8a4c5044"
+    },
+    "augmented": {
+      "path": "experiments/clean/augmented.json",
+      "sha256": "eb53d2fe7c345480512f7ab053819b7ef384f351bd7a501f5de5a82bb6bf8d52"
+    },
+    "mining": {
+      "path": "experiments/clean/mining.json",
+      "sha256": "29b15a429c5aa576cfbd44f2991545bcbbe27ba2628817985b12726c5572179f"
+    },
+    "retrospective": {
+      "path": "experiments/clean/retrospective.json",
+      "sha256": "707853d4ab3c8f1af052fe71fb53e72747637291717b808a37599373b7dd7ce2"
+    }
+  }
+}

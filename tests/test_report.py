@@ -154,3 +154,34 @@ def test_main_writes_report_and_prints_summary(tmp_path, capsys) -> None:
     assert exit_code == 0
     assert json.loads(captured.out)["output_path"] == str(output_path)
     assert output_path.exists()
+
+
+def test_report_uses_frozen_selection_even_with_archived_champions(tmp_path):
+    from pathlib import Path
+    from wordoku_ai.lab import discover_model_registry
+    from wordoku_ai.benchmark import MANIFEST, read
+
+    log = read(MANIFEST.with_name("test.json"))["results"]["mlp-adaptive"]
+    report = tmp_path / "report.html"
+    write_html_report("experiments/runs", report)
+    html = report.read_text()
+    assert f"{log['solved_count']}/{log['record_count']}" in html
+    assert "Adaptive beam 32 / 64 / 128" in html
+    checkpoint = Path(read(MANIFEST)["checkpoint"]["path"]).resolve()
+    models = discover_model_registry(Path("experiments/runs").resolve(), Path("experiments").resolve())
+    matching = [item for item in models if Path(item["model_path"]).resolve() == checkpoint]
+    assert len(matching) == 1
+    assert matching[0]["status"] == "selected"
+
+
+def test_archive_renders_its_own_attempt_widths(tmp_path):
+    from pathlib import Path
+    import shutil
+    runs = tmp_path/"runs"
+    runs.mkdir()
+    archive=Path("experiments/champion_20260617.json")
+    shutil.copy(archive,tmp_path/archive.name)
+    path=tmp_path/"report.html"
+    write_html_report(runs,path)
+    attempts=json.loads(archive.read_text())["solver"]["adaptive_attempts"]
+    assert "Adaptive beam " + " / ".join(str(a["beam_width"]) for a in attempts) in path.read_text()

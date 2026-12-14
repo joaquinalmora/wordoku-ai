@@ -1,51 +1,26 @@
 {
-  "figures_dir": "experiments/figures",
+  "inputs": {
+    "test": {
+      "path": "experiments/pruned/test.json",
+      "sha256": "7301efd42efe123c1426c82ffb90cccc7aa9caea7758553828af40eba84f1158"
+    },
+    "manifest": {
+      "path": "experiments/pruned/manifest.json",
+      "sha256": "78971a0cbd212fc29f9ec35faac80670ed64dc529783c037279b9f8bc5243802"
+    }
+  },
   "written": [
     {
-      "name": "accuracy_vs_solve",
-      "path": "experiments/figures/accuracy_vs_solve.png",
-      "caption": "Per-cell model accuracy versus full-puzzle solve rate on the held-out test set."
+      "name": "solve_rate.svg",
+      "metric": "solve_rate",
+      "scale": 410.0,
+      "caption": "Puzzles solved by search budget"
     },
     {
-      "name": "beam_width_curve",
-      "path": "experiments/figures/beam_width_curve.png",
-      "caption": "Validation solve rate versus beam width, with and without contradiction pruning."
-    },
-    {
-      "name": "accuracy_compute_pareto",
-      "path": "experiments/figures/accuracy_compute_pareto.png",
-      "caption": "Validation solve rate versus average model calls across search strategies."
-    },
-    {
-      "name": "cell_selector_ablation",
-      "path": "experiments/figures/cell_selector_ablation.png",
-      "caption": "Solve rate by cell-selection heuristic at beam width 32."
-    },
-    {
-      "name": "design_choices",
-      "path": "experiments/figures/design_choices.png",
-      "caption": "Beam-32 validation solve rate across solver design choices."
-    },
-    {
-      "name": "training_curve",
-      "path": "experiments/figures/training_curve.png",
-      "caption": "Top: training loss falls each epoch. Bottom: validation per-cell accuracy plateaus near 59\u201360% (well above the random legal-guess baseline); the dotted line marks the early-stopped best checkpoint."
-    },
-    {
-      "name": "seven_failures",
-      "path": "experiments/figures/seven_failures.png",
-      "caption": "Recovery of the residual hard test failures as beam width widens."
-    },
-    {
-      "name": "architecture_bakeoff",
-      "path": "experiments/figures/architecture_bakeoff.png",
-      "caption": "Per-cell accuracy and beam-8 solve rate for four architectures on the generated split."
-    },
-    {
-      "name": "rl_finetuning",
-      "path": "experiments/figures/rl_finetuning.png",
-      "caption": "REINFORCE fine-tuning reward curve and before/after greedy solve rate."
+      "name": "p95_solve_seconds.svg",
+      "metric": "p95_solve_seconds",
+      "scale": 32835.023165036306,
+      "caption": "95th percentile search time"
     }
-  ],
-  "skipped": []
+  ]
 }

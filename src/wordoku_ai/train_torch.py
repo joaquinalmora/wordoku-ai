@@ -13,13 +13,10 @@ from typing import Any
 
 from wordoku_ai.train import (
     FEATURE_COUNT,
-    candidate_random_expected_accuracy,
-    feature_vector_from_example,
+    active_feature_indices_from_example,
     label_from_example,
-    legal_candidates_from_example,
-    single_candidate_rate,
 )
-from wordoku_ai.split import load_examples
+from wordoku_ai.split import split_ids
 from wordoku_ai.progress import ProgressBar, progress_enabled
 
 
@@ -39,32 +36,50 @@ def _require_torch():
 
 
 class TorchWordokuDataset:
-    """Torch-compatible dataset backed by supervised Wordoku examples JSONL."""
+    """Cache binary features as bytes, expanding only the current mini-batch."""
 
-    def __init__(self, path: str | Path) -> None:
-        torch, _, _, Dataset = _require_torch()
+    def __init__(self, path):
+        torch, _, _, _ = _require_torch()
+        import numpy as np
 
-        class _Dataset(Dataset):
-            pass
-
-        self._dataset_base = _Dataset
+        with Path(path).open() as rows:
+            size = sum(bool(row.strip()) for row in rows)
+        x = np.zeros((size, FEATURE_COUNT), dtype=np.uint8)
+        y = np.empty(size, dtype=np.int64)
+        with Path(path).open() as rows:
+            for i, row in enumerate(line for line in rows if line.strip()):
+                example = json.loads(row)
+                x[i, active_feature_indices_from_example(example)] = 1
+                y[i] = label_from_example(example)
+                if not x[i, FEATURE_COUNT - CLASS_COUNT + y[i]]:
+                    raise ValueError("label must be a legal candidate")
+        self.x = torch.from_numpy(x)
+        self.y = torch.from_numpy(y)
         self.torch = torch
-        self.examples = load_examples(path)
 
-    def __len__(self) -> int:
-        return len(self.examples)
+    def __len__(self):
+        return len(self.y)
 
-    def __getitem__(self, index: int):
-        example = self.examples[index]
-        features = self.torch.tensor(feature_vector_from_example(example), dtype=self.torch.float32)
-        label = self.torch.tensor(label_from_example(example), dtype=self.torch.long)
-        candidate_mask = self.torch.zeros(CLASS_COUNT, dtype=self.torch.bool)
-        candidates = legal_candidates_from_example(example)
-        if not candidates:
-            candidates = set(range(CLASS_COUNT))
-        for candidate in candidates:
-            candidate_mask[candidate] = True
-        return features, label, candidate_mask
+    def __getitem__(self, index):
+        x = self.x[index].float()
+        return x, self.y[index], x[..., -CLASS_COUNT:].bool()
+
+    def batches(self, batch_size, generator=None):
+        order = (
+            self.torch.randperm(len(self), generator=generator)
+            if generator is not None
+            else self.torch.arange(len(self))
+        )
+        for indices in order.split(batch_size):
+            if len(indices):
+                yield self[indices]
+
+
+def _batches(dataset, batch_size, generator=None):
+    if isinstance(dataset, TorchWordokuDataset):
+        return dataset.batches(batch_size, generator)
+    _, _, DataLoader, _ = _require_torch()
+    return DataLoader(dataset, batch_size=batch_size, shuffle=generator is not None, generator=generator)
 
 
 def build_model(*, hidden_size: int = 128):
@@ -95,8 +110,55 @@ def train_torch_from_splits(
     progress: bool | None = None,
     device_name: str = "auto",
     seed: int = 0,
+    training_inputs_sha256: str | None = None,
 ) -> dict[str, Any]:
-    """Train a small PyTorch MLP from train/val/test split files."""
+    """Train a small PyTorch MLP from train/val split files."""
+    metadata = dict(model_type="torch_mlp", feature_count=FEATURE_COUNT)
+    if training_inputs_sha256 is not None:
+        metadata["training_inputs_sha256"] = training_inputs_sha256
+    return fit_supervised(
+        splits_dir,
+        model_path=model_path,
+        run_log_path=run_log_path,
+        live_report_path=live_report_path,
+        epochs=epochs,
+        batch_size=batch_size,
+        hidden_size=hidden_size,
+        learning_rate=learning_rate,
+        ranking_weight=ranking_weight,
+        ranking_margin=ranking_margin,
+        checkpoint_metric=checkpoint_metric,
+        progress=progress,
+        device_name=device_name,
+        seed=seed,
+        dataset_type=TorchWordokuDataset,
+        build=build_model,
+        metadata=metadata,
+    )
+
+
+def fit_supervised(
+    splits_dir,
+    *,
+    model_path,
+    run_log_path,
+    live_report_path,
+    epochs,
+    batch_size,
+    hidden_size,
+    learning_rate,
+    device_name,
+    seed,
+    dataset_type,
+    build,
+    metadata,
+    ranking_weight=0.0,
+    ranking_margin=0.0,
+    checkpoint_metric="val_accuracy",
+    progress=None,
+    **architecture,
+):
+    """All policies share minibatching, validation, selection and checkpointing."""
     torch, nn, DataLoader, _ = _require_torch()
     if epochs < 1:
         raise ValueError("epochs must be at least 1")
@@ -115,28 +177,22 @@ def train_torch_from_splits(
     torch.manual_seed(seed)
     device = _resolve_device(torch, device_name)
     splits_dir = Path(splits_dir)
+    split_ids(splits_dir)
     model_path = Path(model_path)
     run_log_path = Path(run_log_path) if run_log_path is not None else _default_run_log_path(model_path)
     live_report_path = Path(live_report_path) if live_report_path is not None else None
 
     datasets = {
-        split_name: TorchWordokuDataset(splits_dir / f"{split_name}.jsonl")
-        for split_name in ("train", "val", "test")
+        split_name: dataset_type(splits_dir / f"{split_name}.jsonl") for split_name in ("train", "val")
     }
     if len(datasets["train"]) == 0:
         raise ValueError("training examples must not be empty")
 
     generator = torch.Generator()
     generator.manual_seed(seed)
-    train_loader = DataLoader(
-        datasets["train"],
-        batch_size=batch_size,
-        shuffle=True,
-        generator=generator,
-    )
     progress_bar_enabled = progress_enabled(progress)
 
-    model = build_model(hidden_size=hidden_size).to(device)
+    model = build(hidden_size=hidden_size, **architecture).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
     criterion = nn.CrossEntropyLoss()
     losses: list[float] = []
@@ -146,8 +202,7 @@ def train_torch_from_splits(
     best_val_accuracy = -1.0
     best_val_mrr = -1.0
     best_state_dict = {
-        name: tensor.detach().cpu().clone()
-        for name, tensor in model.state_dict().items()
+        name: tensor.detach().cpu().clone() for name, tensor in model.state_dict().items()
     }
 
     training_started_at = time.perf_counter()
@@ -156,19 +211,25 @@ def train_torch_from_splits(
         model.train()
         total_loss = 0.0
         total_examples = 0
-        progress_bar = ProgressBar(len(train_loader), f"epoch {epoch_index + 1}/{epochs}", enabled=progress_bar_enabled)
+        progress_bar = ProgressBar(
+            (len(datasets["train"]) + batch_size - 1) // batch_size,
+            f"epoch {epoch_index + 1}/{epochs}",
+            enabled=progress_bar_enabled,
+        )
         batch_index = 0
-        for features, labels, candidate_masks in train_loader:
-            features = features.to(device)
+        for *inputs, labels, candidate_masks in _batches(datasets["train"], batch_size, generator):
+            inputs = [x.to(device) for x in inputs]
             labels = labels.to(device)
             candidate_masks = candidate_masks.to(device)
 
             optimizer.zero_grad()
-            logits = model(features)
+            logits = model(*inputs)
             masked_logits = _mask_illegal_logits(logits, candidate_masks)
-            ce_loss = criterion(masked_logits, labels)
-            rank_loss = _ranking_loss(logits, labels, candidate_masks, ranking_margin)
-            loss = ce_loss + ranking_weight * rank_loss
+            loss = criterion(masked_logits, labels)
+            if ranking_weight:
+                loss = loss + ranking_weight * _ranking_loss(
+                    logits, labels, candidate_masks, ranking_margin
+                )
             loss.backward()
             optimizer.step()
 
@@ -179,8 +240,8 @@ def train_torch_from_splits(
             progress_bar.update(batch_index, postfix=f"loss={float(loss.detach().cpu()):.4f}")
         progress_bar.close()
         losses.append(total_loss / total_examples)
-        val_accuracy = _accuracy(model, datasets["val"], batch_size=batch_size, device=device)
         val_metrics = _ranking_metrics(model, datasets["val"], batch_size=batch_size, device=device)
+        val_accuracy = val_metrics["top1"]
         val_accuracies.append(val_accuracy)
         train_seconds = time.perf_counter() - epoch_started_at
         epoch_history.append(
@@ -200,17 +261,18 @@ def train_torch_from_splits(
             best_val_accuracy = val_accuracy
             best_val_mrr = val_metrics["mrr"]
             best_state_dict = {
-                name: tensor.detach().cpu().clone()
-                for name, tensor in model.state_dict().items()
+                name: tensor.detach().cpu().clone() for name, tensor in model.state_dict().items()
             }
-        partial_summary = _run_summary(
-            splits_dir=splits_dir,
-            model_path=model_path,
-            run_log_path=run_log_path,
-            live_report_path=live_report_path,
-            epochs=epochs,
-            completed_epochs=epoch_index + 1,
+        elapsed = time.perf_counter() - training_started_at
+        summary = dict(
+            metadata,
+            **architecture,
             status="running",
+            completed_epochs=epoch_index + 1,
+            splits_dir=str(splits_dir),
+            model_path=str(model_path),
+            run_log_path=str(run_log_path),
+            epochs=epochs,
             best_epoch=best_epoch,
             best_val_accuracy=best_val_accuracy,
             best_val_mrr=best_val_mrr,
@@ -221,75 +283,46 @@ def train_torch_from_splits(
             ranking_margin=ranking_margin,
             checkpoint_metric=checkpoint_metric,
             seed=seed,
-            device=device,
-            total_train_seconds=time.perf_counter() - training_started_at,
-            train_count=len(datasets["train"]),
-            counts={split_name: len(dataset) for split_name, dataset in datasets.items()},
-            losses=losses,
-            val_accuracies=val_accuracies,
+            device=str(device),
+            total_train_seconds=elapsed,
+            examples_per_second=total_examples * (epoch_index + 1) / elapsed,
+            counts={k: len(ds) for k, ds in datasets.items()},
+            loss=dict(train=losses[-1], train_by_epoch=losses),
+            accuracy_by_epoch=dict(val=val_accuracies),
             epoch_history=epoch_history,
         )
-        _write_run_log(run_log_path, partial_summary)
+        if live_report_path is not None:
+            summary["live_report_path"] = str(live_report_path)
+        _write_run_log(run_log_path, summary)
         _write_live_report(run_log_path.parent, live_report_path)
 
     model.load_state_dict(best_state_dict)
-    total_train_seconds = time.perf_counter() - training_started_at
-
     model_path.parent.mkdir(parents=True, exist_ok=True)
     torch.save(
-        {
-            "model_type": "torch_mlp",
-            "feature_count": FEATURE_COUNT,
-            "class_count": CLASS_COUNT,
-            "hidden_size": hidden_size,
-            "state_dict": model.state_dict(),
-        },
+        dict(
+            metadata,
+            **architecture,
+            class_count=CLASS_COUNT,
+            hidden_size=hidden_size,
+            state_dict=best_state_dict,
+        ),
         model_path,
     )
-
-    split_examples = {split_name: dataset.examples for split_name, dataset in datasets.items()}
-    summary = _run_summary(
-        splits_dir=splits_dir,
-        model_path=model_path,
-        run_log_path=run_log_path,
-        live_report_path=live_report_path,
-        epochs=epochs,
-        completed_epochs=epochs,
-        status="complete",
-        best_epoch=best_epoch,
-        best_val_accuracy=best_val_accuracy,
-        best_val_mrr=best_val_mrr,
-        batch_size=batch_size,
-        hidden_size=hidden_size,
-        learning_rate=learning_rate,
-        ranking_weight=ranking_weight,
-        ranking_margin=ranking_margin,
-        checkpoint_metric=checkpoint_metric,
-        seed=seed,
-        device=device,
-        total_train_seconds=total_train_seconds,
-        train_count=len(datasets["train"]),
-        counts={split_name: len(dataset) for split_name, dataset in datasets.items()},
-        losses=losses,
-        val_accuracies=val_accuracies,
-        epoch_history=epoch_history,
-        accuracy={
-            split_name: _accuracy(model, dataset, batch_size=batch_size, device=device)
-            for split_name, dataset in datasets.items()
-        },
-        ranking_metrics={
-            split_name: _ranking_metrics(model, dataset, batch_size=batch_size, device=device)
-            for split_name, dataset in datasets.items()
-        },
-        candidate_random_expected_accuracy={
-            split_name: candidate_random_expected_accuracy(examples)
-            for split_name, examples in split_examples.items()
-        },
-        single_candidate_rate={
-            split_name: single_candidate_rate(examples)
-            for split_name, examples in split_examples.items()
-        },
-    )
+    summary["status"] = "complete"
+    summary["ranking_metrics"] = {
+        k: _ranking_metrics(model, ds, batch_size=batch_size, device=device)
+        for k, ds in datasets.items()
+    }
+    summary["accuracy"] = {k: m["top1"] for k, m in summary["ranking_metrics"].items()}
+    summary["candidate_random_expected_accuracy"] = {}
+    summary["single_candidate_rate"] = {}
+    for k, metrics in summary["ranking_metrics"].items():
+        buckets = metrics["by_candidate_count"]
+        size = len(datasets[k])
+        uniform = sum(b["count"] / int(n) for n, b in buckets.items())
+        summary["candidate_random_expected_accuracy"][k] = uniform / size if size else 0.0
+        singles = buckets.get("1", {}).get("count", 0)
+        summary["single_candidate_rate"][k] = singles / size if size else 0.0
     _write_run_log(run_log_path, summary)
     _write_live_report(run_log_path.parent, live_report_path)
     return summary
@@ -315,20 +348,13 @@ def _ranking_loss(logits, labels, candidate_masks, ranking_margin: float):
     true_logits = logits[batch_indices, labels]
     legal_counts = candidate_masks.sum(dim=1)
     valid_examples = legal_counts > 1
+    negatives = candidate_masks.clone()
+    negatives[batch_indices, labels] = False
     if not bool(valid_examples.any()):
         return logits.new_zeros(())
-    losses = []
-    for row in range(labels.shape[0]):
-        if not bool(valid_examples[row]):
-            continue
-        negatives = candidate_masks[row].clone()
-        negatives[labels[row]] = False
-        negative_logits = logits[row][negatives]
-        pair_losses = torch.nn.functional.softplus(ranking_margin - (true_logits[row] - negative_logits))
-        losses.append(pair_losses)
-    if not losses:
-        return logits.new_zeros(())
-    return torch.cat(losses).mean()
+    return torch.nn.functional.softplus(
+        (ranking_margin + logits - true_logits[:, None])[negatives]
+    ).mean()
 
 
 def _ranking_metrics(model, dataset: TorchWordokuDataset, *, batch_size: int, device) -> dict[str, Any]:
@@ -344,48 +370,47 @@ def _ranking_metrics(model, dataset: TorchWordokuDataset, *, batch_size: int, de
             "mean_logit_margin": 0.0,
             "by_candidate_count": {},
         }
-    loader = DataLoader(dataset, batch_size=batch_size, shuffle=False)
+    loader = _batches(dataset, batch_size)
     mrr_sum = rank_sum = top1 = top2 = top3 = prob_sum = margin_sum = 0.0
     count = 0
     by_candidate_count: dict[str, dict[str, float]] = {}
     model.eval()
     with torch.no_grad():
-        for features, labels, candidate_masks in loader:
-            features = features.to(device)
+        for *inputs, labels, candidate_masks in loader:
+            inputs = [x.to(device) for x in inputs]
             labels = labels.to(device)
             candidate_masks = candidate_masks.to(device)
-            logits = model(features)
+            logits = model(*inputs)
             masked_logits = _mask_illegal_logits(logits, candidate_masks)
             probs = torch.softmax(masked_logits, dim=1)
             batch_indices = torch.arange(labels.shape[0], device=logits.device)
             true_logits = logits[batch_indices, labels]
             true_probs = probs[batch_indices, labels]
             candidate_counts = candidate_masks.sum(dim=1)
-            for i in range(labels.shape[0]):
-                legal_indices = torch.nonzero(candidate_masks[i], as_tuple=False).flatten().tolist()
-                ranked = sorted(legal_indices, key=lambda idx: (-float(logits[i, idx].item()), int(idx)))
-                rank = ranked.index(int(labels[i].item())) + 1
-                best_negative = max(
-                    (float(logits[i, idx].item()) for idx in legal_indices if idx != int(labels[i].item())),
-                    default=None,
+            classes = torch.arange(logits.shape[1], device=device)
+            ahead = (logits > true_logits[:, None]) | (
+                (logits == true_logits[:, None]) & (classes < labels[:, None])
+            )
+            ranks = (ahead & candidate_masks).sum(1) + 1
+            negative = masked_logits.masked_fill(classes == labels[:, None], -torch.inf).max(1).values
+            margins = torch.where(candidate_counts > 1, true_logits - negative, 0)
+            rank_sum += ranks.sum().item()
+            prob_sum += true_probs.sum().item()
+            margin_sum += margins.sum().item()
+            count += len(labels)
+            for size in candidate_counts.unique().tolist():
+                subset = ranks[candidate_counts == size]
+                bucket = by_candidate_count.setdefault(
+                    str(size), dict(count=0, mrr=0.0, top1=0, top2=0, top3=0)
                 )
-                # Single-candidate rows contribute a deterministic zero margin.
-                margin = 0.0 if best_negative is None else float(true_logits[i].item() - best_negative)
-                key = str(int(candidate_counts[i].item()))
-                bucket = by_candidate_count.setdefault(key, {"count": 0.0, "mrr": 0.0, "top1": 0.0, "top2": 0.0, "top3": 0.0})
-                bucket["count"] += 1
-                bucket["mrr"] += 1.0 / rank
-                bucket["top1"] += 1.0 if rank <= 1 else 0.0
-                bucket["top2"] += 1.0 if rank <= 2 else 0.0
-                bucket["top3"] += 1.0 if rank <= 3 else 0.0
-                count += 1
-                rank_sum += rank
-                top1 += 1.0 if rank <= 1 else 0.0
-                top2 += 1.0 if rank <= 2 else 0.0
-                top3 += 1.0 if rank <= 3 else 0.0
-                mrr_sum += 1.0 / rank
-                prob_sum += float(true_probs[i].item())
-                margin_sum += margin
+                bucket["count"] += len(subset)
+                # Accumulate in Python double precision without creating float64 tensors on MPS.
+                bucket["mrr"] += sum(1.0 / rank for rank in subset.tolist())
+                for k in (1, 2, 3):
+                    bucket[f"top{k}"] += (subset <= k).sum().item()
+    mrr_sum, top1, top2, top3 = (
+        sum(bucket[k] for bucket in by_candidate_count.values()) for k in ("mrr", "top1", "top2", "top3")
+    )
     normalized_buckets = {
         key: {
             "count": int(bucket["count"]),
@@ -408,107 +433,8 @@ def _ranking_metrics(model, dataset: TorchWordokuDataset, *, batch_size: int, de
     }
 
 
-def _accuracy(model, dataset: TorchWordokuDataset, *, batch_size: int, device) -> float:
-    torch, _, DataLoader, _ = _require_torch()
-    if len(dataset) == 0:
-        return 0.0
-    loader = DataLoader(dataset, batch_size=batch_size, shuffle=False)
-    correct = 0
-    total = 0
-    model.eval()
-    with torch.no_grad():
-        for features, labels, candidate_masks in loader:
-            features = features.to(device)
-            labels = labels.to(device)
-            candidate_masks = candidate_masks.to(device)
-            logits = _mask_illegal_logits(model(features), candidate_masks)
-            predictions = logits.argmax(dim=1)
-            correct += int((predictions == labels).sum().cpu())
-            total += int(labels.shape[0])
-    return correct / total
-
-
 def _default_run_log_path(model_path: Path) -> Path:
     return Path("experiments") / "runs" / f"{model_path.stem}_run.json"
-
-
-def _run_summary(
-    *,
-    splits_dir: Path,
-    model_path: Path,
-    run_log_path: Path,
-    live_report_path: Path | None,
-    epochs: int,
-    completed_epochs: int,
-    status: str,
-    best_epoch: int,
-    best_val_accuracy: float,
-    best_val_mrr: float,
-    batch_size: int,
-    hidden_size: int,
-    learning_rate: float,
-    ranking_weight: float,
-    ranking_margin: float,
-    checkpoint_metric: str,
-    seed: int,
-    device,
-    total_train_seconds: float,
-    train_count: int,
-    counts: dict[str, int],
-    losses: list[float],
-    val_accuracies: list[float],
-    epoch_history: list[dict[str, float | int]],
-    accuracy: dict[str, float] | None = None,
-    ranking_metrics: dict[str, Any] | None = None,
-    candidate_random_expected_accuracy: dict[str, float] | None = None,
-    single_candidate_rate: dict[str, float] | None = None,
-) -> dict[str, Any]:
-    summary: dict[str, Any] = {
-        "model_type": "torch_mlp",
-        "status": status,
-        "completed_epochs": completed_epochs,
-        "splits_dir": str(splits_dir),
-        "model_path": str(model_path),
-        "run_log_path": str(run_log_path),
-        "epochs": epochs,
-        "best_epoch": best_epoch,
-        "best_val_accuracy": best_val_accuracy,
-        "best_val_mrr": best_val_mrr,
-        "batch_size": batch_size,
-        "hidden_size": hidden_size,
-        "learning_rate": learning_rate,
-        "ranking_weight": ranking_weight,
-        "ranking_margin": ranking_margin,
-        "checkpoint_metric": checkpoint_metric,
-        "seed": seed,
-        "device": str(device),
-        "total_train_seconds": total_train_seconds,
-        "examples_per_second": (
-            train_count * completed_epochs / total_train_seconds
-            if total_train_seconds > 0
-            else 0.0
-        ),
-        "counts": counts,
-        "loss": {
-            "train": losses[-1] if losses else None,
-            "train_by_epoch": losses,
-        },
-        "accuracy_by_epoch": {
-            "val": val_accuracies,
-        },
-        "epoch_history": epoch_history,
-    }
-    if live_report_path is not None:
-        summary["live_report_path"] = str(live_report_path)
-    if accuracy is not None:
-        summary["accuracy"] = accuracy
-    if ranking_metrics is not None:
-        summary["ranking_metrics"] = ranking_metrics
-    if candidate_random_expected_accuracy is not None:
-        summary["candidate_random_expected_accuracy"] = candidate_random_expected_accuracy
-    if single_candidate_rate is not None:
-        summary["single_candidate_rate"] = single_candidate_rate
-    return summary
 
 
 def _write_run_log(path: Path, summary: dict[str, Any]) -> None:
@@ -528,7 +454,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Train a small PyTorch MLP for Wordoku value prediction."
     )
-    parser.add_argument("splits_dir", help="Directory containing train/val/test JSONL files")
+    parser.add_argument("splits_dir", help="Directory containing train/val JSONL files")
     parser.add_argument(
         "--model-path",
         default="experiments/torch_mlp_model.pt",
@@ -556,7 +482,9 @@ def main(argv: list[str] | None = None) -> int:
         default="val_accuracy",
     )
     parser.add_argument("--progress", dest="progress", action="store_true", help="Force progress output")
-    parser.add_argument("--no-progress", dest="progress", action="store_false", help="Disable progress output")
+    parser.add_argument(
+        "--no-progress", dest="progress", action="store_false", help="Disable progress output"
+    )
     parser.set_defaults(progress=None)
     parser.add_argument("--device", default="auto", help="auto, cpu, cuda, or mps")
     parser.add_argument("--seed", type=int, default=0)

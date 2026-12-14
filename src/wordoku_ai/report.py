@@ -10,6 +10,9 @@ from pathlib import Path
 import sys
 from typing import Any
 
+from wordoku_ai.benchmark import MANIFEST
+from wordoku_ai.champion import frozen_result
+
 
 def load_report_data(runs_dir: str | Path) -> dict[str, Any]:
     """Load known run JSON files from ``runs_dir`` for dashboard rendering."""
@@ -29,6 +32,9 @@ def load_report_data(runs_dir: str | Path) -> dict[str, Any]:
             skipped_files.append(str(path))
             continue
 
+        if not isinstance(payload, dict):
+            skipped_files.append(str(path))
+            continue
         if payload.get("model_type") in {"torch_mlp", "torch_board_cnn", "torch_constraint_graph", "torch_transformer"}:
             training_runs.append(_with_source(payload, path))
         elif payload.get("sweep_type") == "solve_strategy_sweep":
@@ -43,6 +49,7 @@ def load_report_data(runs_dir: str | Path) -> dict[str, Any]:
         if payload.get("champion_type") == "wordoku_solver_champion":
             champions.append(_with_source(payload, path))
 
+    manifest = runs_dir.parent / MANIFEST.relative_to("experiments")
     training_runs.sort(key=lambda run: run.get("source_path", ""))
     solve_sweeps.sort(key=lambda sweep: sweep.get("source_path", ""))
     champions.sort(key=lambda champion: champion.get("source_path", ""))
@@ -51,6 +58,7 @@ def load_report_data(runs_dir: str | Path) -> dict[str, Any]:
         "training_runs": training_runs,
         "solve_sweeps": solve_sweeps,
         "champions": champions,
+        "selected": frozen_result(manifest) if manifest.exists() else None,
         "skipped_files": skipped_files,
     }
 
@@ -91,7 +99,7 @@ def render_html_report(
     training_runs = report_data["training_runs"]
     solve_sweeps = report_data["solve_sweeps"]
     champions = report_data["champions"]
-    best_test = _best_metric(training_runs, ("accuracy", "test"))
+    best_val = _best_metric(training_runs, ("best_val_accuracy",))
     best_beam8 = _best_sweep_rate(solve_sweeps, "beam8")
     latest_run = training_runs[-1] if training_runs else None
 
@@ -123,16 +131,20 @@ def render_html_report(
             '<div class="status-strip" aria-label="Top metrics">',
             _metric("Training runs", str(len(training_runs))),
             _metric("Solve sweeps", str(len(solve_sweeps))),
-            _metric("Best test acc", _format_percent(best_test)),
-            _metric("Best beam8 solve", _format_percent(best_beam8)),
+            _metric("Archive · best validation", _format_percent(best_val)),
+            _metric("Archive · best beam 8", _format_percent(best_beam8)),
             "</div>",
             "</header>",
             '<main id="main">',
         ]
     )
+    if report_data.get("selected"):
+        parts.append(_render_champion(report_data["selected"]))
+    parts.append("<h2>Historical experiments</h2>")
+    parts.append("<p>Earlier logs counted expansions as model calls. Their timings and counts come from different datasets and search settings.</p>")
     if latest_run is not None:
         parts.append(_render_live_status(latest_run))
-    parts.append(_render_champion(champions[-1] if champions else None))
+    parts.extend(_render_champion(champion) for champion in champions)
     parts.append(_render_training_runs(training_runs))
     parts.append(_render_solve_sweeps(solve_sweeps))
     parts.append(_render_speed_benchmarks(solve_sweeps))
@@ -181,18 +193,27 @@ def _render_champion(champion: dict[str, Any] | None) -> str:
     result = champion.get("result", {})
     solver = champion.get("solver", {})
     model = champion.get("model", {})
+    heading = "Frozen neural policy" if "summary" in champion else "Archived Champion"
+    if "summary" in champion:
+        strategy = champion["summary"]
+    elif solver.get("strategy") == "adaptive_beam":
+        widths = (str(attempt["beam_width"]) for attempt in solver["adaptive_attempts"])
+        strategy = "Adaptive beam " + " / ".join(widths)
+    else:
+        strategy = "Beam " + str(solver.get("beam_width", "unknown"))
+
     return "\n".join(
         [
-            '<section class="live-panel champion-panel" aria-labelledby="champion-title">',
+            '<section class="live-panel champion-panel" aria-label="Solver result">',
             '<div class="section-heading">',
-            '<div><p class="eyebrow">Current best</p><h2 id="champion-title">Champion</h2></div>',
-            f'<span class="status-badge">beam{escape(str(solver.get("beam_width", "")))}</span>',
+            f"<h2>{heading}</h2>",
+            f"<span>{escape(strategy)}</span>",
             "</div>",
             f'<p><code>{escape(str(model.get("path", "unknown model")))}</code></p>',
             '<div class="mini-metrics">',
             _metric("Solved", f"{result.get('solved_count', 0)}/{result.get('record_count', 0)}"),
             _metric("Solve rate", _format_percent(result.get("solve_rate"))),
-            _metric("Hard", _format_percent(result.get("hard_solve_rate"))),
+            _metric("Expansions", _format_number(result.get("total_nodes_expanded"))),
             _metric("Avg time", f"{_format_decimal(result.get('average_solve_seconds'))}s"),
             "</div>",
             f'<p class="source">Temperature {escape(str(solver.get("temperature", "n/a")))} · <code>{escape(str(champion.get("source_path", "")))}</code></p>',
@@ -400,7 +421,7 @@ def _best_sweep_rate(sweeps: list[dict[str, Any]], strategy_name: str) -> float 
     values = []
     for sweep in sweeps:
         for result in sweep.get("results", []):
-            if result.get("name") == strategy_name and isinstance(result.get("solve_rate"), int | float):
+            if result.get("name", "").partition("-cap")[0] == strategy_name and isinstance(result.get("solve_rate"), int | float):
                 values.append(float(result["solve_rate"]))
     return max(values) if values else None
 

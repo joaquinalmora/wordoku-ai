@@ -10,10 +10,11 @@ import shutil
 import sys
 from typing import Any
 
+from wordoku_ai.split import training_ids, source_id
+from wordoku_ai.search import domain, place, VALUES
 from wordoku_ai.data import load_jsonl, validate_record
 from wordoku_ai.solve_eval import (
     ValuePredictor,
-    legal_candidates_for_puzzle,
     load_torch_predictor,
 )
 
@@ -44,22 +45,18 @@ def mine_failure_examples(
         solution = record["solution"]["cells"]
         mined_for_record = 0
 
+        domains = {i: domain(puzzle, i) for i, v in enumerate(puzzle) if v == -1}
         for step in range(1, max_steps + 1):
-            blank_indices = [index for index, value in enumerate(puzzle) if value == -1]
-            if not blank_indices:
+            if not domains:
                 break
-
-            selectable = {
-                index: candidates
-                for index in blank_indices
-                if (candidates := legal_candidates_for_puzzle(puzzle, index))
-            }
-            if not selectable:
-                break
-
-            cell_index = min(selectable, key=lambda index: (len(selectable[index]), index))
-            ranking = _rank_values(predictor, record, puzzle, cell_index)
+            cell_index = min(domains, key=lambda i: domains[i].bit_count())
+            options = VALUES[domains[cell_index]]
             true_value = solution[cell_index]
+            domains = place(domains, cell_index, true_value)
+            if len(options) == 1:
+                puzzle[cell_index] = true_value
+                continue
+            ranking = predictor.rank_values(record, puzzle, cell_index)
             top_prediction = ranking[0][0] if ranking else None
             top_probability = ranking[0][1] if ranking else 0.0
             true_rank = _true_rank(ranking, true_value)
@@ -79,7 +76,7 @@ def mine_failure_examples(
                         true_rank=true_rank,
                         true_probability=true_probability,
                         rank_margin=rank_margin,
-                        candidate_count=len(selectable[cell_index]),
+                        candidate_count=len(options),
                     )
                 )
                 mined_for_record += 1
@@ -137,24 +134,37 @@ def write_augmented_splits(
     splits_dir = Path(splits_dir)
     mined_examples_path = Path(mined_examples_path)
     output_dir = Path(output_dir)
+    allowed = training_ids(splits_dir)
+    with mined_examples_path.open() as mined:
+        mined_count = 0
+        for line in mined:
+            if line.strip():
+                row = json.loads(line)
+                if "source_puzzle_id" not in row or source_id(row) not in allowed:
+                    raise ValueError("mined source must belong to training")
+                mined_count += 1
     output_dir.mkdir(parents=True, exist_ok=True)
-
-    train_lines = _read_jsonl_lines(splits_dir / "train.jsonl")
-    mined_lines = _read_jsonl_lines(mined_examples_path)
-    (output_dir / "train.jsonl").write_text(
-        "\n".join(train_lines + mined_lines) + ("\n" if train_lines or mined_lines else ""),
-        encoding="utf-8",
-    )
-    shutil.copyfile(splits_dir / "val.jsonl", output_dir / "val.jsonl")
-    shutil.copyfile(splits_dir / "test.jsonl", output_dir / "test.jsonl")
+    if splits_dir.resolve() == output_dir.resolve():
+        raise ValueError("use a separate output directory")
+    train_count = 0
+    with (output_dir / "train.jsonl").open("w") as out:
+        for path in (splits_dir / "train.jsonl", mined_examples_path):
+            with path.open() as rows:
+                for row in rows:
+                    if row.strip():
+                        out.write(row.rstrip() + "\n")
+                        train_count += 1
+    for name in ("val.jsonl", "test.jsonl"):
+        if (splits_dir / name).exists():
+            shutil.copyfile(splits_dir / name, output_dir / name)
 
     return {
         "splits_dir": str(splits_dir),
         "mined_examples_path": str(mined_examples_path),
         "output_dir": str(output_dir),
-        "train_original_count": len(train_lines),
-        "mined_count": len(mined_lines),
-        "train_augmented_count": len(train_lines) + len(mined_lines),
+        "train_original_count": train_count - mined_count,
+        "mined_count": mined_count,
+        "train_augmented_count": train_count,
     }
 
 
@@ -217,34 +227,9 @@ def _filter_failed_records(
 
     report = json.loads(Path(failure_report_path).read_text(encoding="utf-8"))
     failed_ids = {
-        result["id"]
-        for result in report.get("records", [])
-        if not result.get("solved", False)
+        result["id"] for result in report.get("records", []) if not result.get("solved", False)
     }
     return [record for record in records if record.get("id") in failed_ids]
-
-
-def _rank_values(
-    predictor: ValuePredictor,
-    record: dict[str, Any],
-    puzzle: list[int],
-    cell_index: int,
-) -> list[tuple[int, float]]:
-    ranker = getattr(predictor, "rank_values", None)
-    if callable(ranker):
-        return ranker(record, puzzle, cell_index)
-
-    predictions = predictor.predict_values(record, puzzle, [cell_index])
-    predicted_value = predictions.get(cell_index)
-    return [(predicted_value, 1.0)] if isinstance(predicted_value, int) else []
-
-
-def _read_jsonl_lines(path: Path) -> list[str]:
-    return [
-        line
-        for line in path.read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    ]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -278,7 +263,10 @@ def main(argv: list[str] | None = None) -> int:
             raise ModuleNotFoundError(
                 "PyTorch is not installed. Install with `python3 -m pip install -e '.[torch]'`."
             )
-        records = list(load_jsonl(args.raw_path))
+        if not args.augment_splits_dir:
+            raise ValueError("--augment-splits-dir is required for training membership")
+        allowed = training_ids(args.augment_splits_dir)
+        records = [r for r in load_jsonl(args.raw_path) if r["id"] in allowed]
         if args.limit is not None:
             if args.limit < 1:
                 raise ValueError("limit must be at least 1")
@@ -294,9 +282,7 @@ def main(argv: list[str] | None = None) -> int:
             max_examples_per_record=args.max_examples_per_record,
             min_true_rank=args.min_true_rank,
         )
-        if args.augment_splits_dir or args.augmented_output_dir:
-            if not args.augment_splits_dir or not args.augmented_output_dir:
-                raise ValueError("augment-splits-dir and augmented-output-dir must be provided together")
+        if args.augmented_output_dir:
             summary["augmented_splits"] = write_augmented_splits(
                 args.augment_splits_dir,
                 args.output_path,

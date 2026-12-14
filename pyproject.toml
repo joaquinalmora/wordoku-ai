@@ -14,11 +14,9 @@ torch = [
     "numpy",
     "torch>=2.0",
 ]
-viz = [
-    "matplotlib>=3.7",
-]
 
 [project.scripts]
+wordoku-benchmark = "wordoku_ai.benchmark:main"
 wordoku-data = "wordoku_ai.data:main"
 wordoku-baseline = "wordoku_ai.baseline:main"
 wordoku-preprocess = "wordoku_ai.preprocess:main"

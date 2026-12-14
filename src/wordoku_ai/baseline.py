@@ -1,9 +1,4 @@
-"""Simple non-neural baselines for Wordoku ML experiments.
-
-The deterministic Wordoku solver in the production app remains the 100%
-correctness baseline. The baselines here operate only on exported datasets and
-provide quick sanity checks before any model training exists.
-"""
+"""Single-move sanity checks. See search.py for full-puzzle baselines."""
 
 from __future__ import annotations
 
@@ -14,15 +9,11 @@ import sys
 from collections.abc import Callable, Sequence
 from typing import Any
 
+from wordoku_ai.search import legal_candidates_for_puzzle
 from wordoku_ai.data import VALID_VALUES, load_jsonl, validate_dataset, validate_record
 
 
 Move = dict[str, int]
-
-
-def deterministic_solver_baseline_note() -> str:
-    """Return a short description of the intended baseline comparison."""
-    return "Compare ML predictions against the production deterministic solver."
 
 
 def random_blank_cell_baseline(record: dict[str, Any]) -> Move | None:
@@ -124,25 +115,8 @@ def evaluate_baseline(
 
 def legal_candidates(record: dict[str, Any], cell_index: int) -> set[int]:
     """Return values allowed by row, column, and 3x3 box constraints."""
-    puzzle_cells = record["puzzle"]["cells"]
-    if cell_index < 0 or cell_index >= 81 or puzzle_cells[cell_index] is not None:
-        return set()
-
-    row = cell_index // 9
-    col = cell_index % 9
-    box_row = (row // 3) * 3
-    box_col = (col // 3) * 3
-
-    used = set()
-    used.update(value for value in puzzle_cells[row * 9 : row * 9 + 9] if value is not None)
-    used.update(puzzle_cells[r * 9 + col] for r in range(9) if puzzle_cells[r * 9 + col] is not None)
-    used.update(
-        puzzle_cells[r * 9 + c]
-        for r in range(box_row, box_row + 3)
-        for c in range(box_col, box_col + 3)
-        if puzzle_cells[r * 9 + c] is not None
-    )
-    return VALID_VALUES - used
+    board = [-1 if v is None else v for v in record["puzzle"]["cells"]]
+    return legal_candidates_for_puzzle(board, cell_index)
 
 
 def _raise_if_invalid(record: dict[str, Any]) -> None:

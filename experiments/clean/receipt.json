@@ -1,0 +1,10 @@
+{
+  "test": {
+    "path": "experiments/clean/test.json",
+    "sha256": "1da1f116b7b825feefd03c5c5d0ca564b78cbbd83da276e7838e117eeb12b056"
+  },
+  "manifest": {
+    "path": "experiments/clean/manifest.json",
+    "sha256": "4380f7e4b241790643194a511d7002394699403b2ac3bceb4a4abd311929070a"
+  }
+}

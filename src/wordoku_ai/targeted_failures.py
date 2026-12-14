@@ -9,6 +9,7 @@ from pathlib import Path
 import sys
 from typing import Any
 
+from wordoku_ai.split import training_ids
 from wordoku_ai.data import load_jsonl
 from wordoku_ai.mine_failures import mine_failure_examples, write_augmented_splits
 from wordoku_ai.solve_eval import filter_records_by_example_ids, load_torch_predictor
@@ -166,14 +167,13 @@ def write_targeted_failure_dataset(
     summary = compare_outcome_reports(baseline_report_path, list(challenger_report_paths))
     target_ids = select_target_ids(summary, selection_mode)
     records = list(load_jsonl(raw_path))
+    if splits_dir is None:
+        raise ValueError("a training split directory is required")
+    allowed_ids = training_ids(splits_dir)
     if ids_from_examples is not None:
-        allowed_records = filter_records_by_example_ids(records, ids_from_examples)
-        allowed_ids = {record.get("id") for record in allowed_records if isinstance(record.get("id"), str)}
-        dropped = [record_id for record_id in target_ids if record_id not in allowed_ids]
-        target_ids = [record_id for record_id in target_ids if record_id in allowed_ids]
-    else:
-        allowed_ids = None
-        dropped = []
+        allowed_ids &= {r["id"] for r in filter_records_by_example_ids(records, ids_from_examples)}
+    dropped = [rid for rid in target_ids if rid not in allowed_ids]
+    target_ids = [rid for rid in target_ids if rid in allowed_ids]
     selected_records = [record for record in records if record.get("id") in set(target_ids)]
     if importlib.util.find_spec("torch") is None:
         raise ModuleNotFoundError("PyTorch is not installed. Install with `python3 -m pip install -e '.[torch]'`.")

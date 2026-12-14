@@ -1,5 +1,4 @@
 import json
-import sys
 
 from wordoku_ai.targeted_failures import (
     compare_outcome_reports,
@@ -42,7 +41,7 @@ def test_write_targeted_failure_dataset_filters_allowed_ids_and_mines(tmp_path, 
     examples = tmp_path / "out.jsonl"
     splits = tmp_path / "splits"
     splits.mkdir()
-    (splits / "train.jsonl").write_text("\n", encoding="utf-8")
+    (splits / "train.jsonl").write_text(json.dumps({"puzzle_id":"sample-001"})+"\n", encoding="utf-8")
     (splits / "val.jsonl").write_text("\n", encoding="utf-8")
     (splits / "test.jsonl").write_text("\n", encoding="utf-8")
     allowed = tmp_path / "allowed.jsonl"

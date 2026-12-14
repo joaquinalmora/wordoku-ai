@@ -73,7 +73,7 @@ def test_train_transformer_from_splits_writes_checkpoint_and_summary(tmp_path) -
     assert summary["num_layers"] == 1
     assert summary["num_heads"] == 2
     assert summary["constraint_bias"] is True
-    assert summary["counts"] == {"train": 90, "val": 48, "test": 42}
+    assert summary["counts"] == {"train": 90, "val": 48}
     assert run_log == summary
 
 

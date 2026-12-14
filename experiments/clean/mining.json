@@ -1,0 +1,17 @@
+{
+  "output_path": "data/processed/clean/misses.jsonl",
+  "failure_report_path": null,
+  "record_count": 12000,
+  "example_count": 7294,
+  "max_steps": 81,
+  "max_examples_per_record": null,
+  "min_true_rank": 2,
+  "augmentation": {
+    "splits_dir": "data/processed/clean",
+    "mined_examples_path": "data/processed/clean/misses.jsonl",
+    "output_dir": "data/processed/clean/augmented",
+    "train_original_count": 570924,
+    "mined_count": 7294,
+    "train_augmented_count": 578218
+  }
+}

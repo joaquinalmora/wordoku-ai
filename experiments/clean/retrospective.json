@@ -1,0 +1,706 @@
+[
+  {
+    "dataset": "wordoku-production-15000-20260614",
+    "split": "val",
+    "report_type": "full_puzzle_solve_eval",
+    "model_path": null,
+    "strategy": "beam",
+    "beam_width": 2,
+    "max_nodes": 150,
+    "max_seconds": null,
+    "adaptive_attempts": null,
+    "prune_contradictions": true,
+    "cell_selector": "mrv",
+    "score_mode": "log_prob",
+    "record_count": 1500,
+    "solved_count": 1101,
+    "solve_rate": 0.734,
+    "max_steps": 81,
+    "branch_decisions": 1640,
+    "branch_correct": 832,
+    "branch_accuracy": 0.5073170731707317,
+    "forced_moves": 66619,
+    "p95_solve_seconds": 0.0002708340180106461,
+    "total_model_calls": 0,
+    "total_nodes_expanded": 69461,
+    "average_model_calls": 0.0,
+    "average_nodes_expanded": 46.30733333333333,
+    "average_solve_seconds": 0.00018756244203541427,
+    "median_solve_seconds": 0.00018091699166689068,
+    "status_counts": {
+      "solved": 1101,
+      "contradiction_pruned": 399
+    },
+    "difficulty": {
+      "easy": {
+        "record_count": 503,
+        "solved_count": 501,
+        "solve_rate": 0.9960238568588469,
+        "status_counts": {
+          "solved": 501,
+          "contradiction_pruned": 2
+        }
+      },
+      "hard": {
+        "record_count": 486,
+        "solved_count": 178,
+        "solve_rate": 0.3662551440329218,
+        "status_counts": {
+          "solved": 178,
+          "contradiction_pruned": 308
+        }
+      },
+      "medium": {
+        "record_count": 511,
+        "solved_count": 422,
+        "solve_rate": 0.8258317025440313,
+        "status_counts": {
+          "solved": 422,
+          "contradiction_pruned": 89
+        }
+      }
+    },
+    "wall_seconds": 0.326303417008603,
+    "policy": "uniform"
+  },
+  {
+    "dataset": "wordoku-production-15000-20260614",
+    "split": "val",
+    "report_type": "full_puzzle_solve_eval",
+    "model_path": null,
+    "strategy": "adaptive_beam",
+    "beam_width": null,
+    "max_nodes": null,
+    "max_seconds": null,
+    "adaptive_attempts": [
+      [
+        32,
+        8000,
+        null
+      ],
+      [
+        64,
+        16000,
+        null
+      ],
+      [
+        128,
+        32000,
+        null
+      ]
+    ],
+    "prune_contradictions": true,
+    "cell_selector": "mrv",
+    "score_mode": "log_prob",
+    "record_count": 1500,
+    "solved_count": 1500,
+    "solve_rate": 1.0,
+    "max_steps": 81,
+    "branch_decisions": 2593,
+    "branch_correct": 1324,
+    "branch_accuracy": 0.5106054762822985,
+    "forced_moves": 146487,
+    "p95_solve_seconds": 0.001152790995547548,
+    "total_model_calls": 0,
+    "total_nodes_expanded": 155346,
+    "average_model_calls": 0.0,
+    "average_nodes_expanded": 103.564,
+    "average_solve_seconds": 0.00036314644773180287,
+    "median_solve_seconds": 0.00019045850785914809,
+    "status_counts": {
+      "solved": 1500
+    },
+    "difficulty": {
+      "easy": {
+        "record_count": 503,
+        "solved_count": 503,
+        "solve_rate": 1.0,
+        "status_counts": {
+          "solved": 503
+        }
+      },
+      "hard": {
+        "record_count": 486,
+        "solved_count": 486,
+        "solve_rate": 1.0,
+        "status_counts": {
+          "solved": 486
+        }
+      },
+      "medium": {
+        "record_count": 511,
+        "solved_count": 511,
+        "solve_rate": 1.0,
+        "status_counts": {
+          "solved": 511
+        }
+      }
+    },
+    "wall_seconds": 0.5959570830164012,
+    "policy": "uniform"
+  },
+  {
+    "dataset": "wordoku-production-15000-20260614",
+    "split": "val",
+    "report_type": "full_puzzle_solve_eval",
+    "model_path": null,
+    "strategy": "beam",
+    "beam_width": 2,
+    "max_nodes": 150,
+    "max_seconds": null,
+    "adaptive_attempts": null,
+    "prune_contradictions": true,
+    "cell_selector": "mrv",
+    "score_mode": "log_prob",
+    "record_count": 1500,
+    "solved_count": 1112,
+    "solve_rate": 0.7413333333333333,
+    "max_steps": 81,
+    "branch_decisions": 1845,
+    "branch_correct": 1120,
+    "branch_accuracy": 0.6070460704607046,
+    "forced_moves": 67953,
+    "p95_solve_seconds": 0.0002973749942611903,
+    "total_model_calls": 0,
+    "total_nodes_expanded": 71340,
+    "average_model_calls": 0.0,
+    "average_nodes_expanded": 47.56,
+    "average_solve_seconds": 0.00019935107475612312,
+    "median_solve_seconds": 0.00018699999782256782,
+    "status_counts": {
+      "solved": 1112,
+      "contradiction_pruned": 388
+    },
+    "difficulty": {
+      "easy": {
+        "record_count": 503,
+        "solved_count": 503,
+        "solve_rate": 1.0,
+        "status_counts": {
+          "solved": 503
+        }
+      },
+      "hard": {
+        "record_count": 486,
+        "solved_count": 187,
+        "solve_rate": 0.38477366255144035,
+        "status_counts": {
+          "solved": 187,
+          "contradiction_pruned": 299
+        }
+      },
+      "medium": {
+        "record_count": 511,
+        "solved_count": 422,
+        "solve_rate": 0.8258317025440313,
+        "status_counts": {
+          "solved": 422,
+          "contradiction_pruned": 89
+        }
+      }
+    },
+    "wall_seconds": 0.3449009589967318,
+    "policy": "lcv"
+  },
+  {
+    "dataset": "wordoku-production-15000-20260614",
+    "split": "val",
+    "report_type": "full_puzzle_solve_eval",
+    "model_path": null,
+    "strategy": "adaptive_beam",
+    "beam_width": null,
+    "max_nodes": null,
+    "max_seconds": null,
+    "adaptive_attempts": [
+      [
+        32,
+        8000,
+        null
+      ],
+      [
+        64,
+        16000,
+        null
+      ],
+      [
+        128,
+        32000,
+        null
+      ]
+    ],
+    "prune_contradictions": true,
+    "cell_selector": "mrv",
+    "score_mode": "log_prob",
+    "record_count": 1500,
+    "solved_count": 1500,
+    "solve_rate": 1.0,
+    "max_steps": 81,
+    "branch_decisions": 2593,
+    "branch_correct": 1582,
+    "branch_accuracy": 0.610104126494408,
+    "forced_moves": 142928,
+    "p95_solve_seconds": 0.0012230419961269945,
+    "total_model_calls": 0,
+    "total_nodes_expanded": 151678,
+    "average_model_calls": 0.0,
+    "average_nodes_expanded": 101.11866666666667,
+    "average_solve_seconds": 0.00040772961190668863,
+    "median_solve_seconds": 0.00025058299070224166,
+    "status_counts": {
+      "solved": 1500
+    },
+    "difficulty": {
+      "easy": {
+        "record_count": 503,
+        "solved_count": 503,
+        "solve_rate": 1.0,
+        "status_counts": {
+          "solved": 503
+        }
+      },
+      "hard": {
+        "record_count": 486,
+        "solved_count": 486,
+        "solve_rate": 1.0,
+        "status_counts": {
+          "solved": 486
+        }
+      },
+      "medium": {
+        "record_count": 511,
+        "solved_count": 511,
+        "solve_rate": 1.0,
+        "status_counts": {
+          "solved": 511
+        }
+      }
+    },
+    "wall_seconds": 0.675582541996846,
+    "policy": "lcv"
+  },
+  {
+    "dataset": "wordoku-production-15000-20260614",
+    "split": "val",
+    "report_type": "full_puzzle_solve_eval",
+    "model_path": null,
+    "strategy": "backtrack",
+    "beam_width": null,
+    "max_nodes": 150,
+    "max_seconds": null,
+    "adaptive_attempts": null,
+    "prune_contradictions": true,
+    "cell_selector": "mrv",
+    "score_mode": "log_prob",
+    "record_count": 1500,
+    "solved_count": 1381,
+    "solve_rate": 0.9206666666666666,
+    "max_steps": 81,
+    "branch_decisions": 2247,
+    "branch_correct": 1136,
+    "branch_accuracy": 0.5055629728526925,
+    "forced_moves": 91612,
+    "p95_solve_seconds": 0.0005456670187413692,
+    "total_model_calls": 0,
+    "total_nodes_expanded": 95911,
+    "average_model_calls": 0.0,
+    "average_nodes_expanded": 63.940666666666665,
+    "average_solve_seconds": 0.0002386262504539142,
+    "median_solve_seconds": 0.00018520848243497312,
+    "status_counts": {
+      "solved": 1381,
+      "max_nodes": 119
+    },
+    "difficulty": {
+      "easy": {
+        "record_count": 503,
+        "solved_count": 503,
+        "solve_rate": 1.0,
+        "status_counts": {
+          "solved": 503
+        }
+      },
+      "hard": {
+        "record_count": 486,
+        "solved_count": 372,
+        "solve_rate": 0.7654320987654321,
+        "status_counts": {
+          "solved": 372,
+          "max_nodes": 114
+        }
+      },
+      "medium": {
+        "record_count": 511,
+        "solved_count": 506,
+        "solve_rate": 0.9902152641878669,
+        "status_counts": {
+          "solved": 506,
+          "max_nodes": 5
+        }
+      }
+    },
+    "wall_seconds": 0.40542083300533704,
+    "policy": "uniform"
+  },
+  {
+    "dataset": "wordoku-production-15000-20260614",
+    "split": "val",
+    "report_type": "full_puzzle_solve_eval",
+    "model_path": null,
+    "strategy": "backtrack",
+    "beam_width": null,
+    "max_nodes": 56000,
+    "max_seconds": null,
+    "adaptive_attempts": null,
+    "prune_contradictions": true,
+    "cell_selector": "mrv",
+    "score_mode": "log_prob",
+    "record_count": 1500,
+    "solved_count": 1500,
+    "solve_rate": 1.0,
+    "max_steps": 81,
+    "branch_decisions": 2593,
+    "branch_correct": 1324,
+    "branch_accuracy": 0.5106054762822985,
+    "forced_moves": 107170,
+    "p95_solve_seconds": 0.0007139999943319708,
+    "total_model_calls": 0,
+    "total_nodes_expanded": 112820,
+    "average_model_calls": 0.0,
+    "average_nodes_expanded": 75.21333333333334,
+    "average_solve_seconds": 0.00027093475088865184,
+    "median_solve_seconds": 0.00018568748782854527,
+    "status_counts": {
+      "solved": 1500
+    },
+    "difficulty": {
+      "easy": {
+        "record_count": 503,
+        "solved_count": 503,
+        "solve_rate": 1.0,
+        "status_counts": {
+          "solved": 503
+        }
+      },
+      "hard": {
+        "record_count": 486,
+        "solved_count": 486,
+        "solve_rate": 1.0,
+        "status_counts": {
+          "solved": 486
+        }
+      },
+      "medium": {
+        "record_count": 511,
+        "solved_count": 511,
+        "solve_rate": 1.0,
+        "status_counts": {
+          "solved": 511
+        }
+      }
+    },
+    "wall_seconds": 0.45453762498800643,
+    "policy": "uniform"
+  },
+  {
+    "dataset": "wordoku-hard-fresh-5000-20260617",
+    "split": "val",
+    "report_type": "full_puzzle_solve_eval",
+    "model_path": null,
+    "strategy": "beam",
+    "beam_width": 2,
+    "max_nodes": 150,
+    "max_seconds": null,
+    "adaptive_attempts": null,
+    "prune_contradictions": true,
+    "cell_selector": "mrv",
+    "score_mode": "log_prob",
+    "record_count": 500,
+    "solved_count": 190,
+    "solve_rate": 0.38,
+    "max_steps": 81,
+    "branch_decisions": 1138,
+    "branch_correct": 558,
+    "branch_accuracy": 0.4903339191564148,
+    "forced_moves": 22036,
+    "p95_solve_seconds": 0.0002995409886352718,
+    "total_model_calls": 0,
+    "total_nodes_expanded": 24228,
+    "average_model_calls": 0.0,
+    "average_nodes_expanded": 48.456,
+    "average_solve_seconds": 0.00020951317442813888,
+    "median_solve_seconds": 0.00020860449876636267,
+    "status_counts": {
+      "contradiction_pruned": 310,
+      "solved": 190
+    },
+    "difficulty": {
+      "hard": {
+        "record_count": 500,
+        "solved_count": 190,
+        "solve_rate": 0.38,
+        "status_counts": {
+          "contradiction_pruned": 310,
+          "solved": 190
+        }
+      }
+    },
+    "wall_seconds": 0.1214026250236202,
+    "policy": "uniform"
+  },
+  {
+    "dataset": "wordoku-hard-fresh-5000-20260617",
+    "split": "val",
+    "report_type": "full_puzzle_solve_eval",
+    "model_path": null,
+    "strategy": "adaptive_beam",
+    "beam_width": null,
+    "max_nodes": null,
+    "max_seconds": null,
+    "adaptive_attempts": [
+      [
+        32,
+        8000,
+        null
+      ],
+      [
+        64,
+        16000,
+        null
+      ],
+      [
+        128,
+        32000,
+        null
+      ]
+    ],
+    "prune_contradictions": true,
+    "cell_selector": "mrv",
+    "score_mode": "log_prob",
+    "record_count": 500,
+    "solved_count": 500,
+    "solve_rate": 1.0,
+    "max_steps": 81,
+    "branch_decisions": 1943,
+    "branch_correct": 982,
+    "branch_accuracy": 0.5054040144107051,
+    "forced_moves": 95985,
+    "p95_solve_seconds": 0.0018879169947467744,
+    "total_model_calls": 0,
+    "total_nodes_expanded": 104604,
+    "average_model_calls": 0.0,
+    "average_nodes_expanded": 209.208,
+    "average_solve_seconds": 0.0007169671742012724,
+    "median_solve_seconds": 0.0004772079992108047,
+    "status_counts": {
+      "solved": 500
+    },
+    "difficulty": {
+      "hard": {
+        "record_count": 500,
+        "solved_count": 500,
+        "solve_rate": 1.0,
+        "status_counts": {
+          "solved": 500
+        }
+      }
+    },
+    "wall_seconds": 0.38061612501041964,
+    "policy": "uniform"
+  },
+  {
+    "dataset": "wordoku-hard-fresh-5000-20260617",
+    "split": "val",
+    "report_type": "full_puzzle_solve_eval",
+    "model_path": null,
+    "strategy": "beam",
+    "beam_width": 2,
+    "max_nodes": 150,
+    "max_seconds": null,
+    "adaptive_attempts": null,
+    "prune_contradictions": true,
+    "cell_selector": "mrv",
+    "score_mode": "log_prob",
+    "record_count": 500,
+    "solved_count": 214,
+    "solve_rate": 0.428,
+    "max_steps": 81,
+    "branch_decisions": 1337,
+    "branch_correct": 827,
+    "branch_accuracy": 0.6185489902767389,
+    "forced_moves": 23907,
+    "p95_solve_seconds": 0.00032704099430702627,
+    "total_model_calls": 0,
+    "total_nodes_expanded": 26561,
+    "average_model_calls": 0.0,
+    "average_nodes_expanded": 53.122,
+    "average_solve_seconds": 0.00024085618805838748,
+    "median_solve_seconds": 0.00024079148715827614,
+    "status_counts": {
+      "solved": 214,
+      "contradiction_pruned": 286
+    },
+    "difficulty": {
+      "hard": {
+        "record_count": 500,
+        "solved_count": 214,
+        "solve_rate": 0.428,
+        "status_counts": {
+          "solved": 214,
+          "contradiction_pruned": 286
+        }
+      }
+    },
+    "wall_seconds": 0.1379074170254171,
+    "policy": "lcv"
+  },
+  {
+    "dataset": "wordoku-hard-fresh-5000-20260617",
+    "split": "val",
+    "report_type": "full_puzzle_solve_eval",
+    "model_path": null,
+    "strategy": "adaptive_beam",
+    "beam_width": null,
+    "max_nodes": null,
+    "max_seconds": null,
+    "adaptive_attempts": [
+      [
+        32,
+        8000,
+        null
+      ],
+      [
+        64,
+        16000,
+        null
+      ],
+      [
+        128,
+        32000,
+        null
+      ]
+    ],
+    "prune_contradictions": true,
+    "cell_selector": "mrv",
+    "score_mode": "log_prob",
+    "record_count": 500,
+    "solved_count": 500,
+    "solve_rate": 1.0,
+    "max_steps": 81,
+    "branch_decisions": 1943,
+    "branch_correct": 1178,
+    "branch_accuracy": 0.6062789500772002,
+    "forced_moves": 97296,
+    "p95_solve_seconds": 0.002132791996700689,
+    "total_model_calls": 0,
+    "total_nodes_expanded": 106096,
+    "average_model_calls": 0.0,
+    "average_nodes_expanded": 212.192,
+    "average_solve_seconds": 0.000762099567509722,
+    "median_solve_seconds": 0.0004962704842910171,
+    "status_counts": {
+      "solved": 500
+    },
+    "difficulty": {
+      "hard": {
+        "record_count": 500,
+        "solved_count": 500,
+        "solve_rate": 1.0,
+        "status_counts": {
+          "solved": 500
+        }
+      }
+    },
+    "wall_seconds": 0.40295120899099857,
+    "policy": "lcv"
+  },
+  {
+    "dataset": "wordoku-hard-fresh-5000-20260617",
+    "split": "val",
+    "report_type": "full_puzzle_solve_eval",
+    "model_path": null,
+    "strategy": "backtrack",
+    "beam_width": null,
+    "max_nodes": 150,
+    "max_seconds": null,
+    "adaptive_attempts": null,
+    "prune_contradictions": true,
+    "cell_selector": "mrv",
+    "score_mode": "log_prob",
+    "record_count": 500,
+    "solved_count": 385,
+    "solve_rate": 0.77,
+    "max_steps": 81,
+    "branch_decisions": 1645,
+    "branch_correct": 819,
+    "branch_accuracy": 0.4978723404255319,
+    "forced_moves": 43662,
+    "p95_solve_seconds": 0.000582417007535696,
+    "total_model_calls": 0,
+    "total_nodes_expanded": 47195,
+    "average_model_calls": 0.0,
+    "average_nodes_expanded": 94.39,
+    "average_solve_seconds": 0.0003500414075679146,
+    "median_solve_seconds": 0.0003024790057679638,
+    "status_counts": {
+      "solved": 385,
+      "max_nodes": 115
+    },
+    "difficulty": {
+      "hard": {
+        "record_count": 500,
+        "solved_count": 385,
+        "solve_rate": 0.77,
+        "status_counts": {
+          "solved": 385,
+          "max_nodes": 115
+        }
+      }
+    },
+    "wall_seconds": 0.1941402910160832,
+    "policy": "uniform"
+  },
+  {
+    "dataset": "wordoku-hard-fresh-5000-20260617",
+    "split": "val",
+    "report_type": "full_puzzle_solve_eval",
+    "model_path": null,
+    "strategy": "backtrack",
+    "beam_width": null,
+    "max_nodes": 56000,
+    "max_seconds": null,
+    "adaptive_attempts": null,
+    "prune_contradictions": true,
+    "cell_selector": "mrv",
+    "score_mode": "log_prob",
+    "record_count": 500,
+    "solved_count": 500,
+    "solve_rate": 1.0,
+    "max_steps": 81,
+    "branch_decisions": 1943,
+    "branch_correct": 982,
+    "branch_accuracy": 0.5054040144107051,
+    "forced_moves": 63222,
+    "p95_solve_seconds": 0.001218290999531746,
+    "total_model_calls": 0,
+    "total_nodes_expanded": 68469,
+    "average_model_calls": 0.0,
+    "average_nodes_expanded": 136.938,
+    "average_solve_seconds": 0.00048174350202316417,
+    "median_solve_seconds": 0.00030620850156992674,
+    "status_counts": {
+      "solved": 500
+    },
+    "difficulty": {
+      "hard": {
+        "record_count": 500,
+        "solved_count": 500,
+        "solve_rate": 1.0,
+        "status_counts": {
+          "solved": 500
+        }
+      }
+    },
+    "wall_seconds": 0.26138379200710915,
+    "policy": "uniform"
+  }
+]

@@ -1,58 +1,50 @@
 # Wordoku AI
 
-**Teaching a small neural network to solve Wordoku (9×9 word-Sudoku) — and showing that the search wrapped around the model matters more than the model itself.**
+**Deterministic backtracking solved all 1,500 fresh puzzles with zero neural calls.** With the same adaptive beam schedule, least-constraining-value ranking solved 1,490, the neural policy solved 1,489 and uniform ranking solved 1,488. The network took more than twice as long as either alternative. This benchmark gives little evidence that learning the letter order helps.
 
-A next-cell predictor that is only **~60% accurate per cell** becomes a **100% full-puzzle solver** (1,500 / 1,500 held-out puzzles) once it guides a constraint-pruned beam search — a fixed beam-32 champion solves 99.5%, and an adaptive beam policy recovers the last 7 hard puzzles for 100%.
+Wordoku here is a 9×9 Sudoku with nine distinct letters. Each row, column and 3×3 box must contain each letter once. The word defines the alphabet. Its letters can appear in any order.
 
-| Held-out solve rate | Per-cell accuracy | Architectures compared | Tests |
-|---|---|---|---|
-| **100%** (99.5% fixed beam → 100% adaptive) | ~60% (search closes the gap) | MLP · CNN · GNN · Transformer | 121 |
+| Frozen policy | Solved | Expansions | Neural calls | CPU wall time | p95 search |
+|---|---:|---:|---:|---:|---:|
+| Backtracking, 8,000 expansions per puzzle | 1,500 | 293,126 | 0 | 1.09 s | 2.21 ms |
+| Adaptive least constraining | 1,490 | 497,891 | 0 | 2.14 s | 4.32 ms |
+| Adaptive neural | 1,489 | 516,522 | 54,558 | 5.18 s | 12.49 ms |
+| Adaptive uniform | 1,488 | 508,196 | 0 | 1.86 s | 4.14 ms |
 
-![Search closes the gap that a weak per-cell model leaves open](experiments/figures/accuracy_vs_solve.png)
+These are single-run Mac CPU measurements on generated, uniquely solvable boards. [Results and methods](RESULTS.md) covers all 23 configurations, including fixed-width comparisons at binding expansion limits and the previous benchmark.
 
-📄 **[Read the full results writeup → RESULTS.md](RESULTS.md)** — methodology, ablations, the four-way architecture bake-off, RL fine-tuning, and an honest failure analysis. Every figure is regenerated from recorded run logs; no numbers are typed by hand.
+## Try the solver
 
-### Highlights
+From the repository root with [uv](https://docs.astral.sh/uv/) installed, run
 
-- **Neuro-symbolic solver** — a neural per-cell policy guides beam search with MRV (most-constrained-cell) selection and immediate contradiction pruning. The symbolic structure does the heavy lifting: switching the cell-selection heuristic alone swings solve rate from **0.7% to 98.7%**, and pruning makes search both more accurate *and* ~3× cheaper.
-- **Controlled ablations** — pruning, cell-selection heuristic, score mode, temperature, and beam width, each isolated on a validation split. Splits are by `puzzle_id`, so no cell from a test puzzle is ever seen in training.
-- **Four-way architecture bake-off** — MLP / board-CNN / constraint-GNN / a constraint-biased Transformer, trained and evaluated on identical footing. The Transformer is the strongest per-cell predictor (52.3%).
-- **Failure-mining loop + champion discipline** — solve misses are recycled into supervised training; a new challenger is promoted only if it beats the recorded champion on validation first.
-- **RL fine-tuning** — REINFORCE on the downstream solve reward, reported honestly (modest sampled-reward gain; the wins still come from search).
-- **Reproducible & tested** — the champion records its git commit, dataset, config, and exact command; 121 tests; every figure regenerates from run logs.
-
----
-
-`wordoku-ai` is a separate ML/research workspace for experiments on puzzles exported from the production Wordoku iOS app. It stays separate from the app repo — the app owns puzzle generation, gameplay, deterministic solving, and production code; this project consumes exported datasets without copying app source code or adding ML code to the app.
-
-## Getting started
-
-```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -e '.[dev,torch,viz]'
-.venv/bin/python -m pytest                 # 121 tests
-.venv/bin/python -m wordoku_ai.figures     # regenerate all 9 figures from run logs
+```sh
+uv run --python 3.13 --extra torch python -m wordoku_ai.champion
 ```
 
-The deterministic Wordoku solver from the production app remains the 100%
-correctness baseline; ML experiments are compared against that standard, not
-treated as a replacement for it.
+The command loads the bundled checkpoint and eight validation boards, checks their hashes and runs the frozen adaptive policy. The reference run solved **8/8 with 1,130 expansions and 53 model calls**. The demo never scores the final benchmark. The first install needs access to Python packages.
 
-## Repository layout
+## Watch a search
 
-```text
-wordoku-ai/
-  data/
-    raw/          # JSON/JSONL exports from the app; gitignored except placeholders.
-    processed/    # Derived datasets; gitignored except placeholders.
-  experiments/    # Run logs, champions, figures; no large checkpoints.
-  notebooks/      # Exploratory notebooks; kept small.
-  src/wordoku_ai/ # Dataset loading, training, solver, and figure code.
+Open [experiments/simulator/index.html](experiments/simulator/index.html) in a browser from the local checkout. On the first puzzle, choose **Next cut** to see a viable board fall outside the beam. Choose **Next retry** to watch uniform search restart at width 64. The second puzzle shows the neural policy widening too. The saved replay works offline.
+
+For the local lab, run `uv run --python 3.13 --extra torch python -m wordoku_ai.lab` and open [localhost:8765](http://localhost:8765). In the Arena, select **Where the models disagree** to replay the two H256 checkpoints with the exact adaptive settings used on validation. Extra training jobs and archived model comparisons require local data and checkpoints.
+
+## How it works
+
+- [Search](src/wordoku_ai/search.py) chooses a blank with the fewest legal letters (MRV). It fills forced cells directly. At a branch it ranks legal letters uniformly, by the number of options removed from peers, or with a neural network.
+- Every move updates the remaining legal letters. A child that leaves any blank with zero options is removed before the beam keeps the highest cumulative log scores. Adaptive search starts over with a wider beam after failure. Depth-first backtracking uses the same domains, MRV and pruning, with deterministic letter order.
+- The engine receives no answer key. [Evaluation](src/wordoku_ai/solve_eval.py) checks completed boards and branch decisions afterwards. The simulator records events from that same engine.
+
+## Development
+
+```sh
+uv run --python 3.13 --extra torch --extra dev python -m pytest -q
+uv run --python 3.13 --extra torch python -m wordoku_ai.solve_sweep
+uv run --python 3.13 python -m wordoku_ai.figures
 ```
 
-## More
+The sweep defaults to the demo. Figures read sealed logs without solving any puzzles. The [manifest](experiments/pruned/manifest.json) records the source hashes, data, settings and environment. [Development log](DEV_LOG.md) explains the experiment sequence and the private inputs needed for full retraining.
 
-- **[RESULTS.md](RESULTS.md)** — the full results writeup: methodology, ablations,
-  architecture bake-off, RL fine-tuning, and failure analysis.
-- **[DEV_LOG.md](DEV_LOG.md)** — operational log: data flow, reproduction commands,
-  the local Lab UI, the experiment milestone log, and current status.
+The `clean` and `pruned` checkpoints predate training input hashing. Their file hashes identify the released weights. Neither checkpoint records which input snapshot produced those weights.
+
+[Project ideas](IDEAS.md) covers hints, puzzle difficulty, generation and possible follow-up experiments.

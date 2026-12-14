@@ -10,8 +10,9 @@ from pathlib import Path
 import sys
 from typing import Any
 
+from wordoku_ai.search import legal_candidates_for_puzzle
 from wordoku_ai.data import VALID_VALUES
-from wordoku_ai.split import load_examples
+from wordoku_ai.split import load_examples, split_ids
 
 
 BOARD_STATE_FEATURES = 81 * 10
@@ -55,24 +56,7 @@ def active_feature_indices_from_example(example: dict[str, Any]) -> list[int]:
 def legal_candidates_from_example(example: dict[str, Any]) -> set[int]:
     """Return row/column/box legal candidates for the selected blank cell."""
     puzzle, cell_index = _puzzle_and_cell_index(example)
-    if puzzle[cell_index] != -1:
-        return set()
-
-    row = cell_index // 9
-    col = cell_index % 9
-    box_row = (row // 3) * 3
-    box_col = (col // 3) * 3
-
-    used = set()
-    used.update(value for value in puzzle[row * 9 : row * 9 + 9] if value != -1)
-    used.update(puzzle[r * 9 + col] for r in range(9) if puzzle[r * 9 + col] != -1)
-    used.update(
-        puzzle[r * 9 + c]
-        for r in range(box_row, box_row + 3)
-        for c in range(box_col, box_col + 3)
-        if puzzle[r * 9 + c] != -1
-    )
-    return VALID_VALUES - used
+    return legal_candidates_for_puzzle(puzzle, cell_index)
 
 
 def label_from_example(example: dict[str, Any]) -> int:
@@ -97,8 +81,7 @@ class TinySoftmaxClassifier:
         self.class_count = class_count
         rng = random.Random(seed)
         self.weights = [
-            [rng.uniform(-0.01, 0.01) for _ in range(feature_count)]
-            for _ in range(class_count)
+            [rng.uniform(-0.01, 0.01) for _ in range(feature_count)] for _ in range(class_count)
         ]
         self.bias = [0.0 for _ in range(class_count)]
 
@@ -232,7 +215,9 @@ def single_candidate_rate(examples: list[dict[str, Any]]) -> float:
     """Return the share of examples with exactly one legal candidate."""
     if not examples:
         return 0.0
-    return sum(1 for example in examples if len(legal_candidates_from_example(example)) == 1) / len(examples)
+    return sum(1 for example in examples if len(legal_candidates_from_example(example)) == 1) / len(
+        examples
+    )
 
 
 def train_from_splits(
@@ -243,12 +228,12 @@ def train_from_splits(
     learning_rate: float = 0.1,
     seed: int = 0,
 ) -> dict[str, Any]:
-    """Train the tiny classifier from train/val/test split files."""
+    """Train the tiny classifier from train/val split files."""
     splits_dir = Path(splits_dir)
+    split_ids(splits_dir)
     model_path = Path(model_path)
     split_examples = {
-        split_name: load_examples(splits_dir / f"{split_name}.jsonl")
-        for split_name in ("train", "val", "test")
+        split_name: load_examples(splits_dir / f"{split_name}.jsonl") for split_name in ("train", "val")
     }
 
     model = TinySoftmaxClassifier(seed=seed)
@@ -263,12 +248,9 @@ def train_from_splits(
         "epochs": epochs,
         "learning_rate": learning_rate,
         "seed": seed,
-        "counts": {
-            split_name: len(examples) for split_name, examples in split_examples.items()
-        },
+        "counts": {split_name: len(examples) for split_name, examples in split_examples.items()},
         "accuracy": {
-            split_name: model.accuracy(examples)
-            for split_name, examples in split_examples.items()
+            split_name: model.accuracy(examples) for split_name, examples in split_examples.items()
         },
         "candidate_random_expected_accuracy": {
             split_name: candidate_random_expected_accuracy(examples)
@@ -285,7 +267,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Train a tiny dependency-free Wordoku value classifier."
     )
-    parser.add_argument("splits_dir", help="Directory containing train/val/test JSONL files")
+    parser.add_argument("splits_dir", help="Directory containing train/val JSONL files")
     parser.add_argument(
         "--model-path",
         default="experiments/tiny_softmax_model.json",
