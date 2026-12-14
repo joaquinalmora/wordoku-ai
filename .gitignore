@@ -19,6 +19,9 @@ venv/
 !/data/processed/.gitkeep
 /experiments/**/artifacts/
 /experiments/**/checkpoints/
+/experiments/reports/*_live.html
+/experiments/runs/*_reports/
+/experiments/runs/*_train_*_report.json
 /experiments/*_model.json
 *.ckpt
 *.pt
@@ -42,7 +45,6 @@ venv/
 
 # Bulky per-puzzle solve reports for production/hard-fresh runs (summary
 # .json/.md files next to them are committed; these are regenerable detail)
-/experiments/runs/wordoku-*_reports/
 /experiments/runs/wordoku-*_report.json
 
 # Local Lab UI job output (logs, machine-specific absolute paths)

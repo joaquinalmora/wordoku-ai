@@ -1,8 +1,10 @@
 # Wordoku AI
 
+[![Tests](https://github.com/joaquinalmora/wordoku-ai/actions/workflows/tests.yml/badge.svg)](https://github.com/joaquinalmora/wordoku-ai/actions/workflows/tests.yml)
+
 **Deterministic backtracking solved all 1,500 fresh puzzles with zero neural calls.** With the same adaptive beam schedule, least-constraining-value ranking solved 1,490, the neural policy solved 1,489 and uniform ranking solved 1,488. The network took more than twice as long as either alternative. This benchmark gives little evidence that learning the letter order helps.
 
-Wordoku here is a 9×9 Sudoku with nine distinct letters. Each row, column and 3×3 box must contain each letter once. The word defines the alphabet. Its letters can appear in any order.
+Wordoku here is a 9×9 Sudoku with nine distinct letters. Each row, column and 3×3 box must contain each letter once. The word defines the alphabet. Its letters can appear in any order. You can play [Wordoku on iOS](https://apps.apple.com/ca/app/wordoku/id6762939318).
 
 | Frozen policy | Solved | Expansions | Neural calls | CPU wall time | p95 search |
 |---|---:|---:|---:|---:|---:|
