@@ -1,0 +1,31 @@
+{
+  "device": "cpu",
+  "threads": 2,
+  "batch": 8,
+  "originals": 16,
+  "parameters": 1484034,
+  "warmup": 8,
+  "measured_updates": 100,
+  "elapsed_seconds": 8.900311083009,
+  "updates_per_second": 11.235562337916866,
+  "rows_per_second": 89.88449870333493,
+  "first_16_loss": 2.5167184004822984,
+  "last_16_loss": 2.261430630704983,
+  "overfit_updates": 900,
+  "overfit_loss": 0.09014765454671998,
+  "overfit_solved": 16,
+  "ema_solved": 0,
+  "resume_exact": true,
+  "resume_updates": 6,
+  "ema_sha256": "288d06783097478fcf5c6a29086a155d539c03b66ce18e2db08d945e92a1758a",
+  "inference": "torch.float32",
+  "inference_shape": [
+    16,
+    81
+  ],
+  "inputs": "8f099193b4c4ab11b6245d5f344da3e0d6220feda5677e37c63073dcb975e3a6",
+  "sources": {
+    "wordoku_ai/trm_model.py": "8d995a8ec770afefba350a34a8e4937d13673ee3cb3dbf284c924d681095c3d9",
+    "wordoku_ai/trm_train.py": "32bb50038211db4883d3ec91f775495adbd55989e76a8ae838410855bc45796a"
+  }
+}

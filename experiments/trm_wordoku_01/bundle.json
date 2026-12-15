@@ -1,0 +1,10 @@
+{
+  "inputs": "88284006e67ccedb38824c08309f6affb5dc82a3f7e4cf8a3689df8619e84096",
+  "data": "8f099193b4c4ab11b6245d5f344da3e0d6220feda5677e37c63073dcb975e3a6",
+  "sources": {
+    "wordoku_ai/trm_model.py": "8d995a8ec770afefba350a34a8e4937d13673ee3cb3dbf284c924d681095c3d9",
+    "wordoku_ai/trm_train.py": "32bb50038211db4883d3ec91f775495adbd55989e76a8ae838410855bc45796a"
+  },
+  "sha256": "2a2573289c9e8db2bc47de5ff3e52ce4187d45f503b3c4e96f8f6a0389102938",
+  "bytes": 23374004
+}

@@ -1,0 +1,34 @@
+{
+  "selection": {
+    "path": "experiments/trm_wordoku_01/selection.json",
+    "sha256": "19e4766d415c9f5e8bce0b270ff59b480d3337846ae84c1695bc45202dc38f66"
+  },
+  "benchmark": {
+    "path": "experiments/pruned/data/benchmark.jsonl",
+    "sha256": "12a3315cd0db09d5799231538d4759f73c9bcb91c305a46c6738acbefb6d8d53"
+  },
+  "harness": {
+    "path": "experiments/pruned/compare_solvers.py",
+    "sha256": "4f10c4c5c6a1cad7347238e31c6c72f980adaf3930bf0b10f390128c83db1e76"
+  },
+  "adapter": {
+    "path": "experiments/trm_wordoku_01/compare_pruned.py",
+    "sha256": "e77f30f71ecef49f85aa224dfa056816d16ced8e2c7ba9885b0b6410c7046867"
+  },
+  "environment": {
+    "python": "3.13.5",
+    "torch": "2.15.0",
+    "numpy": "2.5.5",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "device": "cpu",
+    "threads": 1
+  },
+  "puzzles": 1500,
+  "depth": 8,
+  "solved": 1468,
+  "rate": 0.9786666666666667,
+  "mean_ms": 52.355375486,
+  "median_ms": 52.2110625,
+  "p95_ms": 53.843708
+}

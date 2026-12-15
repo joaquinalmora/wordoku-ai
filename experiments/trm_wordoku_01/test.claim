@@ -1,0 +1,10 @@
+{
+  "selection": {
+    "path": "experiments/trm_wordoku_01/selection.json",
+    "sha256": "19e4766d415c9f5e8bce0b270ff59b480d3337846ae84c1695bc45202dc38f66"
+  },
+  "test": {
+    "seed": 20261217,
+    "count": 1500
+  }
+}

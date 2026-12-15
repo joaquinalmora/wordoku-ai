@@ -114,6 +114,7 @@ The 89.44% forced share counts expansions. The [per-puzzle records](experiments/
 | [OR-Tools CP-SAT](https://github.com/google/or-tools/blob/v9.14/examples/python/sudoku_sat.py) | 1,500 | 100% | 1.528 | 2.621 |
 | [SudokuDiT](https://github.com/tchauffi/nonet/blob/bd7b66ab150674565c7deff8d3ae32d588b9bfb8/web/lib/solver.ts) (pretrained, no search) | 1,280 | 85.33% | 20.572 | 43.424 |
 | [TRM-MLP](https://huggingface.co/jgalego/trm-sudoku-extreme/tree/30156fa12589440ab3c89ac2de1472e49335a8aa) (pretrained, no search) | 1,497 | 99.80% | 800.252 | 878.599 |
+| [TRM trained on Wordoku](experiments/trm_wordoku_01/pruned.json) (8 steps, no search) | 1,468 | 97.87% | 52.355 | 53.844 |
 | Wordoku backtracking, cap 8,000 (recorded) | 1,500 | 100% | 0.685 | 2.211 |
 | Wordoku adaptive uniform (recorded) | 1,488 | 99.20% | 1.184 | 4.140 |
 | Wordoku adaptive LCV (recorded) | 1,490 | 99.33% | 1.370 | 4.324 |
@@ -140,6 +141,18 @@ The [RRN](https://github.com/rasmusbergpalm/recurrent-relational-networks), [SAT
 **Next experiment.** Keep backtracking for completion. Spend one or two engineering days comparing hint accuracy and coverage against LCV and forced singles on identical partial boards. Freeze the confidence threshold on validation and use fresh test seeds. This costs no GPU credit.
 
 A search-free model pilot could take a week of engineering. At [RunPod’s quoted $1.09/hour](https://www.runpod.io/gpu-models/l40s), $9 buys about 8.3 L40S hours before storage. The full TRM recipe would cost about $19.62. To fit the credit, RRN would need to average under 99 ms per update and the causal model under 7.4 ms, even before evaluation. Neither throughput was measured here.
+
+## TRM trained on Wordoku
+
+**The Wordoku TRM solved 1,480 of 1,500 new puzzles (98.67%).** The released Sudoku TRM solved 1,498 (99.87%) on the same puzzles. Both had to match all 81 cells exactly, including the givens.
+
+The [training run](experiments/trm_wordoku_01/training_receipt.json) used 12,000 original puzzles with 32 versions each, including the original. It completed 325,000 updates on an RTX 4090 and saved an exponential moving average (EMA) of the weights every 5,000 updates.
+
+On the [500 pruned validation puzzles](experiments/trm_wordoku_01/validation.json), the best solve counts across the 65 exports were 139 at one step, 412 at two, 476 at four and 493 at eight. Selection favored the most exact solves, then fewer steps, then the earliest update. Updates 165,000 and 170,000 tied at 493 with eight steps. The [frozen choice](experiments/trm_wordoku_01/selection.json) was `ema-165000.pt` (SHA-256 `27730c23f31d17956a09b6e2154157c3f0dde163ee8fdb87f596f51cf8a23242`). The released model scored 499/500 at its best depth of 16.
+
+After freezing both choices, the [one-time test](experiments/trm_wordoku_01/test.json) used seed 20261217 to generate 500 puzzles for each clue target of 32, 27 and 23. Every puzzle ran for the full eight or 16 steps without early stopping, search or retries. On one Mac CPU thread in FP32, the Wordoku model averaged 58.76 ms per puzzle and the released model averaged 672.95 ms. These times divide total scoring time, including encoding and checking, by 1,500. Both models ran in batches of 16. The [receipt](experiments/trm_wordoku_01/receipt.json) links the selection and test results.
+
+On the existing pruned benchmark (seed 20261216), the [same frozen model](experiments/trm_wordoku_01/compare_pruned.py) solved 1,468/1,500, 21 fewer than adaptive neural search and 22 fewer than adaptive LCV. It averaged 52.355 ms per board against 3.399 ms for adaptive neural search. The [solver comparison above](#released-sudoku-solvers) uses one board per call and includes failures.
 
 ## Earlier production experiments
 

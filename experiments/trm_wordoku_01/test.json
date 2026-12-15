@@ -1,0 +1,58 @@
+{
+  "claim": {
+    "path": "experiments/trm_wordoku_01/test.claim",
+    "sha256": "db58e406ad12e32caa441fd02669b73abd7dcf8768366b89939d2829d1c5b5d8"
+  },
+  "data": {
+    "path": "experiments/trm_wordoku_01/data/benchmark.jsonl",
+    "sha256": "a14903b49ff6e94daf8c65de822ce068898459bd38174b1192e7d3b8408f1163"
+  },
+  "results": {
+    "scratch": {
+      "depth": 8,
+      "solved": 1480,
+      "count": 1500,
+      "correct_cells": 121074,
+      "correct_blanks": 79391,
+      "blanks": 79817,
+      "misses": [
+        "research-20261217-36",
+        "research-20261217-65",
+        "research-20261217-110",
+        "research-20261217-144",
+        "research-20261217-162",
+        "research-20261217-379",
+        "research-20261217-431",
+        "research-20261217-453",
+        "research-20261217-500",
+        "research-20261217-513",
+        "research-20261217-681",
+        "research-20261217-753",
+        "research-20261217-765",
+        "research-20261217-812",
+        "research-20261217-858",
+        "research-20261217-942",
+        "research-20261217-1008",
+        "research-20261217-1314",
+        "research-20261217-1398",
+        "research-20261217-1446"
+      ],
+      "elapsed_seconds": 88.13347716699354,
+      "mean_ms": 58.75565144466236
+    },
+    "released": {
+      "depth": 16,
+      "solved": 1498,
+      "count": 1500,
+      "correct_cells": 121464,
+      "correct_blanks": 79781,
+      "blanks": 79817,
+      "misses": [
+        "research-20261217-666",
+        "research-20261217-765"
+      ],
+      "elapsed_seconds": 1009.4275828330137,
+      "mean_ms": 672.9517218886758
+    }
+  }
+}

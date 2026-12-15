@@ -1,0 +1,10 @@
+{
+  "test": {
+    "path": "experiments/trm_wordoku_01/test.json",
+    "sha256": "a66b56144239b9e25383be8b9f43cfa44f99be8b481f994b3a6f9e0c242fce67"
+  },
+  "selection": {
+    "path": "experiments/trm_wordoku_01/selection.json",
+    "sha256": "19e4766d415c9f5e8bce0b270ff59b480d3337846ae84c1695bc45202dc38f66"
+  }
+}

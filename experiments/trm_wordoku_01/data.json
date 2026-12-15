@@ -1,0 +1,71 @@
+{
+  "seed": 20261218,
+  "targets": {
+    "32": 4000,
+    "27": 4000,
+    "23": 4000
+  },
+  "versions": 32,
+  "excluded": [
+    {
+      "path": "data/processed/clean/benchmark.jsonl",
+      "sha256": "1bef02a77fb06b347f5a7e3f65a8454b31159f60027ee6855d5774f31108381b"
+    },
+    {
+      "path": "data/processed/clean/validation.jsonl",
+      "sha256": "7fc64d643694644d1ecaf972d6f45d7f8c4cc824ce565871ae1adb3784abe313"
+    },
+    {
+      "path": "data/raw/generated_levels_20260613.jsonl",
+      "sha256": "f54540869037510aaa234a1ad9ab83b20bc3c20f20e469981895631d565eaa73"
+    },
+    {
+      "path": "data/raw/sample_levels.jsonl",
+      "sha256": "dff2812d83c5423a89c1ca700a1f43b557222575cfb3be35441a1d69c4732d3b"
+    },
+    {
+      "path": "data/raw/wordoku-hard-fresh-20260617.jsonl",
+      "sha256": "b21398cdb6b8ccb74601da769cd4cbde36ad8bbc33d51d379c42f14573b20032"
+    },
+    {
+      "path": "data/raw/wordoku-hard-fresh-5000-20260617.jsonl",
+      "sha256": "6da5cd1ef54f4189c715e3fe35f1d72df0c83273204112e463effd6a8f5f631f"
+    },
+    {
+      "path": "data/raw/wordoku-production-15000-20260614.jsonl",
+      "sha256": "4438cf459b4a2f10734c073a411be5bcc0105feff99b8d2e8a8235f74a2eeb88"
+    },
+    {
+      "path": "data/raw/wordoku-production-smoke-5-per-difficulty.jsonl",
+      "sha256": "dcb8c7b2541ba1fb10ce6fed1a895198e7b93da7d5f9a178d1be42e67a357234"
+    },
+    {
+      "path": "experiments/pruned/data/benchmark.jsonl",
+      "sha256": "12a3315cd0db09d5799231538d4759f73c9bcb91c305a46c6738acbefb6d8d53"
+    },
+    {
+      "path": "experiments/pruned/data/validation.jsonl",
+      "sha256": "7fc64d643694644d1ecaf972d6f45d7f8c4cc824ce565871ae1adb3784abe313"
+    }
+  ],
+  "originals": {
+    "path": "experiments/trm_wordoku_01/data/originals.jsonl",
+    "sha256": "ced478490eb53a619390fc5ef44bf54db78499b60882f15413fa8b2dfbee7b3d"
+  },
+  "arrays": {
+    "inputs.npy": {
+      "path": "experiments/trm_wordoku_01/data/inputs.npy",
+      "sha256": "aa7db2d5b2448c0eae69e693fb893ce49f9ac87b4d6e9e015a45c9e7b3c9e42e"
+    },
+    "labels.npy": {
+      "path": "experiments/trm_wordoku_01/data/labels.npy",
+      "sha256": "9002ffffe25c5c795ea6972e5b057eef141f34d4258db7feb53f5cdfd94c92c0"
+    }
+  },
+  "code": {
+    "trm_data": "e89cdb38daf3f716f183dc7771399e504a0c0ddcb07341505cb82fca2f7baf3c",
+    "generate": "764b4e207c275fd5d3fbb983d233044e84d2f2970e7ce8005b60238733b498ed",
+    "search": "8d96ff1a316bffc701909f8d6f72faac9e5513f381f5f47a6fe0ec2e4853bb58",
+    "data": "f5ab5af389304cd983293a5b505aa398754c70284b5741e4f3129cfa76db53be"
+  }
+}

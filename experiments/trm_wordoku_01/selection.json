@@ -1,0 +1,523 @@
+{
+  "created": "2026-12-15T09:01:07.258718+00:00",
+  "test": {
+    "seed": 20261217,
+    "count": 1500
+  },
+  "validation": {
+    "path": "experiments/trm_wordoku_01/validation.json",
+    "sha256": "22bf2fd275ddedc8df03cfe9d499095924ced0c8f6361df42bda4a0b2a09ed14"
+  },
+  "protocol": {
+    "inputs": "88284006e67ccedb38824c08309f6affb5dc82a3f7e4cf8a3689df8619e84096",
+    "training": {
+      "path": "experiments/trm_wordoku_01/training_receipt.json",
+      "sha256": "d3d8ee99ef1790095a2cd2f9fac3db0272a5efe70ddd4296ac8b2449ed51721a"
+    },
+    "data": {
+      "path": "experiments/trm_wordoku_01/data.json",
+      "sha256": "8f099193b4c4ab11b6245d5f344da3e0d6220feda5677e37c63073dcb975e3a6"
+    },
+    "checkpoints": [
+      {
+        "step": 5000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-5000.pt",
+          "sha256": "412af68767682fbfd7dcee8971439f0d818a27216e7ebfa3560090ac82d2f5cb"
+        }
+      },
+      {
+        "step": 10000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-10000.pt",
+          "sha256": "57fe3cdccf997e329370f912bc92311ec8f46ca7b9a2f4bfbff0bfd89080ae22"
+        }
+      },
+      {
+        "step": 15000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-15000.pt",
+          "sha256": "89a37ea8b101b8c22817483e8f5d262f1b582988d8340d285fd3a74e176296f5"
+        }
+      },
+      {
+        "step": 20000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-20000.pt",
+          "sha256": "b6b3d7c36b362e09ce3f2eea42aeb47570b376b81590445793722efb0bbea6a7"
+        }
+      },
+      {
+        "step": 25000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-25000.pt",
+          "sha256": "fde4f6c8afe357fc659d5dd33881ed88c0beb3094c5eb1bbef0a71cc2021db0a"
+        }
+      },
+      {
+        "step": 30000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-30000.pt",
+          "sha256": "75824d8de1080fb60bd79a54efaee211708678c418c3bc11b6668941660c2fde"
+        }
+      },
+      {
+        "step": 35000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-35000.pt",
+          "sha256": "ed63755a5cae549c8514df70364a6db9258c8dea1016074deefcdaebbb09eb71"
+        }
+      },
+      {
+        "step": 40000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-40000.pt",
+          "sha256": "33fb901bcc028fca4cef4ecca85deb52ebc1c59deb53c9971987bc5a89cf24fd"
+        }
+      },
+      {
+        "step": 45000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-45000.pt",
+          "sha256": "d37a49fe2d9f5f0aa15721abd122a8570ad628f2566a4eba019324c021f20b41"
+        }
+      },
+      {
+        "step": 50000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-50000.pt",
+          "sha256": "545f0b720cc5801eddd6192057b1831edef9bf74f5177ca1f6e31e7572b5344f"
+        }
+      },
+      {
+        "step": 55000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-55000.pt",
+          "sha256": "45b7ef721a36597d0f5406e0132803d52f87bfdfa0c6860108df8e55c56d731b"
+        }
+      },
+      {
+        "step": 60000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-60000.pt",
+          "sha256": "eec34fb1b194fbe1ef3671e25a80e3c8087776aac69519c36c1166482bd676f8"
+        }
+      },
+      {
+        "step": 65000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-65000.pt",
+          "sha256": "3862d64f7307e22ef14c23344660ef3a658bcbd5a2d18ab853408ea226ba2b0e"
+        }
+      },
+      {
+        "step": 70000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-70000.pt",
+          "sha256": "f5aceaf8581e998b50d67a3cd13f49e9441b7b7f57f93780dc28237d65d2720f"
+        }
+      },
+      {
+        "step": 75000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-75000.pt",
+          "sha256": "a02652b366dac1be5c886b6038f4d5edb6fc6eeec039d964178ccdbb1164fe7b"
+        }
+      },
+      {
+        "step": 80000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-80000.pt",
+          "sha256": "4fc15dc75b8bd1b917d38aefd602544abdbe940894bbdae68cee109ca5e9fc59"
+        }
+      },
+      {
+        "step": 85000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-85000.pt",
+          "sha256": "f0cd843a9dec22ca65a2c8536b6c80cd70de530b863ed4cf8faa0f40cf6f5bc3"
+        }
+      },
+      {
+        "step": 90000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-90000.pt",
+          "sha256": "e927fef0d5d374269cb9c425133c0b50b7d7632e8353de6190156d18d3ab873f"
+        }
+      },
+      {
+        "step": 95000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-95000.pt",
+          "sha256": "eb44a3f06e8613d2068a56a727e4637d383c77084f3bb35484e36f98639a5e5d"
+        }
+      },
+      {
+        "step": 100000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-100000.pt",
+          "sha256": "138b5adabdcbce5851c74a9c5c82d188ed4b44c4d4e793d64fea5647650b76ad"
+        }
+      },
+      {
+        "step": 105000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-105000.pt",
+          "sha256": "f2cdb21e251866d74272a8a84c929ebe16384b6d9dfcc1c63eafdc5bbcbddbd4"
+        }
+      },
+      {
+        "step": 110000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-110000.pt",
+          "sha256": "e844540e015c981f8b467e1b4c66501b9d6971d39b988f5b7e2a9d07d190cef2"
+        }
+      },
+      {
+        "step": 115000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-115000.pt",
+          "sha256": "9c3114dab2f64ba4fc9aa562fc780b60a115f018a0681c3c51ac1d22bec077c7"
+        }
+      },
+      {
+        "step": 120000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-120000.pt",
+          "sha256": "aef39b7e625a5548ed0c726d281bfb4b9e29fcb028c61d13d694af514aede207"
+        }
+      },
+      {
+        "step": 125000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-125000.pt",
+          "sha256": "9f8167c1fdfc37466e30632db976eaf61076eac7e2f8ac8e08a084afcd481555"
+        }
+      },
+      {
+        "step": 130000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-130000.pt",
+          "sha256": "e2d97cae7e03d8cce13227e41c2d799877029fdb4722f954be291b9d88842bf7"
+        }
+      },
+      {
+        "step": 135000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-135000.pt",
+          "sha256": "0de905234be0cb1a00e9d07dfa2aa02bda5b9779f99da86651b86d567d9ad755"
+        }
+      },
+      {
+        "step": 140000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-140000.pt",
+          "sha256": "79facc4e99d9e61651212085daed98feee286e19bd167994e0809f9f4b460c41"
+        }
+      },
+      {
+        "step": 145000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-145000.pt",
+          "sha256": "c8f9a18708761dd9cb87b8148df140c336e130a2ec4309a38601d112a2d31812"
+        }
+      },
+      {
+        "step": 150000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-150000.pt",
+          "sha256": "663f51b64c316242ccd0427516bc6e7173add66648e6ef6e6de8db205365b986"
+        }
+      },
+      {
+        "step": 155000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-155000.pt",
+          "sha256": "e695815def5b148445cc596048eb2d6db667f0b3185f8ec953e23466fc1aa60d"
+        }
+      },
+      {
+        "step": 160000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-160000.pt",
+          "sha256": "506adf7d99584983b9a0ce3733d4e9c709ecee769f74253123ff35792e68ae1c"
+        }
+      },
+      {
+        "step": 165000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-165000.pt",
+          "sha256": "27730c23f31d17956a09b6e2154157c3f0dde163ee8fdb87f596f51cf8a23242"
+        }
+      },
+      {
+        "step": 170000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-170000.pt",
+          "sha256": "ac50adedcbc41a3181fbd09b041f2e3d523c8591e5122abc893b62a3bb75ecdc"
+        }
+      },
+      {
+        "step": 175000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-175000.pt",
+          "sha256": "67e86cb4278005d47fd0c47b92134e861882620d06f71c7110a44dce97e71612"
+        }
+      },
+      {
+        "step": 180000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-180000.pt",
+          "sha256": "7ab47abdc7aa58794deca28fccef5b1204a45033ed31da94e050a853345f7439"
+        }
+      },
+      {
+        "step": 185000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-185000.pt",
+          "sha256": "2a7ccc62593247ec38ba6f1c9ac730756a02406382a856dace74841812937096"
+        }
+      },
+      {
+        "step": 190000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-190000.pt",
+          "sha256": "db5a31c8c4671459e6df0e87c1bd2d3c8e8488f619f3b4453583b7d03ffcc26e"
+        }
+      },
+      {
+        "step": 195000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-195000.pt",
+          "sha256": "37ec486cb37305ef761c0408bbcf0cc617f1e115284cd9d93c6f6de8fb563e6c"
+        }
+      },
+      {
+        "step": 200000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-200000.pt",
+          "sha256": "118f2020d22a43b878c75bb02b47fcf4c63335edd1c12c2e26fa2c55e7c8aea1"
+        }
+      },
+      {
+        "step": 205000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-205000.pt",
+          "sha256": "7f91ae0d0e98cab3a7fd9762ec447990197c9bd933b18adf775dcf3d22639ffd"
+        }
+      },
+      {
+        "step": 210000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-210000.pt",
+          "sha256": "ed9fe0db5e464bda9311dd25ba78151513b1a287f37c00fd485afd585ed917b3"
+        }
+      },
+      {
+        "step": 215000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-215000.pt",
+          "sha256": "86dad7568a0c92cc89d1e8fc4213720085eba8e9d7fb5c5de42e61c6f7201f5f"
+        }
+      },
+      {
+        "step": 220000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-220000.pt",
+          "sha256": "28a1db8f76cabc2c77fb4d8c2ff06c70363662b2cfb0614dd3a7fc7570807aad"
+        }
+      },
+      {
+        "step": 225000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-225000.pt",
+          "sha256": "4f285465cb60eb9c34a95f24c697d84995e6428862d197db05186eed6a7e92e0"
+        }
+      },
+      {
+        "step": 230000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-230000.pt",
+          "sha256": "9b5f5328b9c725dbd7d12c5caf8d835d907e48fa0a3c2566b6be868bdd4899c3"
+        }
+      },
+      {
+        "step": 235000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-235000.pt",
+          "sha256": "c6adebaed40de6e0a5fa59ce9873caa5f2fefb84f2f76907493ad8c728c633e7"
+        }
+      },
+      {
+        "step": 240000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-240000.pt",
+          "sha256": "68e6f2617fa88787a4d342d5cd2f76da5f998710d4aee214c59e6b2e66fa76a6"
+        }
+      },
+      {
+        "step": 245000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-245000.pt",
+          "sha256": "ac28d80c48cecad349adab1f1821bd59a55940cabdc299319e6dde3c9b6b0200"
+        }
+      },
+      {
+        "step": 250000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-250000.pt",
+          "sha256": "feb4475bc6ac19933a86058c7985e09e06c66d078183aed5f60e2bbca604083e"
+        }
+      },
+      {
+        "step": 255000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-255000.pt",
+          "sha256": "a13413f3d8e3551e9e46767510cebcf6a2d8ddd2713f32c7a8428d0d68c1d46d"
+        }
+      },
+      {
+        "step": 260000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-260000.pt",
+          "sha256": "481b532a1ee6663b6b88237a9458cb944f27a267f3c0a018565dc604d5047f39"
+        }
+      },
+      {
+        "step": 265000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-265000.pt",
+          "sha256": "fead361033b403356cad26e942dacd53de66cf2a6679d4aa617043b88de11ff7"
+        }
+      },
+      {
+        "step": 270000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-270000.pt",
+          "sha256": "080e6741420687a169f1a512480b8d24d10a62e9b320ed790bd7eb1276f94b6a"
+        }
+      },
+      {
+        "step": 275000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-275000.pt",
+          "sha256": "b5e2b577fabc0b3cc155e9917a5b38618bbd31621876bc7c1587181bc212b0e5"
+        }
+      },
+      {
+        "step": 280000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-280000.pt",
+          "sha256": "fd9f4a27f208b4eb1b428b2d3da9eda2ea0ea82896c922cd91cc629364a3c287"
+        }
+      },
+      {
+        "step": 285000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-285000.pt",
+          "sha256": "6a41ab7783a5aa18f2b96a225379a4c2a793847303321032141f83d8edafde79"
+        }
+      },
+      {
+        "step": 290000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-290000.pt",
+          "sha256": "1772ce5c53f328af80725dfd3b6183be2269b2c892bbd3005c35385c1d0ffcc2"
+        }
+      },
+      {
+        "step": 295000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-295000.pt",
+          "sha256": "d4711024c5aa6c52de157c66e22bdbb950cdabd9d18d61cc2c4016f87bd74f94"
+        }
+      },
+      {
+        "step": 300000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-300000.pt",
+          "sha256": "3afac271fc95a2871be171c7f4a192b80a15fdda2955547c6bf2f292cec3a809"
+        }
+      },
+      {
+        "step": 305000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-305000.pt",
+          "sha256": "3f92cd46b5abfa466c505720ade1f232ec144aa3c5eabffb76a5e9a6d0a4d541"
+        }
+      },
+      {
+        "step": 310000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-310000.pt",
+          "sha256": "92bc34ef3dd532d5697520a47a7e210ed46bfe92f36a1d6eb5d0c61cc91840b4"
+        }
+      },
+      {
+        "step": 315000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-315000.pt",
+          "sha256": "abd7488f52ab84b0a34c6f39f596f99bf9e7fd4c3af1e1ad0c63ae03107efcbc"
+        }
+      },
+      {
+        "step": 320000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-320000.pt",
+          "sha256": "59702366b7fb29de7be9af134bd7c68a24a2e0d8c99986bd8ee182b59462d400"
+        }
+      },
+      {
+        "step": 325000,
+        "file": {
+          "path": "experiments/trm_wordoku_01/artifacts/exports/ema-325000.pt",
+          "sha256": "e4d370c890a3ccdbdf59d8fecd7b8c89a4c12f46d01eb5e9bfa294ef2ee6d964"
+        }
+      }
+    ],
+    "released": [
+      {
+        "path": "experiments/pruned/artifacts/comparison/sources/trm/config.json",
+        "sha256": "0c9ce36f24a378c360a73cf96cfc8874ad86da600bad57a54b872f2bf5179c41"
+      },
+      {
+        "path": "experiments/pruned/artifacts/comparison/sources/trm/model.safetensors",
+        "sha256": "78194e8e076bc6b59b0c78a4e35ec119cbff30a715c41193ca6796b2004720c4"
+      }
+    ],
+    "validation": {
+      "path": "experiments/pruned/data/validation.jsonl",
+      "sha256": "7fc64d643694644d1ecaf972d6f45d7f8c4cc824ce565871ae1adb3784abe313"
+    },
+    "environment": {
+      "python": "3.13.5",
+      "torch": "2.15.0",
+      "numpy": "2.5.5",
+      "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+      "machine": "arm64",
+      "device": "cpu",
+      "threads": 1
+    },
+    "sources": {
+      "trm_benchmark": "0ab1b5b3ad25620d82a109a4b2e20f0828a10fa07071857b084ca2b3b6030cbf",
+      "retrain": "300d1bbb96975ec47f268598e7d9e18bedc7711949cef8f475cb29476ecaac9f",
+      "benchmark": "d4e543e3b77aff4152f8700447c1ec5a987a91b2ecb807b1d2c43cda624384db"
+    }
+  },
+  "selection_order": [
+    "most exact solves",
+    "fewest steps of recursion",
+    "earliest EMA"
+  ],
+  "scratch": {
+    "step": 165000,
+    "file": {
+      "path": "experiments/trm_wordoku_01/artifacts/exports/ema-165000.pt",
+      "sha256": "27730c23f31d17956a09b6e2154157c3f0dde163ee8fdb87f596f51cf8a23242"
+    },
+    "depth": 8
+  },
+  "released": {
+    "depth": 16
+  }
+}

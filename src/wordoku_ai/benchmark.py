@@ -46,7 +46,8 @@ DFS = {
     f"dfs{cap}": dict(strategy="backtrack", max_nodes=cap) for cap in (75, 150, 500, 8000, 56000)
 }
 TEST_COUNT = 1500
-CONSUMED_TEST_SEEDS = {20261215, 20261216}
+# Also block the TRM training seed and its reserved one-shot final seed.
+CONSUMED_TEST_SEEDS = {20261215, 20261216, 20261217, 20261218}
 
 
 def environment():
