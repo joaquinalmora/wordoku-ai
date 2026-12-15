@@ -15,6 +15,10 @@ Wordoku here is a 9×9 Sudoku with nine distinct letters. Each row, column and 3
 
 These are single-run Mac CPU measurements on generated, uniquely solvable boards. [Results and methods](RESULTS.md) covers all 23 configurations, including fixed-width comparisons at binding expansion limits and the previous benchmark.
 
+## Training a recursive model
+
+We used validation results to select and freeze a 1.5M-parameter [Tiny Recursive Model (TRM) trained on Wordoku](RESULTS.md#trm-trained-on-wordoku) before generating the test puzzles. It solved 1,480 of 1,500 fresh puzzles (98.7%) without search. It averaged 58.76 ms per puzzle compared with 672.95 ms for the released 5M-parameter Sudoku TRM. On the benchmark above, it solved 1,468 puzzles, 21 fewer than adaptive neural search.
+
 ## Try the solver
 
 From the repository root with [uv](https://docs.astral.sh/uv/) installed, run
